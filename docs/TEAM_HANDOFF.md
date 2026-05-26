@@ -341,3 +341,34 @@ A 合并顺序建议：
 ```text
 B 玩法稳定 -> C 表现升级 -> D 关卡扩展 -> A 集成验证
 ```
+
+## 13. 给成员 AI 的文件边界
+
+每个成员在让 AI 改代码前，先把 `docs/TEAM_RULES.md` 发给 AI，并明确自己的角色。
+
+AI 必须遵守：
+
+```text
+只改当前角色白名单内的文件。
+如果需要改白名单外文件，先停下，让成员找 A 确认。
+不要顺手重构、不要全局格式化、不要改 main、不要 zip 覆盖工程。
+```
+
+### 白名单速查
+
+| 角色 | 只能改什么 | 不要改什么 |
+|---|---|---|
+| A | `README.md`、`package.json`、`tsconfig.json`、`assets/scenes/Main.scene`、`settings/`、`assets/scripts/core/`、`assets/scripts/data/`、`assets/scripts/game/flow/`、`docs/` | 无，A 负责集成和合并 |
+| B | `assets/scripts/game/board/`、`assets/scripts/game/slot/`、`assets/scripts/game/booster/`、`assets/prefabs/tile/` | `Main.scene`、`settings/`、`core/`、`data/`、`flow/`、`ui/`、`resources/`、团队规则文档 |
+| C | `assets/scripts/ui/`、`assets/prefabs/ui/`、`assets/prefabs/popup/`、`assets/resources/art/` | `Main.scene`、`settings/`、`core/`、`data/`、`game/`、`resources/config/`、`resources/audio/`、团队规则文档 |
+| D | `assets/resources/config/`、`assets/resources/audio/`、`assets/scripts/tools/`、`docs/test/` | `Main.scene`、`settings/`、`core/`、`data/models/`、`game/`、`ui/`、`resources/art/`、团队规则文档 |
+
+提交给 A 前，成员必须发：
+
+```text
+角色：B/C/D
+分支：feat/xxx
+改动文件：
+预览结果：Pass / Fail
+是否触碰非白名单文件：是 / 否
+```
