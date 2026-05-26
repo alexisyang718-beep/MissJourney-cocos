@@ -1,108 +1,311 @@
-# Tile Explorer Cocos 团队交接与 TODO
+# Tile Explorer Cocos 团队协作手册
 
-## 当前 main 状态
+> 版本：MVP-1 · 当前主分支：`main` · 引擎：Cocos Creator 3.8.8
+
+## 0. 当前项目是什么
 
 仓库：`https://github.com/allen615898416-droid/tile-explorer-cocos`
 
-当前 `main` 已包含一关高保真 MVP：
+当前 `main` 是一关高保真 MVP 打样，不是最终产品。它的作用是给团队一个统一基线：
 
-- Cocos Creator `3.8.8`
-- 竖屏基准 `1080 x 1920`
-- `assets/scenes/Main.scene` 为主场景
-- 背景临时使用拆包素材，后续上线前替换原创资产
-- 已接入一关可玩闭环：点击牌 -> 进入顶部托盘 -> 三张同类消除 -> 清空胜利 / 托盘满失败
-- 底部道具按钮已先用拆包正式图标占位
+- 竖屏基准：`1080 x 1920`
+- 主场景：`assets/scenes/Main.scene`
+- 入口脚本：`assets/scripts/game/flow/LevelFlowController.ts`
+- 当前只做 `level-001.json`
+- 玩法闭环：点击牌 -> 顶部托盘 -> 三张同类消除 -> 清空胜利 / 托盘满失败
+- 已接入基础音效与基础动效
+- 当前拆包素材只用于内部原型，上线前必须替换原创资产
 
-## 开工前操作
+## 1. 四人角色定位
 
-```bash
-git clone https://github.com/allen615898416-droid/tile-explorer-cocos.git
-cd tile-explorer-cocos
+| 角色 | 定位 | 最终负责什么 |
+|---|---|---|
+| A | 主框架 / 集成 / 主程 | 主流程、模块接口、场景集成、每日 main 稳定、合并代码 |
+| B | 核心玩法 / 玩法主程 | 棋盘、遮挡、托盘、三消、道具逻辑、关卡运行规则 |
+| C | UI / 视觉 / 动效 | HUD、托盘、卡牌表现、底部道具、结算页、点击/飞入/消除动效 |
+| D | 关卡 / 配置 / 音频 / QA | 关卡设计、JSON 配置、音频清单、测试清单、每日回归 |
+
+一句话：
+
+```text
+A 搭框架和集成，B 做玩法规则，C 做表现手感，D 做内容和验收。
 ```
 
-已有仓库的成员执行：
+## 2. 当前 A 已完成的打样基线
 
-```bash
-git checkout main
-git pull origin main
+| 模块 | 当前状态 |
+|---|---|
+| 工程 | Cocos 工程、GitHub 仓库、MCP 插件已配置 |
+| 主场景 | `Main.scene` 已存在，默认打开 |
+| 主流程 | `LevelFlowController` 串起关卡加载、棋盘、托盘、道具、胜负 |
+| 玩法 | 一关可玩，支持点击、入槽、三消、胜利、失败 |
+| 视觉 | 已接入拆包背景、Tile 图标、道具图标作为临时高保真素材 |
+| 动效 | Tile 点击缩放/消失、托盘入槽弹出、结算弹窗弹出 |
+| 音频 | BGM、点击、消除、Hint、Shuffle、Undo、胜利、失败基础音效 |
+| 文档 | 初版分工文档、规则文档、JSON schema |
+
+## 3. 当前已知限制
+
+1. 遮挡规则是 MVP 版：按实际 2D 位置 + layer 判断，上线前需要 B 精修。
+2. 动效是基础打样：没有飞入曲线、粒子、Spine、消除爆点。
+3. 音频是基础触发：已接 BGM 和关键 SFX，但还没有音量混音、随机变体、音频设置页。
+4. 只有一关：`level-001.json`。
+5. UI 还不是最终 Prefab 化，大量内容仍由代码动态生成。
+6. 广告、IAP、RemoteConfig、登录、存档全部暂不做。
+7. 当前拆包素材只用于内部原型，上线前必须全部替换原创资源。
+
+## 4. 第一阶段目标：一关高保真可玩 Demo
+
+第一阶段只追一个目标：
+
+```text
+打开 Main.scene -> 预览 -> 关卡 1 能完整玩完，并且看起来像原版方向。
 ```
 
-然后按自己的角色开分支，不要直接改 `main`。
+验收标准：
 
-## 分支与目录边界
+| 项 | 标准 |
+|---|---|
+| 打开工程 | Cocos 无红色编译错误 |
+| 进入关卡 | 预览后显示关卡 1、顶部托盘、棋盘、底部道具 |
+| 点击 | 可点击裸露牌，不允许点哪里都是同一张牌 |
+| 遮挡 | 被上层覆盖的牌不可点击，移除上层后刷新状态 |
+| 托盘 | 牌进入托盘，满 7 格失败 |
+| 三消 | 同类 3 张自动消除 |
+| 胜利 | 全部牌清空后出现胜利反馈 |
+| 失败 | 托盘满后出现失败反馈 |
+| 动效 | 点击/入槽/消除/结算至少有基础反馈 |
+| 音效 | 点击/消除/道具/胜负至少有基础音效 |
 
-| 角色 | 分支 | 负责目录 | 第一阶段任务 |
-|---|---|---|---|
-| A | `main` / `chore/*` | `core/`、`data/`、`game/flow/`、`Main.scene`、集成 | 守 main、合并、定接口 |
-| B | `feat/game-board-slot` | `assets/scripts/game/board/`、`slot/`、`booster/` | 优化棋盘、托盘、三消、遮挡、道具逻辑 |
-| C | `feat/ui-polish` | `assets/scripts/ui/`、`assets/prefabs/ui/` | 优化 HUD、托盘、底部道具、结算 UI |
-| D | `feat/config-levels` | `assets/resources/config/`、`docs/test/`、`tools/` | 扩展关卡 JSON、测试清单、验收脚本 |
+## 5. A：主框架 / 集成 TODO
 
-## 当前 A 已完成
+分支：`chore/framework-events`
 
-- 工程骨架
-- GitHub 仓库
-- Cocos MCP 插件
-- `Main.scene`
-- 一关 MVP
-- 拆包背景与 Tile 图标接入
-- 顶部托盘
-- 底部道具按钮
-- 基础三消逻辑
-- 基础胜负逻辑
+A 接下来不要继续包办所有功能，重点是把框架稳住。
 
-## 当前已知限制
+### A-1 主流程拆清楚
 
-1. 当前素材仅用于内部原型验证，上线前必须替换原创资产。
-2. 遮挡规则为了保证 MVP 可玩，暂时简化；B 后续需要补真实遮挡判定。
-3. 当前只有 `level-001.json`，D 需要扩展至少 10 关。
-4. 道具按钮有图标，但 Hint / Shuffle / Undo 只是最小逻辑，B 需要补交互反馈。
-5. 暂不考虑广告系统、IAP、商业化 SDK。
+目标文件：
 
-## B 的 TODO
+```text
+assets/scripts/game/flow/LevelFlowController.ts
+assets/scripts/game/flow/GameSession.ts
+```
 
-优先级从上到下：
+TODO：
 
-1. 修正并固化 Tile 点击命中，不允许出现“点哪里都是同一张牌”。
-2. 完善托盘逻辑：
-   - 进入托盘排序
-   - 同类 3 张自动消除
-   - 满 7 格失败
-   - 撤回只撤回最后一张未消除牌
-3. 恢复合理遮挡规则：
-   - 被上层牌覆盖时不可点击
-   - 只允许裸露牌进入托盘
-4. 优化道具：
-   - Hint 高亮可点击且最优的一张牌
-   - Shuffle 只洗未进入托盘、未消除的牌
-   - Undo 正确恢复原位置与遮挡状态
-5. 补基础动效：点击缩放、飞入托盘、三消淡出。
+1. 把当前临时流程整理成清晰状态机：
+   ```text
+   Home -> LevelSelect -> Game -> Result
+   ```
+2. 固定事件：
+   ```text
+   TilePicked
+   SlotChanged
+   MatchResolved
+   BoosterUsed
+   LevelWin
+   LevelLose
+   ```
+3. 让 B/C/D 只通过接口协作，不直接互相改内部文件。
+4. 合并 B/C/D 分支前必须本地预览。
 
-## C 的 TODO
+### A-2 场景集成
 
-1. 托盘样式继续贴近原版：边框、阴影、空格深度。
-2. 牌面样式继续贴近原版：厚度、投影、圆角、图标大小。
-3. 底部道具按钮做成原版锁定态：灰色圆盘 + 锁 + 数量角标。
-4. 结算页做基础胜利/失败弹窗。
-5. 移除所有工程化文案，只保留玩家可见 UI。
+A 独占维护：
 
-## D 的 TODO
+```text
+assets/scenes/Main.scene
+settings/
+```
 
-1. 基于 `level-001.json` 扩展 `level-002.json` ~ `level-010.json`。
+其他人默认不直接改 `Main.scene`。如果必须改，先和 A 对齐。
+
+## 6. B：核心玩法 / 玩法主程 TODO
+
+分支：`feat/core-gameplay-rules`
+
+负责目录：
+
+```text
+assets/scripts/game/board/
+assets/scripts/game/slot/
+assets/scripts/game/booster/
+```
+
+### B-1 点击命中
+
+1. 固化 Tile 点击命中。
+2. 禁止出现：
+   ```text
+   点哪里都是同一张牌
+   点裸露牌没反应
+   点被遮挡牌也能进托盘
+   ```
+3. 当前 DOM 兜底点击只是 MVP 方案，B 需要替换成更稳定的 Cocos 内部命中方案。
+
+### B-2 遮挡规则
+
+1. 完善 `CoverSystem.ts`。
+2. 判定维度：
+   - `layer`
+   - 实际 2D 位置重叠
+   - 牌面碰撞框
+   - selected / removed 状态
+3. 每次入槽、撤回、消除、洗牌后都要刷新遮挡。
+
+### B-3 托盘 / 三消
+
+1. 托盘内同类牌自动聚拢排序。
+2. 三张同类自动消除。
+3. 托盘 7 格满时失败。
+4. Undo 只撤回最后一张未消除牌。
+
+### B-4 道具逻辑
+
+1. Hint：高亮最优可点击牌。
+2. Shuffle：只洗未移除、未入槽的牌。
+3. Undo：恢复原位置和遮挡状态。
+
+## 7. C：UI / 视觉 / 动效 TODO
+
+分支：`feat/visual-polish-motion`
+
+负责目录：
+
+```text
+assets/scripts/ui/
+assets/prefabs/ui/
+assets/prefabs/popup/
+assets/resources/art/
+```
+
+### C-1 UI 高保真
+
+1. 顶部托盘继续贴近原版：边框、内阴影、空槽深度。
+2. Tile 牌面继续贴近原版：厚度、投影、圆角、描边、图标大小。
+3. 底部道具按钮：灰色圆盘、锁、角标、禁用态。
+4. 结算页：胜利/失败基础弹窗。
+5. 去掉所有工程化文案，只保留玩家可见 UI。
+
+### C-2 动效基线升级
+
+当前 A 已经打样：
+
+- Tile 点击缩放
+- 托盘入槽弹出
+- 胜负弹窗弹出
+
+C 继续升级：
+
+1. Tile 飞入托盘曲线。
+2. 三消缩小 + 淡出 + 爆点。
+3. 道具按钮按压反馈。
+4. Hint 高亮动画。
+5. Shuffle 重排动画。
+6. 胜利庆祝动画。
+
+## 8. D：关卡 / 配置 / 音频 / QA TODO
+
+分支：`feat/levels-audio-qa`
+
+负责目录：
+
+```text
+assets/resources/config/
+assets/resources/audio/
+docs/test/
+assets/scripts/tools/
+```
+
+### D-1 关卡设计
+
+1. 基于 `level-001.json` 扩展：
+   ```text
+   level-002.json ~ level-010.json
+   ```
 2. 每关牌数必须是 3 的倍数。
-3. 所有 `type` 必须存在于 `tile-types.json`。
-4. 每天验收 `main`：
-   - Cocos 能打开
-   - `Main.scene` 能预览
-   - 第一关能点击
-   - 三张同类能消除
-   - 能胜利/失败
-5. 在 `docs/test/` 维护测试记录。
+3. 每个 `type` 必须在 `tile-types.json` 中存在。
+4. 每关要有基础难度差异：
+   - 牌数
+   - 堆叠层数
+   - 遮挡复杂度
+   - 可用道具
 
-## 合并规则
+### D-2 音频整理
+
+当前 A 已接基础音效：
+
+```text
+audio/bgm/bgm_game
+audio/sfx/tile_click
+audio/sfx/match
+audio/sfx/hint
+audio/sfx/shuffle
+audio/sfx/undo
+audio/sfx/win
+audio/sfx/fail
+```
+
+D 继续做：
+
+1. 从拆包音频中整理候选表。
+2. 标记用途：点击、消除、胜利、失败、道具、弹窗。
+3. 建议后续音量和随机变体。
+4. 上线前替换原创音频。
+
+### D-3 QA 回归
+
+每天检查 `main`：
+
+1. Cocos 能打开。
+2. `Main.scene` 能预览。
+3. 第一关能点击。
+4. 三张同类能消除。
+5. 遮挡牌不能点击。
+6. 能胜利/失败。
+7. 无红色 Console error。
+
+测试记录放：
+
+```text
+docs/test/
+```
+
+## 9. 文件边界
+
+| 类型 | 负责人 | 文件/目录 |
+|---|---|---|
+| 主场景 | A | `assets/scenes/Main.scene` |
+| 主流程 | A | `assets/scripts/game/flow/` |
+| 公共模型 | A | `assets/scripts/core/`、`data/models/` |
+| 棋盘/托盘/道具逻辑 | B | `assets/scripts/game/board/`、`slot/`、`booster/` |
+| UI / 动效 | C | `assets/scripts/ui/`、`assets/prefabs/ui/` |
+| 关卡 / 音频 / 测试 | D | `assets/resources/config/`、`assets/resources/audio/`、`docs/test/` |
+
+## 10. Git 规则
 
 1. 不允许直接 push `main`。
 2. 每个分支只做一个任务。
-3. 做完后 push 自己分支，把分支名发给 A。
-4. A 本地检查可运行后再合并到 `main`。
-5. Cocos 场景文件 `assets/scenes/Main.scene` 默认只由 A 改，其他人不要直接改。
+3. 做完 push 自己分支，把分支名发给 A。
+4. A 本地预览确认后合并。
+5. 禁止微信传 zip 覆盖工程。
+
+## 11. 第一轮分支
+
+```bash
+# B
+feat/core-gameplay-rules
+
+# C
+feat/visual-polish-motion
+
+# D
+feat/levels-audio-qa
+```
+
+A 合并顺序建议：
+
+```text
+B 玩法稳定 -> C 表现升级 -> D 关卡扩展 -> A 集成验证
+```

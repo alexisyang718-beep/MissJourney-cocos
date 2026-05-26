@@ -8,6 +8,7 @@ import { BoardManager } from '../board/BoardManager';
 import { SlotManager } from '../slot/SlotManager';
 import { HudView } from '../../ui/hud/HudView';
 import { ResultView } from '../../ui/result/ResultView';
+import { AudioFeedback } from '../feedback/AudioFeedback';
 import { colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { GameSession, GameSnapshot } from './GameSession';
 
@@ -20,6 +21,7 @@ export class LevelFlowController extends Component {
     private slot!: SlotManager;
     private hud!: HudView;
     private result!: ResultView;
+    private audio!: AudioFeedback;
 
     protected start(): void {
         void this.bootstrap();
@@ -82,12 +84,14 @@ export class LevelFlowController extends Component {
                 this.syncSnapshot('No available tile to hint.');
                 return { success: false, type, message: this.session.message };
             }
+            this.audio.play('hint', 0.9);
             this.board.highlightTile(target.id);
             this.syncSnapshot(`Hint: try ${target.icon}.`);
             return { success: true, type, message: this.session.message };
         }
 
         if (type === 'shuffle') {
+            this.audio.play('shuffle', 0.9);
             this.board.shuffleRemaining();
             this.syncSnapshot('Board shuffled.');
             return { success: true, type, message: this.session.message };
@@ -99,12 +103,14 @@ export class LevelFlowController extends Component {
             this.syncSnapshot('Nothing to undo.');
             return { success: false, type, message: this.session.message };
         }
+        this.audio.play('undo', 0.9);
         this.board.restoreTile(restored.id);
         this.syncSnapshot('Last tile returned.');
         return { success: true, type, message: this.session.message };
     }
 
     finishLevel(win: boolean): GameSnapshot {
+        this.audio.play(win ? 'win' : 'fail', 0.85);
         this.session.setResult(win);
         this.syncSnapshot(win ? 'Level cleared.' : 'Tray is full.');
         this.result.show(win, {
@@ -122,6 +128,8 @@ export class LevelFlowController extends Component {
 
     private buildRuntimeView(): void {
         this.node.removeAllChildren();
+        this.audio = new AudioFeedback(this.node);
+        this.audio.playBgm(0.22);
         ensureTransform(this.node, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
         this.fitDesignToCanvas();
         this.drawGameBackground();
@@ -206,9 +214,13 @@ export class LevelFlowController extends Component {
         const tile = this.board.collectTile(tileId);
         if (!tile) return this.rejectTile(tileId, 'Tile is blocked or missing');
 
+        this.audio.play('click', 0.8);
         this.session.recordMove();
         const slotResult = this.slot.addTile(tile);
-        if (slotResult.matched) this.board.markMatched(slotResult.matchedTileIds);
+        if (slotResult.matched) {
+            this.audio.play('match', 0.9);
+            this.board.markMatched(slotResult.matchedTileIds);
+        }
 
         this.session.slotTileIds = this.slot.getTileIds();
         this.session.remainingTiles = this.board.getRemainingCount();

@@ -23,11 +23,14 @@ export class BoardManager extends Component {
         tileTypes.forEach((type) => typeMap.set(type.id, type));
         this.tiles = level.tiles.map((tile) => {
             const type = typeMap.get(tile.type);
+            const position = this.getTilePosition(tile);
             return {
                 ...tile,
                 icon: type?.icon ?? tile.type.slice(0, 2).toUpperCase(),
                 iconAsset: type?.iconAsset,
                 color: type?.color ?? '#607D8B',
+                layoutX: position.x,
+                layoutY: position.y,
                 clickable: true,
                 selected: false,
                 removed: false,
@@ -42,7 +45,9 @@ export class BoardManager extends Component {
         if (!tile || !tile.clickable || tile.removed || tile.selected) return null;
         tile.selected = true;
         this.refreshCover();
-        this.refreshActors();
+        this.refreshActors(tile.id);
+        const actor = this.actors.get(tile.id);
+        if (actor) actor.playPickFeedback(() => actor.refreshView());
         return tile;
     }
 
@@ -117,15 +122,16 @@ export class BoardManager extends Component {
             const node = new Node(`Tile_${tile.id}`);
             node.layer = this.node.layer;
             this.node.addChild(node);
-            node.setPosition(this.getTilePosition(tile));
+            node.setPosition(new Vec3(tile.layoutX, tile.layoutY, 0));
             const actor = node.addComponent(TileActor);
             actor.setup(tile);
             this.actors.set(tile.id, actor);
         });
     }
 
-    private refreshActors(): void {
+    private refreshActors(exceptTileId?: TileId): void {
         this.tiles.forEach((tile) => {
+            if (tile.id === exceptTileId) return;
             const actor = this.actors.get(tile.id);
             if (!actor) return;
             actor.setClickable(tile.clickable);
@@ -138,8 +144,7 @@ export class BoardManager extends Component {
         let bestDistance = Number.MAX_VALUE;
         this.tiles.forEach((tile) => {
             if (!tile.clickable || tile.removed || tile.selected) return;
-            const pos = this.getTilePosition(tile);
-            const distance = Math.hypot(pos.x - x, pos.y - y);
+            const distance = Math.hypot(tile.layoutX - x, tile.layoutY - y);
             if (distance < bestDistance) {
                 bestDistance = distance;
                 best = tile;

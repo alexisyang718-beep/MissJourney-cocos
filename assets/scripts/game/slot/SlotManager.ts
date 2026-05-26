@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Vec3 } from 'cc';
+import { _decorator, Component, Node, tween, Vec3 } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { TileId, TileTypeId } from '../../core/Types';
 import { TileRuntimeModel } from '../../data/models/TileModel';
@@ -80,7 +80,9 @@ export class SlotManager extends Component {
             node.layer = this.node.layer;
             this.node.addChild(node);
             node.setPosition(new Vec3(startX + index * 126, 0, 0));
+            node.setScale(new Vec3(0.2, 0.2, 1));
             node.addComponent(SlotItemView).setup(tile);
+            tween(node).to(0.14, { scale: new Vec3(1.08, 1.08, 1) }).to(0.08, { scale: new Vec3(1, 1, 1) }).start();
         });
     }
 }

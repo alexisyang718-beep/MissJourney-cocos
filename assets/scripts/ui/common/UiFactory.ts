@@ -1,4 +1,4 @@
-import { Button, Color, Graphics, ImageAsset, Label, Node, resources, SpriteFrame, Texture2D, UITransform, Vec3 } from 'cc';
+import { Button, Color, Graphics, ImageAsset, Label, Node, resources, SpriteFrame, Texture2D, tween, UITransform, Vec3 } from 'cc';
 
 export function colorFromHex(hex: string, alpha = 255): Color {
     const raw = hex.replace('#', '').trim();
@@ -85,6 +85,7 @@ export function createButton(parent: Node, name: string, text: string, x: number
     const node = createNode(parent, name, x, y, width, height);
     drawRect(node, width, height, colorFromHex('#2F6BFF'), colorFromHex('#FFFFFF', 210), 2, 22);
     node.addComponent(Button);
+    bindPressScale(node);
     createLabel(node, `${name}Label`, text, 0, 0, 28, colorFromHex('#FFFFFF'), width, height);
     node.on(Node.EventType.TOUCH_END, onClick);
     return node;
@@ -94,9 +95,16 @@ export function createRoundButton(parent: Node, name: string, icon: string, x: n
     const node = createNode(parent, name, x, y, radius * 2, radius * 2);
     drawCircle(node, radius, colorFromHex('#415374', 225), colorFromHex('#FFFFFF', 210), 3);
     node.addComponent(Button);
+    bindPressScale(node);
     createLabel(node, `${name}Icon`, icon, 0, 8, 44, colorFromHex('#FFFFFF'), radius * 2, radius * 2);
     node.on(Node.EventType.TOUCH_END, onClick);
     return node;
+}
+
+export function bindPressScale(node: Node, pressedScale = 0.92): void {
+    node.on(Node.EventType.TOUCH_START, () => tween(node).to(0.06, { scale: new Vec3(pressedScale, pressedScale, 1) }).start());
+    node.on(Node.EventType.TOUCH_CANCEL, () => tween(node).to(0.08, { scale: new Vec3(1, 1, 1) }).start());
+    node.on(Node.EventType.TOUCH_END, () => tween(node).to(0.08, { scale: new Vec3(1, 1, 1) }).start());
 }
 
 export function imageAssetToSpriteFrame(image: ImageAsset): SpriteFrame {

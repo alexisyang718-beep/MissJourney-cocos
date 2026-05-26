@@ -1,4 +1,4 @@
-import { _decorator, Component, Label, Node, Sprite } from 'cc';
+import { _decorator, Component, Label, Node, Sprite, tween, Vec3 } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { TileRuntimeModel } from '../../data/models/TileModel';
 import { colorFromHex, createLabel, createNode, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
@@ -31,6 +31,14 @@ export class TileActor extends Component {
         if (!this.tile) return;
         this.tile.clickable = clickable;
         this.refreshView();
+    }
+
+    playPickFeedback(onDone: () => void): void {
+        tween(this.node)
+            .to(0.06, { scale: new Vec3(1.08, 1.08, 1) })
+            .to(0.12, { scale: new Vec3(0.18, 0.18, 1) })
+            .call(onDone)
+            .start();
     }
 
     refreshView(): void {
