@@ -4,6 +4,11 @@ import { GameState } from '../../core/GameState';
 import { BoosterType, LevelId, TileId, TileSelectionResult, BoosterUseResult } from '../../core/Types';
 import { ConfigRepository } from '../../data/repositories/ConfigRepository';
 import { LevelRepository } from '../../data/repositories/LevelRepository';
+import { BoardManager } from '../board/BoardManager';
+import { SlotManager } from '../slot/SlotManager';
+import { HudView } from '../../ui/hud/HudView';
+import { ResultView } from '../../ui/result/ResultView';
+import { colorFromHex, createLabel, createNode, drawRect, ensureTransform } from '../../ui/common/UiFactory';
 import { GameSession, GameSnapshot } from './GameSession';
 
 const { ccclass } = _decorator;
@@ -11,6 +16,14 @@ const { ccclass } = _decorator;
 @ccclass('LevelFlowController')
 export class LevelFlowController extends Component {
     private readonly session = new GameSession();
+    private board!: BoardManager;
+    private slot!: SlotManager;
+    private hud!: HudView;
+    private result!: ResultView;
+
+    protected start(): void {
+        void this.bootstrap();
+    }
 
     getSnapshot(): GameSnapshot {
         return this.session.getSnapshot();
@@ -18,11 +31,20 @@ export class LevelFlowController extends Component {
 
     async startLevel(levelId: LevelId = GAME_CONFIG.defaultLevelId): Promise<GameSnapshot> {
         this.session.state = GameState.Loading;
-        const [level, boosters] = await Promise.all([
+        this.session.message = 'Loading level...';
+        this.updateHud();
+
+        const [level, boosters, tileTypes] = await Promise.all([
             LevelRepository.loadLevel(levelId),
             ConfigRepository.loadBoosters(),
+            ConfigRepository.loadTileTypes(),
         ]);
+
         this.session.start(level, boosters);
+        this.result.hide();
+        this.slot.reset();
+        this.board.setup(level, tileTypes, (tile) => this.handleTilePicked(tile.id));
+        this.syncSnapshot('Pick tiles and match three of a kind.');
         return this.getSnapshot();
     }
 
@@ -33,7 +55,7 @@ export class LevelFlowController extends Component {
 
     backToHome(): GameSnapshot {
         this.session.state = GameState.Home;
-        this.session.message = 'Back to home';
+        this.syncSnapshot('Back to home');
         return this.getSnapshot();
     }
 
@@ -41,16 +63,7 @@ export class LevelFlowController extends Component {
         if (this.session.state !== GameState.Playing) {
             return this.rejectTile(tileId, 'Game is not playing');
         }
-        this.session.recordMove();
-        this.session.message = `Selected ${tileId}`;
-        return {
-            tileId,
-            tileType: '',
-            accepted: true,
-            matched: false,
-            matchedTileIds: [],
-            slotFull: false,
-        };
+        return this.handleTilePicked(tileId);
     }
 
     useBooster(type: BoosterType): BoosterUseResult {
@@ -58,16 +71,121 @@ export class LevelFlowController extends Component {
             return { success: false, type, message: 'Game is not playing' };
         }
         if (!this.session.consumeBooster(type)) {
-            return { success: false, type, message: `No ${type} left` };
+            this.syncSnapshot(`No ${type} left.`);
+            return { success: false, type, message: this.session.message };
         }
-        this.session.message = `${type} used`;
+
+        if (type === 'hint') {
+            const target = this.board.getHintTile(this.slot.getCurrentTypes());
+            if (!target) {
+                this.session.boosters[type] += 1;
+                this.syncSnapshot('No available tile to hint.');
+                return { success: false, type, message: this.session.message };
+            }
+            this.board.highlightTile(target.id);
+            this.syncSnapshot(`Hint: try ${target.icon}.`);
+            return { success: true, type, message: this.session.message };
+        }
+
+        if (type === 'shuffle') {
+            this.board.shuffleRemaining();
+            this.syncSnapshot('Board shuffled.');
+            return { success: true, type, message: this.session.message };
+        }
+
+        const restored = this.slot.undoLast();
+        if (!restored) {
+            this.session.boosters[type] += 1;
+            this.syncSnapshot('Nothing to undo.');
+            return { success: false, type, message: this.session.message };
+        }
+        this.board.restoreTile(restored.id);
+        this.syncSnapshot('Last tile returned.');
         return { success: true, type, message: this.session.message };
     }
 
     finishLevel(win: boolean): GameSnapshot {
         this.session.setResult(win);
-        this.session.message = win ? 'Level cleared' : 'Game over';
+        this.syncSnapshot(win ? 'Level cleared.' : 'Tray is full.');
+        this.result.show(win, {
+            onNext: () => { void this.startLevel(this.session.level?.id ?? GAME_CONFIG.defaultLevelId); },
+            onRetry: () => { void this.restartLevel(); },
+            onHome: () => this.backToHome(),
+        });
         return this.getSnapshot();
+    }
+
+    private async bootstrap(): Promise<void> {
+        this.buildRuntimeView();
+        await this.startLevel(GAME_CONFIG.defaultLevelId);
+    }
+
+    private buildRuntimeView(): void {
+        this.node.removeAllChildren();
+        ensureTransform(this.node, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        drawRect(this.node, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight, colorFromHex('#152452'), undefined, 0, 0);
+        createLabel(this.node, 'GameTitle', 'Tile Explorer MVP', 0, 890, 52, colorFromHex('#FFFFFF'), 720, 80);
+        createLabel(this.node, 'Subtitle', 'A baseline: one playable level', 0, 834, 28, colorFromHex('#BBD7FF'), 720, 52);
+
+        const boardNode = createNode(this.node, 'Board', 0, 260, 980, 860);
+        this.board = boardNode.addComponent(BoardManager);
+
+        const slotNode = createNode(this.node, 'Slot', 0, -520, 940, 150);
+        this.slot = slotNode.addComponent(SlotManager);
+
+        const hudNode = createNode(this.node, 'HUD', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.hud = hudNode.addComponent(HudView);
+        this.hud.bind({
+            onBack: () => this.backToHome(),
+            onRestart: () => { void this.restartLevel(); },
+            onTileDebugSelect: (tileId) => this.selectTile(tileId),
+            onBooster: (type) => this.useBooster(type),
+        });
+
+        const resultNode = createNode(this.node, 'Result', 0, 0, 800, 560);
+        this.result = resultNode.addComponent(ResultView);
+        this.result.hide();
+    }
+
+    private handleTilePicked(tileId: TileId): TileSelectionResult {
+        const tile = this.board.collectTile(tileId);
+        if (!tile) return this.rejectTile(tileId, 'Tile is blocked or missing');
+
+        this.session.recordMove();
+        const slotResult = this.slot.addTile(tile);
+        if (slotResult.matched) this.board.markMatched(slotResult.matchedTileIds);
+
+        this.session.slotTileIds = this.slot.getTileIds();
+        this.session.remainingTiles = this.board.getRemainingCount();
+
+        if (this.board.getRemainingCount() === 0) {
+            this.finishLevel(true);
+        } else if (slotResult.full) {
+            this.finishLevel(false);
+        } else {
+            this.syncSnapshot(slotResult.matched ? `Matched ${tile.icon}.` : `Picked ${tile.icon}.`);
+        }
+
+        return {
+            tileId,
+            tileType: tile.type,
+            accepted: true,
+            matched: slotResult.matched,
+            matchedTileIds: slotResult.matchedTileIds,
+            slotFull: slotResult.full,
+        };
+    }
+
+    private syncSnapshot(message: string): void {
+        this.session.message = message;
+        this.session.slotTileIds = this.slot?.getTileIds?.() ?? [];
+        this.session.remainingTiles = this.board?.getRemainingCount?.() ?? this.session.remainingTiles;
+        this.updateHud();
+    }
+
+    private updateHud(): void {
+        if (!this.hud) return;
+        this.hud.updateSnapshot(this.getSnapshot());
     }
 
     private rejectTile(tileId: TileId, reason: string): TileSelectionResult {

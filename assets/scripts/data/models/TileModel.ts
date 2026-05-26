@@ -13,6 +13,8 @@ export interface TileConfig extends GridPosition {
 }
 
 export interface TileRuntimeModel extends TileConfig {
+    icon: string;
+    color: string;
     clickable: boolean;
     selected: boolean;
     removed: boolean;

@@ -1,6 +1,9 @@
-import { _decorator, Component } from 'cc';
-import { TileId } from '../../core/Types';
+import { _decorator, Component, Node, Vec3 } from 'cc';
+import { GAME_CONFIG } from '../../core/Constants';
+import { TileId, TileTypeId } from '../../core/Types';
 import { TileRuntimeModel } from '../../data/models/TileModel';
+import { colorFromHex, createNode, drawRect } from '../../ui/common/UiFactory';
+import { SlotItemView } from './SlotItemView';
 
 const { ccclass } = _decorator;
 
@@ -12,9 +15,72 @@ export interface SlotAddResult {
 
 @ccclass('SlotManager')
 export class SlotManager extends Component {
-    reset(): void {}
-    addTile(_tile: TileRuntimeModel): SlotAddResult { return { matched: false, matchedTileIds: [], full: false }; }
-    undoLast(): TileRuntimeModel | null { return null; }
-    getTileIds(): TileId[] { return []; }
-    getCount(): number { return 0; }
+    private tiles: TileRuntimeModel[] = [];
+    private lastUnmatchedId: TileId | null = null;
+
+    reset(): void {
+        this.tiles = [];
+        this.lastUnmatchedId = null;
+        this.render();
+    }
+
+    addTile(tile: TileRuntimeModel): SlotAddResult {
+        const item = { ...tile };
+        this.tiles.push(item);
+        this.lastUnmatchedId = item.id;
+
+        const sameTypeTiles = this.tiles.filter((slotTile) => slotTile.type === item.type);
+        let matchedTileIds: TileId[] = [];
+        if (sameTypeTiles.length >= GAME_CONFIG.matchCount) {
+            matchedTileIds = sameTypeTiles.slice(0, GAME_CONFIG.matchCount).map((slotTile) => slotTile.id);
+            this.tiles = this.tiles.filter((slotTile) => !matchedTileIds.includes(slotTile.id));
+            this.lastUnmatchedId = null;
+        }
+
+        this.render();
+        return {
+            matched: matchedTileIds.length === GAME_CONFIG.matchCount,
+            matchedTileIds,
+            full: this.tiles.length >= GAME_CONFIG.slotCapacity,
+        };
+    }
+
+    undoLast(): TileRuntimeModel | null {
+        if (!this.lastUnmatchedId) return null;
+        const index = this.tiles.findIndex((tile) => tile.id === this.lastUnmatchedId);
+        if (index < 0) return null;
+        const [tile] = this.tiles.splice(index, 1);
+        this.lastUnmatchedId = null;
+        this.render();
+        return tile;
+    }
+
+    getTileIds(): TileId[] {
+        return this.tiles.map((tile) => tile.id);
+    }
+
+    getCurrentTypes(): TileTypeId[] {
+        return this.tiles.map((tile) => tile.type);
+    }
+
+    getCount(): number {
+        return this.tiles.length;
+    }
+
+    private render(): void {
+        this.node.removeAllChildren();
+        drawRect(this.node, 900, 138, colorFromHex('#1E3A6D', 220), colorFromHex('#FFFFFF', 160), 3, 28);
+        const startX = -((GAME_CONFIG.slotCapacity - 1) * 116) / 2;
+        for (let i = 0; i < GAME_CONFIG.slotCapacity; i += 1) {
+            const holder = createNode(this.node, `SlotHolder_${i}`, startX + i * 116, 0, 92, 92);
+            drawRect(holder, 92, 92, colorFromHex('#10234A', 120), colorFromHex('#FFFFFF', 90), 2, 16);
+        }
+        this.tiles.forEach((tile, index) => {
+            const node = new Node(`SlotItem_${tile.id}`);
+            node.layer = this.node.layer;
+            this.node.addChild(node);
+            node.setPosition(new Vec3(startX + index * 116, 0, 0));
+            node.addComponent(SlotItemView).setup(tile);
+        });
+    }
 }
