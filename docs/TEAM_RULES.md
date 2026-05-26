@@ -11,10 +11,10 @@
 
 | Role | Owns | Must Not Change |
 |---|---|---|
-| A | `assets/scripts/core/`, `assets/scripts/data/`, `assets/scripts/game/flow/`, `docs/` | N/A |
-| B | `assets/scripts/game/board/`, `assets/scripts/game/slot/`, `assets/scripts/game/booster/` | `ui/`, `core/`, `data/models/`, `resources/config/` |
-| C | `assets/scripts/ui/` | `game/`, `core/`, `data/models/`, `resources/config/` |
-| D | `assets/resources/config/`, `assets/scripts/tools/`, `docs/test/` | `game/board/`, `game/slot/`, `game/flow/`, `ui/` |
+| A | `assets/scenes/Main.scene`, `settings/`, `assets/scripts/core/`, `assets/scripts/data/`, `assets/scripts/game/flow/`, `docs/` | N/A |
+| B | `assets/scripts/game/board/`, `assets/scripts/game/slot/`, `assets/scripts/game/booster/`, `assets/prefabs/tile/` | `ui/`, `core/`, `data/models/`, `resources/config/`, `assets/scenes/Main.scene` |
+| C | `assets/scripts/ui/`, `assets/prefabs/ui/`, `assets/prefabs/popup/` | `game/`, `core/`, `data/models/`, `resources/config/`, `assets/scenes/Main.scene` |
+| D | `assets/resources/config/`, `assets/scripts/tools/`, `docs/test/` | `game/board/`, `game/slot/`, `game/flow/`, `ui/`, `assets/scenes/Main.scene` |
 
 ## Rules
 

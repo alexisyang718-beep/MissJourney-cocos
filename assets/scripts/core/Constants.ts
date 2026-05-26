@@ -1,4 +1,6 @@
 export const GAME_CONFIG = {
+    designWidth: 1080,
+    designHeight: 1920,
     defaultLevelId: 1,
     slotCapacity: 7,
     matchCount: 3,
