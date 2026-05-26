@@ -16,7 +16,27 @@
 - 已接入基础音效与基础动效
 - 当前拆包素材只用于内部原型，上线前必须替换原创资产
 
-## 1. 四人角色定位
+## 1. 新成员第一次接入
+
+```bash
+git clone https://github.com/allen615898416-droid/tile-explorer-cocos.git
+cd tile-explorer-cocos
+git checkout main
+git pull --rebase origin main
+git checkout -b feat/your-task-name
+```
+
+打开方式：
+
+1. 安装并使用 Cocos Creator `3.8.8`。
+2. 在 Cocos Dashboard / Hub 里添加项目根目录 `tile-explorer-cocos`。
+3. 打开 `assets/scenes/Main.scene`。
+4. 点击 Preview / Browser 预览。
+5. 确认关卡 1 可点击、可三消、遮挡正常后再开始改代码。
+
+注意：不要用微信 zip 覆盖工程；导入资源必须连同 `.meta` 一起提交；不要提交 `library/`、`temp/`、`build/`、`profiles/`、`node_modules/`。
+
+## 2. 四人角色定位
 
 | 角色 | 定位 | 最终负责什么 |
 |---|---|---|
@@ -31,7 +51,7 @@
 A 搭框架和集成，B 做玩法规则，C 做表现手感，D 做内容和验收。
 ```
 
-## 2. 当前 A 已完成的打样基线
+## 3. 当前 A 已完成的打样基线
 
 | 模块 | 当前状态 |
 |---|---|
@@ -44,9 +64,9 @@ A 搭框架和集成，B 做玩法规则，C 做表现手感，D 做内容和验
 | 音频 | BGM、点击、消除、Hint、Shuffle、Undo、胜利、失败基础音效 |
 | 文档 | 初版分工文档、规则文档、JSON schema |
 
-## 3. 当前已知限制
+## 4. 当前已知限制
 
-1. 遮挡规则是 MVP 版：按实际 2D 位置 + layer 判断，上线前需要 B 精修。
+1. 遮挡规则是 MVP 版：按实际 2D 位置、`layer`、同层渲染顺序和牌面重叠判断，上线前需要 B 精修为正式碰撞方案。
 2. 动效是基础打样：没有飞入曲线、粒子、Spine、消除爆点。
 3. 音频是基础触发：已接 BGM 和关键 SFX，但还没有音量混音、随机变体、音频设置页。
 4. 只有一关：`level-001.json`。
@@ -54,7 +74,7 @@ A 搭框架和集成，B 做玩法规则，C 做表现手感，D 做内容和验
 6. 广告、IAP、RemoteConfig、登录、存档全部暂不做。
 7. 当前拆包素材只用于内部原型，上线前必须全部替换原创资源。
 
-## 4. 第一阶段目标：一关高保真可玩 Demo
+## 5. 第一阶段目标：一关高保真可玩 Demo
 
 第一阶段只追一个目标：
 
@@ -77,7 +97,7 @@ A 搭框架和集成，B 做玩法规则，C 做表现手感，D 做内容和验
 | 动效 | 点击/入槽/消除/结算至少有基础反馈 |
 | 音效 | 点击/消除/道具/胜负至少有基础音效 |
 
-## 5. A：主框架 / 集成 TODO
+## 6. A：主框架 / 集成 TODO
 
 分支：`chore/framework-events`
 
@@ -121,7 +141,7 @@ settings/
 
 其他人默认不直接改 `Main.scene`。如果必须改，先和 A 对齐。
 
-## 6. B：核心玩法 / 玩法主程 TODO
+## 7. B：核心玩法 / 玩法主程 TODO
 
 分支：`feat/core-gameplay-rules`
 
@@ -167,7 +187,7 @@ assets/scripts/game/booster/
 2. Shuffle：只洗未移除、未入槽的牌。
 3. Undo：恢复原位置和遮挡状态。
 
-## 7. C：UI / 视觉 / 动效 TODO
+## 8. C：UI / 视觉 / 动效 TODO
 
 分支：`feat/visual-polish-motion`
 
@@ -205,7 +225,7 @@ C 继续升级：
 5. Shuffle 重排动画。
 6. 胜利庆祝动画。
 
-## 8. D：关卡 / 配置 / 音频 / QA TODO
+## 9. D：关卡 / 配置 / 音频 / QA TODO
 
 分支：`feat/levels-audio-qa`
 
@@ -269,10 +289,10 @@ D 继续做：
 测试记录放：
 
 ```text
-docs/test/
+docs/test/QA_CHECKLIST.md
 ```
 
-## 9. 文件边界
+## 10. 文件边界
 
 | 类型 | 负责人 | 文件/目录 |
 |---|---|---|
@@ -283,15 +303,27 @@ docs/test/
 | UI / 动效 | C | `assets/scripts/ui/`、`assets/prefabs/ui/` |
 | 关卡 / 音频 / 测试 | D | `assets/resources/config/`、`assets/resources/audio/`、`docs/test/` |
 
-## 10. Git 规则
+## 11. Git 规则
 
-1. 不允许直接 push `main`。
+1. 不允许直接 push `main`，`main` 只由 A 合并和发布。
 2. 每个分支只做一个任务。
-3. 做完 push 自己分支，把分支名发给 A。
-4. A 本地预览确认后合并。
-5. 禁止微信传 zip 覆盖工程。
+3. 开工前先同步：
+   ```bash
+   git checkout main
+   git pull --rebase origin main
+   git checkout -b feat/your-task-name
+   ```
+4. 做完提交并推自己的分支：
+   ```bash
+   git add .
+   git commit -m "feat: describe your change"
+   git push -u origin feat/your-task-name
+   ```
+5. 把分支名、修改范围、预览结论发给 A。
+6. A 本地预览确认后合并。
+7. 禁止微信传 zip 覆盖工程。
 
-## 11. 第一轮分支
+## 12. 第一轮分支
 
 ```bash
 # B
