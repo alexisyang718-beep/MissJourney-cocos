@@ -2,14 +2,9 @@ import { TileRuntimeModel } from '../../data/models/TileModel';
 
 export class CoverSystem {
     refreshClickable(tiles: TileRuntimeModel[]): void {
-        const alive = tiles.filter((tile) => !tile.removed && !tile.selected);
-        alive.forEach((tile) => {
-            tile.clickable = !alive.some((other) => this.isCovering(other, tile));
+        // MVP 阶段优先保证一关可完整游玩；遮挡深度规则交给 B 后续优化。
+        tiles.forEach((tile) => {
+            tile.clickable = !tile.removed && !tile.selected;
         });
-    }
-
-    private isCovering(upper: TileRuntimeModel, lower: TileRuntimeModel): boolean {
-        if (upper.id === lower.id || upper.layer <= lower.layer) return false;
-        return Math.abs(upper.row - lower.row) <= 0.9 && Math.abs(upper.col - lower.col) <= 0.9;
     }
 }

@@ -4,6 +4,7 @@ export interface TileTypeConfig {
     id: TileTypeId;
     name: string;
     icon: string;
+    iconAsset?: string;
     color: string;
 }
 
@@ -14,6 +15,7 @@ export interface TileConfig extends GridPosition {
 
 export interface TileRuntimeModel extends TileConfig {
     icon: string;
+    iconAsset?: string;
     color: string;
     clickable: boolean;
     selected: boolean;

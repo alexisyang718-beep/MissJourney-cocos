@@ -1,4 +1,4 @@
-import { Button, Color, Graphics, Label, Node, UITransform, Vec3 } from 'cc';
+import { Button, Color, Graphics, ImageAsset, Label, Node, resources, SpriteFrame, Texture2D, UITransform, Vec3 } from 'cc';
 
 export function colorFromHex(hex: string, alpha = 255): Color {
     const raw = hex.replace('#', '').trim();
@@ -42,6 +42,33 @@ export function drawRect(node: Node, width: number, height: number, fill: Color,
     return graphics;
 }
 
+export function drawCircle(node: Node, radius: number, fill: Color, stroke?: Color, lineWidth = 0): Graphics {
+    ensureTransform(node, radius * 2, radius * 2);
+    const graphics = node.getComponent(Graphics) ?? node.addComponent(Graphics);
+    graphics.clear();
+    graphics.fillColor = fill;
+    graphics.circle(0, 0, radius);
+    graphics.fill();
+    if (stroke && lineWidth > 0) {
+        graphics.strokeColor = stroke;
+        graphics.lineWidth = lineWidth;
+        graphics.circle(0, 0, radius);
+        graphics.stroke();
+    }
+    return graphics;
+}
+
+export function drawTriangle(node: Node, points: Array<{ x: number; y: number }>, fill: Color): Graphics {
+    const graphics = node.getComponent(Graphics) ?? node.addComponent(Graphics);
+    graphics.clear();
+    graphics.fillColor = fill;
+    graphics.moveTo(points[0].x, points[0].y);
+    for (let i = 1; i < points.length; i += 1) graphics.lineTo(points[i].x, points[i].y);
+    graphics.close();
+    graphics.fill();
+    return graphics;
+}
+
 export function createLabel(parent: Node, name: string, text: string, x: number, y: number, fontSize: number, color: Color, width: number, height: number): Label {
     const node = createNode(parent, name, x, y, width, height);
     const label = node.addComponent(Label);
@@ -61,4 +88,31 @@ export function createButton(parent: Node, name: string, text: string, x: number
     createLabel(node, `${name}Label`, text, 0, 0, 28, colorFromHex('#FFFFFF'), width, height);
     node.on(Node.EventType.TOUCH_END, onClick);
     return node;
+}
+
+export function createRoundButton(parent: Node, name: string, icon: string, x: number, y: number, radius: number, onClick: () => void): Node {
+    const node = createNode(parent, name, x, y, radius * 2, radius * 2);
+    drawCircle(node, radius, colorFromHex('#415374', 225), colorFromHex('#FFFFFF', 210), 3);
+    node.addComponent(Button);
+    createLabel(node, `${name}Icon`, icon, 0, 8, 44, colorFromHex('#FFFFFF'), radius * 2, radius * 2);
+    node.on(Node.EventType.TOUCH_END, onClick);
+    return node;
+}
+
+export function imageAssetToSpriteFrame(image: ImageAsset): SpriteFrame {
+    const texture = new Texture2D();
+    texture.image = image;
+    const frame = new SpriteFrame();
+    frame.texture = texture;
+    return frame;
+}
+
+export function loadSpriteFrameFromResources(path: string, callback: (frame: SpriteFrame | null) => void): void {
+    resources.load(path, ImageAsset, (error, image) => {
+        if (error || !image) {
+            callback(null);
+            return;
+        }
+        callback(imageAssetToSpriteFrame(image));
+    });
 }

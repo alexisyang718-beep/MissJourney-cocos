@@ -1,4 +1,4 @@
-import { _decorator, Component } from 'cc';
+import { _decorator, Component, Sprite, UITransform } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { GameState } from '../../core/GameState';
 import { BoosterType, LevelId, TileId, TileSelectionResult, BoosterUseResult } from '../../core/Types';
@@ -8,7 +8,7 @@ import { BoardManager } from '../board/BoardManager';
 import { SlotManager } from '../slot/SlotManager';
 import { HudView } from '../../ui/hud/HudView';
 import { ResultView } from '../../ui/result/ResultView';
-import { colorFromHex, createLabel, createNode, drawRect, ensureTransform } from '../../ui/common/UiFactory';
+import { colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { GameSession, GameSnapshot } from './GameSession';
 
 const { ccclass } = _decorator;
@@ -123,17 +123,20 @@ export class LevelFlowController extends Component {
     private buildRuntimeView(): void {
         this.node.removeAllChildren();
         ensureTransform(this.node, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
-        drawRect(this.node, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight, colorFromHex('#152452'), undefined, 0, 0);
-        createLabel(this.node, 'GameTitle', 'Tile Explorer MVP', 0, 890, 52, colorFromHex('#FFFFFF'), 720, 80);
-        createLabel(this.node, 'Subtitle', 'A baseline: one playable level', 0, 834, 28, colorFromHex('#BBD7FF'), 720, 52);
+        this.fitDesignToCanvas();
+        this.drawGameBackground();
 
-        const boardNode = createNode(this.node, 'Board', 0, 260, 980, 860);
-        this.board = boardNode.addComponent(BoardManager);
-
-        const slotNode = createNode(this.node, 'Slot', 0, -520, 940, 150);
+        const slotNode = createNode(this.node, 'Slot', 0, 650, 980, 134);
+        slotNode.setSiblingIndex(10);
         this.slot = slotNode.addComponent(SlotManager);
 
-        const hudNode = createNode(this.node, 'HUD', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        const boardNode = createNode(this.node, 'Board', 0, 50, 980, 1120);
+        boardNode.setSiblingIndex(20);
+        this.board = boardNode.addComponent(BoardManager);
+        this.bindCanvasPointerFallback();
+
+        const hudNode = createNode(this.node, 'HUD', 0, 0);
+        hudNode.setSiblingIndex(30);
         this.hud = hudNode.addComponent(HudView);
         this.hud.bind({
             onBack: () => this.backToHome(),
@@ -143,8 +146,60 @@ export class LevelFlowController extends Component {
         });
 
         const resultNode = createNode(this.node, 'Result', 0, 0, 800, 560);
+        resultNode.setSiblingIndex(40);
         this.result = resultNode.addComponent(ResultView);
         this.result.hide();
+    }
+
+    private fitDesignToCanvas(): void {
+        const canvasSize = this.node.parent?.getComponent(UITransform)?.contentSize;
+        if (!canvasSize) return;
+        const scale = Math.min(canvasSize.width / GAME_CONFIG.designWidth, canvasSize.height / GAME_CONFIG.designHeight);
+        this.node.setScale(scale, scale, 1);
+    }
+
+    private drawGameBackground(): void {
+        const fallback = createNode(this.node, 'SkyFallback', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        fallback.setSiblingIndex(0);
+        drawRect(fallback, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight, colorFromHex('#86C9F8'), undefined, 0, 0);
+
+        const bgNode = createNode(this.node, 'FujiSakuraBackground', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        bgNode.setSiblingIndex(1);
+        const sprite = bgNode.addComponent(Sprite);
+        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        this.loadBackgroundSprite(sprite);
+
+    }
+
+    private loadBackgroundSprite(sprite: Sprite): void {
+        loadSpriteFrameFromResources('art/bg/levelbg_france_49_v2', (frame) => {
+            if (frame) sprite.spriteFrame = frame;
+        });
+    }
+
+    private bindCanvasPointerFallback(): void {
+        const doc = (globalThis as unknown as { document?: Document }).document;
+        const canvas = doc?.querySelector('canvas');
+        if (!canvas) return;
+        const handlerKey = '__tileExplorerPointerHandler';
+        const canvasWithHandler = canvas as HTMLCanvasElement & { [key: string]: ((event: PointerEvent) => void) | undefined };
+        const oldHandler = canvasWithHandler[handlerKey];
+        if (oldHandler) canvas.removeEventListener('pointerup', oldHandler);
+        const handler = (event: PointerEvent) => {
+            if (this.session.state !== GameState.Playing || !this.board) return;
+            const rect = canvas.getBoundingClientRect();
+            const fitScale = Math.min(rect.width / GAME_CONFIG.designWidth, rect.height / GAME_CONFIG.designHeight);
+            const displayWidth = GAME_CONFIG.designWidth * fitScale;
+            const displayHeight = GAME_CONFIG.designHeight * fitScale;
+            const offsetX = (rect.width - displayWidth) / 2;
+            const offsetY = (rect.height - displayHeight) / 2;
+            const xInDesign = (event.clientX - rect.left - offsetX) / fitScale - GAME_CONFIG.designWidth / 2;
+            const yInDesign = GAME_CONFIG.designHeight / 2 - (event.clientY - rect.top - offsetY) / fitScale;
+            const target = this.board.pickNearestAtRootPosition(xInDesign, yInDesign);
+            if (target) this.handleTilePicked(target.id);
+        };
+        canvasWithHandler[handlerKey] = handler;
+        canvas.addEventListener('pointerup', handler);
     }
 
     private handleTilePicked(tileId: TileId): TileSelectionResult {

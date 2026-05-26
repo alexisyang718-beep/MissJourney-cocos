@@ -69,17 +69,17 @@ export class SlotManager extends Component {
 
     private render(): void {
         this.node.removeAllChildren();
-        drawRect(this.node, 900, 138, colorFromHex('#1E3A6D', 220), colorFromHex('#FFFFFF', 160), 3, 28);
-        const startX = -((GAME_CONFIG.slotCapacity - 1) * 116) / 2;
+        drawRect(this.node, 980, 134, colorFromHex('#123B72', 235), colorFromHex('#FFFFFF', 210), 4, 24);
+        const startX = -((GAME_CONFIG.slotCapacity - 1) * 126) / 2;
         for (let i = 0; i < GAME_CONFIG.slotCapacity; i += 1) {
-            const holder = createNode(this.node, `SlotHolder_${i}`, startX + i * 116, 0, 92, 92);
-            drawRect(holder, 92, 92, colorFromHex('#10234A', 120), colorFromHex('#FFFFFF', 90), 2, 16);
+            const holder = createNode(this.node, `SlotHolder_${i}`, startX + i * 126, 0, 98, 98);
+            drawRect(holder, 98, 98, colorFromHex('#FFFFFF', 55), colorFromHex('#CFE2FF', 150), 2, 17);
         }
         this.tiles.forEach((tile, index) => {
             const node = new Node(`SlotItem_${tile.id}`);
             node.layer = this.node.layer;
             this.node.addChild(node);
-            node.setPosition(new Vec3(startX + index * 116, 0, 0));
+            node.setPosition(new Vec3(startX + index * 126, 0, 0));
             node.addComponent(SlotItemView).setup(tile);
         });
     }

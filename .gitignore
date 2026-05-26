@@ -8,4 +8,8 @@ node_modules/
 .DS_Store
 __MACOSX/
 *.log
+.playwright-cli/
+preview-*.png
+assets/resources/art/bg/levelbg_contact.jpg*
+assets/resources/art/bg/levelbg_france_50_v2.png*
 

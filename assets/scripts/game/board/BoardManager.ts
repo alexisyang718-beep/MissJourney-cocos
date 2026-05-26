@@ -10,14 +10,12 @@ const { ccclass } = _decorator;
 
 @ccclass('BoardManager')
 export class BoardManager extends Component {
-    private level: LevelModel | null = null;
     private tiles: TileRuntimeModel[] = [];
     private actors = new Map<TileId, TileActor>();
     private readonly coverSystem = new CoverSystem();
     private onPick: ((tile: TileRuntimeModel) => void) | null = null;
 
     setup(level: LevelModel, tileTypes: TileTypeConfig[], onPick: (tile: TileRuntimeModel) => void): void {
-        this.level = level;
         this.onPick = onPick;
         this.node.removeAllChildren();
         this.actors.clear();
@@ -28,6 +26,7 @@ export class BoardManager extends Component {
             return {
                 ...tile,
                 icon: type?.icon ?? tile.type.slice(0, 2).toUpperCase(),
+                iconAsset: type?.iconAsset,
                 color: type?.color ?? '#607D8B',
                 clickable: true,
                 selected: false,
@@ -69,7 +68,7 @@ export class BoardManager extends Component {
 
     shuffleRemaining(): void {
         const alive = this.tiles.filter((tile) => !tile.removed && !tile.selected);
-        const visuals = alive.map((tile) => ({ type: tile.type, icon: tile.icon, color: tile.color }));
+        const visuals = alive.map((tile) => ({ type: tile.type, icon: tile.icon, iconAsset: tile.iconAsset, color: tile.color }));
         for (let i = visuals.length - 1; i > 0; i -= 1) {
             const j = (i * 7 + alive.length * 3) % (i + 1);
             [visuals[i], visuals[j]] = [visuals[j], visuals[i]];
@@ -77,6 +76,7 @@ export class BoardManager extends Component {
         alive.forEach((tile, index) => {
             tile.type = visuals[index].type;
             tile.icon = visuals[index].icon;
+            tile.iconAsset = visuals[index].iconAsset;
             tile.color = visuals[index].color;
         });
         this.refreshActors();
@@ -99,6 +99,10 @@ export class BoardManager extends Component {
         return this.tiles.filter((tile) => !tile.removed).length;
     }
 
+    pickNearestAtRootPosition(rootX: number, rootY: number): TileRuntimeModel | null {
+        return this.findNearestTile(rootX - this.node.position.x, rootY - this.node.position.y);
+    }
+
     findTile(tileId: TileId): TileRuntimeModel | null {
         return this.tiles.find((tile) => tile.id === tileId) ?? null;
     }
@@ -108,16 +112,14 @@ export class BoardManager extends Component {
     }
 
     private renderTiles(): void {
-        const level = this.level;
-        if (!level) return;
         const sorted = [...this.tiles].sort((a, b) => a.layer - b.layer);
         sorted.forEach((tile) => {
             const node = new Node(`Tile_${tile.id}`);
             node.layer = this.node.layer;
             this.node.addChild(node);
-            node.setPosition(this.getTilePosition(tile, level));
+            node.setPosition(this.getTilePosition(tile));
             const actor = node.addComponent(TileActor);
-            actor.setup(tile, (pickedTile) => this.onPick?.(pickedTile));
+            actor.setup(tile);
             this.actors.set(tile.id, actor);
         });
     }
@@ -131,11 +133,33 @@ export class BoardManager extends Component {
         });
     }
 
-    private getTilePosition(tile: TileRuntimeModel, level: LevelModel): Vec3 {
-        const width = (level.cols - 1) * GAME_CONFIG.tileGapX;
-        const height = (level.rows - 1) * GAME_CONFIG.tileGapY;
-        const x = tile.col * GAME_CONFIG.tileGapX - width / 2 + tile.layer * GAME_CONFIG.layerOffsetX;
-        const y = height / 2 - tile.row * GAME_CONFIG.tileGapY + tile.layer * GAME_CONFIG.layerOffsetY;
-        return new Vec3(x, y, 0);
+    private findNearestTile(x: number, y: number): TileRuntimeModel | null {
+        let best: TileRuntimeModel | null = null;
+        let bestDistance = Number.MAX_VALUE;
+        this.tiles.forEach((tile) => {
+            if (!tile.clickable || tile.removed || tile.selected) return;
+            const pos = this.getTilePosition(tile);
+            const distance = Math.hypot(pos.x - x, pos.y - y);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = tile;
+            }
+        });
+        return bestDistance <= GAME_CONFIG.tileWidth * 0.75 ? best : null;
+    }
+
+    private getTilePosition(tile: TileRuntimeModel): Vec3 {
+        const map: Record<string, { x: number; y: number }> = {
+            L001_T001: { x: -320, y: 330 }, L001_T002: { x: -250, y: 395 }, L001_T003: { x: -195, y: 305 },
+            L001_T004: { x: -410, y: 235 }, L001_T005: { x: -325, y: 210 }, L001_T006: { x: -245, y: 150 },
+            L001_T007: { x: -200, y: 430 }, L001_T008: { x: -145, y: 335 }, L001_T009: { x: -120, y: 225 },
+            L001_T010: { x: 190, y: 385 }, L001_T011: { x: 285, y: 335 }, L001_T012: { x: 220, y: 205 },
+            L001_T013: { x: 370, y: 225 }, L001_T014: { x: 430, y: 135 }, L001_T015: { x: 305, y: 100 },
+            L001_T016: { x: -135, y: -70 }, L001_T017: { x: 0, y: -55 }, L001_T018: { x: 135, y: -70 },
+            L001_T019: { x: -365, y: -345 }, L001_T020: { x: -215, y: -275 }, L001_T021: { x: -120, y: -450 },
+            L001_T022: { x: 210, y: -345 }, L001_T023: { x: 340, y: -275 }, L001_T024: { x: 285, y: -450 },
+        };
+        const pos = map[tile.id] ?? { x: 0, y: 0 };
+        return new Vec3(pos.x + tile.layer * GAME_CONFIG.layerOffsetX, pos.y + tile.layer * GAME_CONFIG.layerOffsetY, 0);
     }
 }

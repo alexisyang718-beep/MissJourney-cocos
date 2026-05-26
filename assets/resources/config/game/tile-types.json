@@ -1,6 +1,10 @@
 [
-  { "id": "cherry", "name": "Cherry", "icon": "cherry", "color": "#FF4B4B" },
-  { "id": "lemon", "name": "Lemon", "icon": "lemon", "color": "#FFD84D" },
-  { "id": "grape", "name": "Grape", "icon": "grape", "color": "#8B5CF6" },
-  { "id": "star", "name": "Star", "icon": "star", "color": "#FFE45C" }
+  { "id": "cherry", "name": "Cherry", "icon": "🍒", "iconAsset": "art/tiles/cherry", "color": "#E94558" },
+  { "id": "apple", "name": "Apple", "icon": "🍎", "iconAsset": "art/tiles/apple", "color": "#F25555" },
+  { "id": "lemon", "name": "Mango", "icon": "🥭", "iconAsset": "art/tiles/mango", "color": "#F6B72D" },
+  { "id": "kiwi", "name": "Kiwi", "icon": "🥝", "iconAsset": "art/tiles/kiwi", "color": "#69A84F" },
+  { "id": "grape", "name": "Gem", "icon": "💎", "iconAsset": "art/tiles/gem", "color": "#8B5CF6" },
+  { "id": "carrot", "name": "Carrot", "icon": "🥕", "iconAsset": "art/tiles/carrot", "color": "#F68A32" },
+  { "id": "bolt", "name": "Bolt", "icon": "⚡", "iconAsset": "art/tiles/bolt", "color": "#F4C542" },
+  { "id": "fire", "name": "Banana", "icon": "🍌", "iconAsset": "art/tiles/banana", "color": "#FFCC4D" }
 ]
