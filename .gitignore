@@ -1,0 +1,11 @@
+library/
+temp/
+local/
+build/
+profiles/
+native/
+node_modules/
+.DS_Store
+__MACOSX/
+*.log
+

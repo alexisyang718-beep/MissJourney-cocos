@@ -1,0 +1,6 @@
+[
+  { "id": "cherry", "name": "Cherry", "icon": "cherry", "color": "#FF4B4B" },
+  { "id": "lemon", "name": "Lemon", "icon": "lemon", "color": "#FFD84D" },
+  { "id": "grape", "name": "Grape", "icon": "grape", "color": "#8B5CF6" },
+  { "id": "star", "name": "Star", "icon": "star", "color": "#FFE45C" }
+]
