@@ -84,17 +84,17 @@
 
 | 关卡 | 章节 | 牌数 | 层数 | 题材数 | 解锁道具 | stackShape |
 |---|---|---:|---:|---:|---|---|
-| 1 | fuji | 12 | 1 | 4 | （全锁，引导） | flat |
-| 2 | fuji | 18 | 2 | 6 | undo (2) | flat |
-| 3 | fuji | 27 | 2 | 6 | undo, shuffle (2,2) | pyramid |
-| 4 | fuji | 36 | 3 | 8 | undo, shuffle, hint (2,2,2) | pyramid |
-| 5 | paris | 30 | 3 | 8 | undo, shuffle, hint, hammer (2,2,2,2) | tower |
-| 6 | paris | 36 | 3 | 10 | 全解锁 | tower |
-| 7 | paris | 42 | 3 | 10 | 全解锁 | irregular |
-| 8 | paris | 48 | 3 | 12 | 全解锁 | tower |
+| 1 | fuji | 18 | 2 | 6 | undo (2) | flat |
+| 2 | fuji | 27 | 2 | 6 | undo, shuffle (2,2) | pyramid |
+| 3 | fuji | 36 | 3 | 8 | undo, shuffle, hint (2,2,2) | pyramid |
+| 4 | paris | 30 | 3 | 8 | undo, shuffle, hint, hammer (2,2,2,2) | tower |
+| 5 | paris | 36 | 3 | 8 | 全解锁 | tower |
+| 6 | paris | 42 | 3 | 8 | 全解锁 | irregular |
+| 7 | paris | 48 | 3 | 8 | 全解锁 | tower |
 
 > 注：MVP-2 暂不实现 hammer 道具的运行逻辑，只在 UI 显示。完整实现放 MVP-3。
 > 注：所有牌数必须是 3 的倍数（matchCount=3）。
+> 注：MVP-2 取消引导关（之前的 12 张牌 flat 关），直接从 18 张牌 + 2 层堆叠开始。
 
 ---
 
@@ -102,8 +102,8 @@
 
 | 章节 id | 展示名 | 地标名 | 背景图来源 | 关卡范围 |
 |---|---|---|---|---|
-| `fuji` | 富士山 | 富士山与樱花 | 复用 `art/bg/levelbg_france`（占位）| 1-4 |
-| `paris` | 巴黎 | 埃菲尔铁塔 | 复用 `art/bg/levelbg_france`（同图但章节切换页另用 france_49_v2 高清版）| 5-8 |
+| `fuji` | 富士山 | 富士山与樱花 | 复用 `art/bg/levelbg_france`（占位）| 1-3 |
+| `paris` | 巴黎 | 埃菲尔铁塔 | 复用 `art/bg/levelbg_france`（同图但章节切换页另用 france_49_v2 高清版）| 4-7 |
 
 > **重要**：MVP-2 不做新背景图，富士山章节复用法国背景图。
 > 理由：1) analysis 里没有日本主题素材；2) 不卡进度；3) 后续 MVP-3 可由美术原创补齐。

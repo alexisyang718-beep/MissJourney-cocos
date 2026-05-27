@@ -1,18 +1,18 @@
 {
   "id": 4,
   "name": "Level 4",
-  "difficulty": 2,
-  "chapterId": "fuji",
+  "difficulty": 3,
+  "chapterId": "paris",
   "rows": 7,
-  "cols": 6,
+  "cols": 5,
   "layers": 3,
   "goal": {
     "type": "clearAll"
   },
   "stackProfile": {
     "maxLayers": 3,
-    "shape": "pyramid",
-    "tileCountHint": 36
+    "shape": "tower",
+    "tileCountHint": 30
   },
   "boosters": {
     "unlocked": [
@@ -43,246 +43,204 @@
     {
       "id": "L004_T002",
       "type": "lemon",
-      "row": 2,
-      "col": 3,
+      "row": 3,
+      "col": 2,
       "layer": 2
     },
     {
       "id": "L004_T003",
-      "type": "lemon",
-      "row": 3,
+      "type": "apple",
+      "row": 4,
       "col": 2,
       "layer": 2
     },
     {
       "id": "L004_T004",
-      "type": "carrot",
-      "row": 3,
-      "col": 3,
-      "layer": 2
+      "type": "apple",
+      "row": 1,
+      "col": 1,
+      "layer": 1
     },
     {
       "id": "L004_T005",
-      "type": "grape",
-      "row": 4,
+      "type": "carrot",
+      "row": 1,
       "col": 2,
-      "layer": 2
+      "layer": 1
     },
     {
       "id": "L004_T006",
-      "type": "kiwi",
-      "row": 4,
+      "type": "cherry",
+      "row": 1,
       "col": 3,
-      "layer": 2
+      "layer": 1
     },
     {
       "id": "L004_T007",
-      "type": "fire",
-      "row": 1,
+      "type": "kiwi",
+      "row": 2,
       "col": 1,
       "layer": 1
     },
     {
       "id": "L004_T008",
-      "type": "bolt",
-      "row": 1,
+      "type": "apple",
+      "row": 2,
       "col": 2,
       "layer": 1
     },
     {
       "id": "L004_T009",
-      "type": "apple",
-      "row": 1,
+      "type": "cherry",
+      "row": 2,
       "col": 3,
       "layer": 1
     },
     {
       "id": "L004_T010",
-      "type": "grape",
-      "row": 1,
-      "col": 4,
+      "type": "carrot",
+      "row": 3,
+      "col": 1,
       "layer": 1
     },
     {
       "id": "L004_T011",
       "type": "fire",
-      "row": 2,
-      "col": 1,
+      "row": 3,
+      "col": 2,
       "layer": 1
     },
     {
       "id": "L004_T012",
-      "type": "cherry",
-      "row": 2,
-      "col": 2,
+      "type": "grape",
+      "row": 3,
+      "col": 3,
       "layer": 1
     },
     {
       "id": "L004_T013",
-      "type": "apple",
-      "row": 2,
-      "col": 3,
-      "layer": 1
-    },
-    {
-      "id": "L004_T014",
-      "type": "kiwi",
-      "row": 2,
-      "col": 4,
-      "layer": 1
-    },
-    {
-      "id": "L004_T015",
       "type": "cherry",
-      "row": 3,
+      "row": 4,
       "col": 1,
       "layer": 1
     },
     {
-      "id": "L004_T016",
-      "type": "lemon",
-      "row": 3,
+      "id": "L004_T014",
+      "type": "bolt",
+      "row": 4,
       "col": 2,
       "layer": 1
     },
     {
-      "id": "L004_T017",
-      "type": "kiwi",
-      "row": 3,
+      "id": "L004_T015",
+      "type": "fire",
+      "row": 4,
       "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L004_T016",
+      "type": "bolt",
+      "row": 5,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L004_T017",
+      "type": "lemon",
+      "row": 5,
+      "col": 2,
       "layer": 1
     },
     {
       "id": "L004_T018",
       "type": "apple",
-      "row": 3,
-      "col": 4,
+      "row": 5,
+      "col": 3,
       "layer": 1
     },
     {
       "id": "L004_T019",
       "type": "carrot",
-      "row": 4,
-      "col": 1,
-      "layer": 1
+      "row": 0,
+      "col": 0,
+      "layer": 0
     },
     {
       "id": "L004_T020",
-      "type": "bolt",
-      "row": 4,
-      "col": 2,
-      "layer": 1
+      "type": "cherry",
+      "row": 0,
+      "col": 1,
+      "layer": 0
     },
     {
       "id": "L004_T021",
-      "type": "cherry",
-      "row": 4,
-      "col": 3,
-      "layer": 1
+      "type": "apple",
+      "row": 0,
+      "col": 2,
+      "layer": 0
     },
     {
       "id": "L004_T022",
-      "type": "lemon",
-      "row": 4,
-      "col": 4,
-      "layer": 1
+      "type": "kiwi",
+      "row": 0,
+      "col": 3,
+      "layer": 0
     },
     {
       "id": "L004_T023",
-      "type": "lemon",
-      "row": 5,
-      "col": 1,
-      "layer": 1
+      "type": "grape",
+      "row": 0,
+      "col": 4,
+      "layer": 0
     },
     {
       "id": "L004_T024",
-      "type": "kiwi",
-      "row": 5,
-      "col": 2,
-      "layer": 1
+      "type": "bolt",
+      "row": 1,
+      "col": 0,
+      "layer": 0
     },
     {
       "id": "L004_T025",
-      "type": "grape",
-      "row": 5,
-      "col": 3,
-      "layer": 1
+      "type": "fire",
+      "row": 1,
+      "col": 1,
+      "layer": 0
     },
     {
       "id": "L004_T026",
-      "type": "carrot",
-      "row": 5,
-      "col": 4,
-      "layer": 1
+      "type": "cherry",
+      "row": 1,
+      "col": 2,
+      "layer": 0
     },
     {
       "id": "L004_T027",
-      "type": "bolt",
-      "row": 0,
-      "col": 0,
+      "type": "apple",
+      "row": 1,
+      "col": 3,
       "layer": 0
     },
     {
       "id": "L004_T028",
-      "type": "fire",
-      "row": 0,
-      "col": 1,
-      "layer": 0
-    },
-    {
-      "id": "L004_T029",
-      "type": "cherry",
-      "row": 0,
-      "col": 2,
-      "layer": 0
-    },
-    {
-      "id": "L004_T030",
-      "type": "apple",
-      "row": 0,
-      "col": 3,
-      "layer": 0
-    },
-    {
-      "id": "L004_T031",
-      "type": "cherry",
-      "row": 0,
+      "type": "lemon",
+      "row": 1,
       "col": 4,
       "layer": 0
     },
     {
-      "id": "L004_T032",
-      "type": "apple",
-      "row": 0,
-      "col": 5,
-      "layer": 0
-    },
-    {
-      "id": "L004_T033",
-      "type": "apple",
-      "row": 1,
+      "id": "L004_T029",
+      "type": "kiwi",
+      "row": 2,
       "col": 0,
       "layer": 0
     },
     {
-      "id": "L004_T034",
-      "type": "lemon",
-      "row": 1,
+      "id": "L004_T030",
+      "type": "grape",
+      "row": 2,
       "col": 1,
-      "layer": 0
-    },
-    {
-      "id": "L004_T035",
-      "type": "kiwi",
-      "row": 1,
-      "col": 2,
-      "layer": 0
-    },
-    {
-      "id": "L004_T036",
-      "type": "kiwi",
-      "row": 1,
-      "col": 3,
       "layer": 0
     }
   ]

@@ -5,7 +5,7 @@
     "landmarkName": "富士山与樱花",
     "description": "富士山是日本的象征，山脚下盛开的樱花与雪山交相辉映，宁静而壮美。",
     "backgroundImage": "art/bg/levelbg_france",
-    "levelRange": [1, 4],
+    "levelRange": [1, 3],
     "unlockAfterLevel": null,
     "order": 1
   },
@@ -14,9 +14,9 @@
     "name": "巴黎",
     "landmarkName": "埃菲尔铁塔",
     "description": "埃菲尔铁塔是巴黎的象征，融合了工程奇迹和浪漫魅力。它耸立于天际线之上，以其白天的优雅和夜晚的光辉吸引着游客。",
-    "backgroundImage": "art/bg/levelbg_paris",
-    "levelRange": [5, 8],
-    "unlockAfterLevel": 4,
+    "backgroundImage": "art/bg/levelbg_france",
+    "levelRange": [4, 7],
+    "unlockAfterLevel": 3,
     "order": 2
   }
 ]
