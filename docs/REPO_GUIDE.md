@@ -414,6 +414,16 @@ SlotChanged · BoosterUsed · LevelWin · LevelLose · HudRefresh
 6. 开自己的 feat/* 分支开始干活
 ```
 
+> ⚠️ **第 4 步常见坑**: clone 仓库后第一次打开 Cocos 时,如果控制台报
+> `Cannot find module 'uuid'` 之类错误,是因为 `extensions/cocos-mcp-server/`
+> 目录依赖 npm 包但仓库不提交 `node_modules/`。**每个新人必须先跑一次**:
+>
+> ```bash
+> cd extensions/cocos-mcp-server && npm install
+> ```
+>
+> 然后退出 Cocos 重开。`node_modules/` 已被 `.gitignore` 忽略,不会污染 git。
+
 如果你是**主程 Ivan(A)**,新接管时优先做:
 1. 把 §六的 #1 #8 清掉(算法化坐标 + 事件总线接通),这是后面所有协作的瓶颈。
 2. 通读 `LevelFlowController.ts` 完整 270 行,它是整个项目的胶水。
