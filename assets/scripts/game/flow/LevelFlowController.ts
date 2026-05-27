@@ -117,7 +117,22 @@ export class LevelFlowController extends Component {
             onNext: () => { void this.startLevel(this.session.level?.id ?? GAME_CONFIG.defaultLevelId); },
             onRetry: () => { void this.restartLevel(); },
             onHome: () => this.backToHome(),
+            onRevive: () => this.reviveAndContinue(),
+            stuckTypes: this.slot?.getCurrentTypes?.() ?? [],
         });
+        return this.getSnapshot();
+    }
+
+    /**
+     * 复活: 不重启关卡, 只清空槽位让玩家继续 (相当于一次免费的 Magic Wand)。
+     * 截图死亡画面的"复活"按钮即此行为。
+     */
+    private reviveAndContinue(): GameSnapshot {
+        this.slot.reset();
+        this.session.state = GameState.Playing;
+        this.session.message = 'Revived';
+        this.result.hide();
+        this.syncSnapshot('Revived: tray cleared, keep going!');
         return this.getSnapshot();
     }
 
@@ -153,7 +168,7 @@ export class LevelFlowController extends Component {
             onBooster: (type) => this.useBooster(type),
         });
 
-        const resultNode = createNode(this.node, 'Result', 0, 0, 800, 560);
+        const resultNode = createNode(this.node, 'Result', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
         resultNode.setSiblingIndex(40);
         this.result = resultNode.addComponent(ResultView);
         this.result.hide();
@@ -223,30 +238,37 @@ export class LevelFlowController extends Component {
 
         this.audio.play('click', 0.8);
         this.session.recordMove();
-        const slotResult = this.slot.addTile(tile);
-        if (slotResult.matched) {
-            this.audio.play('match', 0.9);
-            this.board.markMatched(slotResult.matchedTileIds);
-        }
 
-        this.session.slotTileIds = this.slot.getTileIds();
-        this.session.remainingTiles = this.board.getRemainingCount();
+        // 计算目标槽位世界坐标 (来自 TileTripGameReal flyToSlot 移植)
+        const targetIndex = this.slot.getCount();
+        const slotWorldPos = this.slot.getSlotWorldPosition(Math.min(targetIndex, GAME_CONFIG.slotCapacity - 1));
 
-        if (this.board.getRemainingCount() === 0) {
-            this.finishLevel(true);
-        } else if (slotResult.full) {
-            this.finishLevel(false);
-        } else {
-            this.syncSnapshot(slotResult.matched ? `Matched ${tile.icon}.` : `Picked ${tile.icon}.`);
-        }
+        // 飞入动画结束后, 真正把 tile 加入 slot 数据 + 触发匹配判定
+        this.board.playFlyToSlot(tileId, slotWorldPos, () => {
+            const slotResult = this.slot.addTile(tile);
+            if (slotResult.matched) {
+                this.audio.play('match', 0.9);
+                this.board.markMatched(slotResult.matchedTileIds);
+            }
+            this.session.slotTileIds = this.slot.getTileIds();
+            this.session.remainingTiles = this.board.getRemainingCount();
+
+            if (this.board.getRemainingCount() === 0) {
+                this.finishLevel(true);
+            } else if (slotResult.full) {
+                this.finishLevel(false);
+            } else {
+                this.syncSnapshot(slotResult.matched ? `Matched ${tile.icon}.` : `Picked ${tile.icon}.`);
+            }
+        });
 
         return {
             tileId,
             tileType: tile.type,
             accepted: true,
-            matched: slotResult.matched,
-            matchedTileIds: slotResult.matchedTileIds,
-            slotFull: slotResult.full,
+            matched: false,                 // 飞入动画异步完成, 同步返回时尚未匹配
+            matchedTileIds: [],
+            slotFull: false,
         };
     }
 

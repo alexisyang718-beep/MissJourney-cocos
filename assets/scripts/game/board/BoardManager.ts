@@ -46,9 +46,20 @@ export class BoardManager extends Component {
         tile.selected = true;
         this.refreshCover();
         this.refreshActors(tile.id);
-        const actor = this.actors.get(tile.id);
-        if (actor) actor.playPickFeedback(() => actor.refreshView());
         return tile;
+    }
+
+    /**
+     * 卡牌飞入槽位动画 (从 TileTripGameReal.flyToSlot 移植)
+     * 调用方传入目标世界坐标, BoardManager 让对应 actor 走贝塞尔曲线飞过去
+     */
+    playFlyToSlot(tileId: TileId, slotWorldPos: Vec3, onDone: () => void): void {
+        const actor = this.actors.get(tileId);
+        if (!actor) { onDone(); return; }
+        actor.playFlyToSlot(slotWorldPos, () => {
+            actor.refreshView();
+            onDone();
+        });
     }
 
     restoreTile(tileId: TileId): void {

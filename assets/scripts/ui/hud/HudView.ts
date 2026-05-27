@@ -47,29 +47,59 @@ export class HudView extends Component {
     }
 
     private createTopBar(onRestart: () => void): void {
-        const back = createRoundButton(this.node, 'BackButton', '‹', -455, 840, 44, onRestart);
-        drawCircle(back, 44, colorFromHex('#315E9D', 180), colorFromHex('#FFFFFF', 150), 2);
-        this.titleLabel = createLabel(this.node, 'Title', '关卡 1', 0, 842, 42, colorFromHex('#FFFFFF'), 360, 70);
+        // Back 按钮放在最左 (x=-490 r=44, 不与 Score 重叠)
+        const back = createRoundButton(this.node, 'BackButton', '‹', -490, 842, 44, onRestart);
+        drawCircle(back, 44, colorFromHex('#FFFFFF', 255), colorFromHex('#1F2A50', 200), 3);
+        // 中间「关卡 N」白色胶囊 (居中)
+        this.titleLabel = this.createCapsulePanel({
+            name: 'TitlePanel', x: 0, y: 842, width: 220, height: 86,
+            iconHex: '#5B7DBF', iconSymbol: '★',
+            text: '关卡 1', textHex: '#1A2A4F',
+        });
     }
 
     private createScorePanel(): void {
-        // 顶部右侧: 剩余牌数 (用 icon_flag 装饰)
-        const remainNode = createNode(this.node, 'RemainPanel', 360, 842, 220, 64);
-        drawRect(remainNode, 220, 64, colorFromHex('#1F2A50', 220), colorFromHex('#FFFFFF', 150), 2, 18);
-        const flagNode = createNode(remainNode, 'FlagIcon', -76, 0, 44, 44);
-        const flagSprite = flagNode.addComponent(Sprite);
-        flagSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/icon_flag', (frame) => { if (frame) flagSprite.spriteFrame = frame; });
-        this.remainLabel = createLabel(remainNode, 'RemainText', '剩余 0', 18, 0, 26, colorFromHex('#FFFFFF'), 160, 60);
+        // 顶部左侧: Moves (x=-280, 半宽 130, 左边 -410, 与 Back x=-490 半径 44 不重叠)
+        this.scoreLabel = this.createCapsulePanel({
+            name: 'ScorePanel', x: -280, y: 842, width: 260, height: 86,
+            iconHex: '#F4B33A', iconSymbol: '$',
+            text: 'Moves 0', textHex: '#1A2A4F',
+        });
+        // 顶部右侧: 剩余 (x=280)
+        this.remainLabel = this.createCapsulePanel({
+            name: 'RemainPanel', x: 280, y: 842, width: 260, height: 86,
+            iconHex: '#E25C7A', iconSymbol: '⏱',
+            text: '剩余 0', textHex: '#1A2A4F',
+        });
+    }
 
-        // 顶部左下: Moves (用 icon_coin 装饰)
-        const scoreNode = createNode(this.node, 'ScorePanel', -360, 842, 220, 64);
-        drawRect(scoreNode, 220, 64, colorFromHex('#1F2A50', 220), colorFromHex('#FFFFFF', 150), 2, 18);
-        const coinNode = createNode(scoreNode, 'CoinIcon', -76, 0, 44, 44);
-        const coinSprite = coinNode.addComponent(Sprite);
-        coinSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/icon_coin', (frame) => { if (frame) coinSprite.spriteFrame = frame; });
-        this.scoreLabel = createLabel(scoreNode, 'ScoreText', 'Moves 0', 18, 0, 26, colorFromHex('#FFFFFF'), 160, 60);
+    /**
+     * 原版风格白色胶囊: 白底 + 深蓝细边 + 内嵌彩色圆形徽章 + 文字
+     * 参考截图 IMG_4553: 顶部 3 个胶囊布局
+     */
+    private createCapsulePanel(opts: {
+        name: string; x: number; y: number; width: number; height: number;
+        iconHex: string; iconSymbol: string;
+        text: string; textHex: string;
+    }): Label {
+        const { name, x, y, width, height, iconHex, iconSymbol, text, textHex } = opts;
+        const node = createNode(this.node, name, x, y, width, height);
+        // 底层阴影
+        const shadow = createNode(node, 'Shadow', 0, -4, width, height);
+        drawRect(shadow, width, height, colorFromHex('#1A2A4F', 80), undefined, 0, height / 2);
+        // 主体: 白底 + 深蓝细描边
+        drawRect(node, width, height, colorFromHex('#FFFFFF'), colorFromHex('#3A4D7A', 220), 3, height / 2);
+        // 顶部高光弧
+        const hi = createNode(node, 'Highlight', 0, height / 4, width - 30, height / 5);
+        drawRect(hi, width - 30, height / 5, colorFromHex('#FFFFFF', 180), undefined, 0, height / 8);
+        // 左侧彩色圆形徽章
+        const iconR = (height - 16) / 2;
+        const iconNode = createNode(node, 'Icon', -width / 2 + iconR + 6, 0);
+        drawCircle(iconNode, iconR, colorFromHex(iconHex), colorFromHex('#FFFFFF'), 3);
+        createLabel(iconNode, 'IconText', iconSymbol, 0, 4, Math.round(iconR * 1.1), colorFromHex('#FFFFFF'), iconR * 2, iconR * 2);
+        // 文字 (右侧偏中)
+        const textOffsetX = iconR + 8;
+        return createLabel(node, 'Text', text, textOffsetX, 0, 28, colorFromHex(textHex), width - textOffsetX * 2 - 16, height - 12);
     }
 
     private createComboLabel(): void {
