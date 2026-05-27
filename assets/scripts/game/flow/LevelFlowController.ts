@@ -225,6 +225,7 @@ export class LevelFlowController extends Component {
             onRestart: () => { void this.restartLevel(); },
             onTileDebugSelect: (tileId) => this.selectTile(tileId),
             onBooster: (type) => this.useBooster(type),
+            onGotoLevel: (levelId) => { void this.startLevel(Math.max(1, levelId)); },
         });
 
         const resultNode = createNode(this.node, 'Result', 0, 0, 800, 560);

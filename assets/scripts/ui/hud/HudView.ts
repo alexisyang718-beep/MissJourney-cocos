@@ -11,73 +11,104 @@ const BOOSTER_ICON_PATHS: Record<BoosterType, string> = {
     shuffle: 'art/ui/booster_shuffle',
 };
 
+/**
+ * 调试用关卡跳转开关。上线前置 false。
+ * true 时，HUD 关卡文字两侧显示 ◀ ▶ 按钮，可快速切换关卡查看效果。
+ */
+const DEBUG_LEVEL_SWITCHER = true;
+
+export interface HudHandlers {
+    onBack: () => void;
+    onRestart: () => void;
+    onTileDebugSelect?: (tileId: TileId) => void;
+    onBooster: (type: BoosterType) => void;
+    /** 调试：跳到指定关卡（DEBUG_LEVEL_SWITCHER=true 时使用） */
+    onGotoLevel?: (levelId: number) => void;
+}
+
 @ccclass('HudView')
 export class HudView extends Component {
     private titleLabel: Label | null = null;
-    private scoreLabel: Label | null = null;
-    private remainLabel: Label | null = null;
     private comboLabel: Label | null = null;
     private boosterLabels: Partial<Record<BoosterType, Label>> = {};
+    private handlers: HudHandlers | null = null;
+    private currentLevelId = 1;
 
-    bind(handlers: { onBack: () => void; onRestart: () => void; onTileDebugSelect?: (tileId: TileId) => void; onBooster: (type: BoosterType) => void }): void {
+    bind(handlers: HudHandlers): void {
+        this.handlers = handlers;
         this.node.removeAllChildren();
         this.boosterLabels = {};
-        this.createTopBar(handlers.onRestart);
-        this.createScorePanel();
+        this.createTopBar(handlers);
         this.createComboLabel();
         this.createBottomBoosters(handlers.onBooster);
     }
 
     updateSnapshot(snapshot: GameSnapshot): void {
-        if (this.titleLabel) this.titleLabel.string = `关卡 ${snapshot.levelId ?? 1}`;
-        if (this.remainLabel) this.remainLabel.string = `剩余 ${snapshot.remainingTiles}`;
-        if (this.scoreLabel) this.scoreLabel.string = `Moves ${snapshot.moves}`;
+        this.currentLevelId = snapshot.levelId ?? 1;
+        if (this.titleLabel) this.titleLabel.string = `Level ${this.currentLevelId}`;
         (Object.keys(snapshot.boosters) as BoosterType[]).forEach((type) => {
             const label = this.boosterLabels[type];
             if (label) label.string = String(snapshot.boosters[type]);
         });
     }
 
-    /**
-     * 显示一个 Combo 提示 (例: "MATCH!" "COMBO x2")。
-     * 由 LevelFlowController 在三消时调用即可。
-     */
+    /** 屏幕中央 Combo 弹幕 */
     showCombo(text: string): void {
         if (this.comboLabel) playComboLabel(this.comboLabel, text);
     }
 
-    private createTopBar(onRestart: () => void): void {
-        const back = createRoundButton(this.node, 'BackButton', '‹', -455, 840, 44, onRestart);
-        drawCircle(back, 44, colorFromHex('#315E9D', 180), colorFromHex('#FFFFFF', 150), 2);
-        this.titleLabel = createLabel(this.node, 'Title', '关卡 1', 0, 842, 42, colorFromHex('#FFFFFF'), 360, 70);
+    // ----------------- 顶部 HUD -----------------
+
+    private createTopBar(handlers: HudHandlers): void {
+        const topY = 842;
+
+        // 左侧两个圆形按钮：返回 + 设置
+        this.createIconCircleButton('BackButton', -455, topY, '‹', handlers.onBack);
+        this.createIconCircleButton('SettingsButton', -370, topY, '⚙', () => {
+            // 占位：等 C 接入设置面板
+            console.log('[HUD] settings clicked (todo)');
+        });
+
+        // 中间关卡文字
+        this.titleLabel = createLabel(this.node, 'Title', 'Level 1', 0, topY + 2, 44, colorFromHex('#FFFFFF'), 360, 70);
+
+        // 调试用左右跳关箭头
+        if (DEBUG_LEVEL_SWITCHER) {
+            this.createDebugArrow('LevelPrev', -120, topY, '◀', () => this.handlers?.onGotoLevel?.(Math.max(1, this.currentLevelId - 1)));
+            this.createDebugArrow('LevelNext', 120, topY, '▶', () => this.handlers?.onGotoLevel?.(this.currentLevelId + 1));
+        }
     }
 
-    private createScorePanel(): void {
-        // 顶部右侧: 剩余牌数 (用 icon_flag 装饰)
-        const remainNode = createNode(this.node, 'RemainPanel', 360, 842, 220, 64);
-        drawRect(remainNode, 220, 64, colorFromHex('#1F2A50', 220), colorFromHex('#FFFFFF', 150), 2, 18);
-        const flagNode = createNode(remainNode, 'FlagIcon', -76, 0, 44, 44);
-        const flagSprite = flagNode.addComponent(Sprite);
-        flagSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/icon_flag', (frame) => { if (frame) flagSprite.spriteFrame = frame; });
-        this.remainLabel = createLabel(remainNode, 'RemainText', '剩余 0', 18, 0, 26, colorFromHex('#FFFFFF'), 160, 60);
-
-        // 顶部左下: Moves (用 icon_coin 装饰)
-        const scoreNode = createNode(this.node, 'ScorePanel', -360, 842, 220, 64);
-        drawRect(scoreNode, 220, 64, colorFromHex('#1F2A50', 220), colorFromHex('#FFFFFF', 150), 2, 18);
-        const coinNode = createNode(scoreNode, 'CoinIcon', -76, 0, 44, 44);
-        const coinSprite = coinNode.addComponent(Sprite);
-        coinSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/icon_coin', (frame) => { if (frame) coinSprite.spriteFrame = frame; });
-        this.scoreLabel = createLabel(scoreNode, 'ScoreText', 'Moves 0', 18, 0, 26, colorFromHex('#FFFFFF'), 160, 60);
+    private createIconCircleButton(name: string, x: number, y: number, glyph: string, onClick: () => void): Node {
+        const node = createNode(this.node, name, x, y, 76, 76);
+        node.addComponent(Button);
+        bindPressScale(node, 0.92);
+        node.on(Node.EventType.TOUCH_END, onClick);
+        drawCircle(createNode(node, 'Shadow', 0, -3), 36, colorFromHex('#1F2A50', 130));
+        drawCircle(node, 36, colorFromHex('#FFFFFF', 240), colorFromHex('#A6B4D6'), 2);
+        createLabel(node, 'Glyph', glyph, 0, 2, 36, colorFromHex('#3D4E78'), 60, 60);
+        return node;
     }
+
+    private createDebugArrow(name: string, x: number, y: number, glyph: string, onClick: () => void): Node {
+        const node = createNode(this.node, name, x, y, 60, 60);
+        node.addComponent(Button);
+        bindPressScale(node, 0.9);
+        node.on(Node.EventType.TOUCH_END, onClick);
+        drawCircle(node, 26, colorFromHex('#FFFFFF', 90), colorFromHex('#FFFFFF', 180), 2);
+        createLabel(node, 'Glyph', glyph, 0, 0, 24, colorFromHex('#FFFFFF', 230), 50, 50);
+        return node;
+    }
+
+    // ----------------- Combo 弹幕 -----------------
 
     private createComboLabel(): void {
-        // 屏幕中央偏上的 Combo 弹幕,默认隐藏
         const node = createNode(this.node, 'ComboFx', 0, 380, 420, 120);
         this.comboLabel = createLabel(node, 'ComboText', '', 0, 0, 72, colorFromHex('#FFD93D'), 420, 120);
         node.active = false;
     }
+
+    // ----------------- 底部 Booster -----------------
 
     private createBottomBoosters(onBooster: (type: BoosterType) => void): void {
         this.createBoosterButton('undo', -360, -792, onBooster);
