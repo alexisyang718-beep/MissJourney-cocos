@@ -8,11 +8,11 @@
     ".png"
   ],
   "subMetas": {
-    "58a5c": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "e6b0049b-66db-4cd7-86c6-ec7cc03ac0ee@58a5c",
+      "uuid": "e6b0049b-66db-4cd7-86c6-ec7cc03ac0ee@6c48a",
       "displayName": "deco_ribbon",
-      "id": "58a5c",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "e6b0049b-66db-4cd7-86c6-ec7cc03ac0ee@58a5c"
+    "redirect": "e6b0049b-66db-4cd7-86c6-ec7cc03ac0ee@6c48a"
   }
 }

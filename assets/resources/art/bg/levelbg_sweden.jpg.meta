@@ -4,15 +4,15 @@
   "imported": true,
   "uuid": "f2b0dc62-5ae5-4733-be0b-a4fef8f94be2",
   "files": [
-    ".json",
-    ".jpg"
+    ".jpg",
+    ".json"
   ],
   "subMetas": {
-    "6cd7d": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "f2b0dc62-5ae5-4733-be0b-a4fef8f94be2@6cd7d",
+      "uuid": "f2b0dc62-5ae5-4733-be0b-a4fef8f94be2@6c48a",
       "displayName": "levelbg_sweden",
-      "id": "6cd7d",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": false,
-    "redirect": "f2b0dc62-5ae5-4733-be0b-a4fef8f94be2@6cd7d"
+    "redirect": "f2b0dc62-5ae5-4733-be0b-a4fef8f94be2@6c48a"
   }
 }

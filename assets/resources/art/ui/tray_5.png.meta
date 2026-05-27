@@ -8,11 +8,11 @@
     ".png"
   ],
   "subMetas": {
-    "2ef78": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "f6b8a221-7a50-4d9d-b788-5a5f51c572c8@2ef78",
+      "uuid": "f6b8a221-7a50-4d9d-b788-5a5f51c572c8@6c48a",
       "displayName": "tray_5",
-      "id": "2ef78",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "f6b8a221-7a50-4d9d-b788-5a5f51c572c8@2ef78"
+    "redirect": "f6b8a221-7a50-4d9d-b788-5a5f51c572c8@6c48a"
   }
 }

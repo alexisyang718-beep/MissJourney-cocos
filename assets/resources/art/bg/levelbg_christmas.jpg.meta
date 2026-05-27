@@ -4,15 +4,15 @@
   "imported": true,
   "uuid": "a5a48da6-5c1f-4a2b-a35b-d97a7010e4bc",
   "files": [
-    ".json",
-    ".jpg"
+    ".jpg",
+    ".json"
   ],
   "subMetas": {
-    "283f3": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "a5a48da6-5c1f-4a2b-a35b-d97a7010e4bc@283f3",
+      "uuid": "a5a48da6-5c1f-4a2b-a35b-d97a7010e4bc@6c48a",
       "displayName": "levelbg_christmas",
-      "id": "283f3",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": false,
-    "redirect": "a5a48da6-5c1f-4a2b-a35b-d97a7010e4bc@283f3"
+    "redirect": "a5a48da6-5c1f-4a2b-a35b-d97a7010e4bc@6c48a"
   }
 }

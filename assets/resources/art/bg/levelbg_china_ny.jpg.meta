@@ -4,15 +4,15 @@
   "imported": true,
   "uuid": "32858f2a-e246-4f4e-9a8d-e6fe2e976e90",
   "files": [
-    ".json",
-    ".jpg"
+    ".jpg",
+    ".json"
   ],
   "subMetas": {
-    "c2ac1": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "32858f2a-e246-4f4e-9a8d-e6fe2e976e90@c2ac1",
+      "uuid": "32858f2a-e246-4f4e-9a8d-e6fe2e976e90@6c48a",
       "displayName": "levelbg_china_ny",
-      "id": "c2ac1",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": false,
-    "redirect": "32858f2a-e246-4f4e-9a8d-e6fe2e976e90@c2ac1"
+    "redirect": "32858f2a-e246-4f4e-9a8d-e6fe2e976e90@6c48a"
   }
 }

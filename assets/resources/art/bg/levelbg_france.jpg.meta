@@ -4,15 +4,15 @@
   "imported": true,
   "uuid": "65f311fe-ecc1-41a2-87e7-a2ff73ac3e3a",
   "files": [
-    ".json",
-    ".jpg"
+    ".jpg",
+    ".json"
   ],
   "subMetas": {
-    "c76b5": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "65f311fe-ecc1-41a2-87e7-a2ff73ac3e3a@c76b5",
+      "uuid": "65f311fe-ecc1-41a2-87e7-a2ff73ac3e3a@6c48a",
       "displayName": "levelbg_france",
-      "id": "c76b5",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": false,
-    "redirect": "65f311fe-ecc1-41a2-87e7-a2ff73ac3e3a@c76b5"
+    "redirect": "65f311fe-ecc1-41a2-87e7-a2ff73ac3e3a@6c48a"
   }
 }

@@ -4,15 +4,15 @@
   "imported": true,
   "uuid": "f49d5eab-c654-449f-abe0-e72e7d13d51f",
   "files": [
-    ".json",
-    ".jpg"
+    ".jpg",
+    ".json"
   ],
   "subMetas": {
-    "caa39": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "f49d5eab-c654-449f-abe0-e72e7d13d51f@caa39",
+      "uuid": "f49d5eab-c654-449f-abe0-e72e7d13d51f@6c48a",
       "displayName": "levelbg_argentina",
-      "id": "caa39",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": false,
-    "redirect": "f49d5eab-c654-449f-abe0-e72e7d13d51f@caa39"
+    "redirect": "f49d5eab-c654-449f-abe0-e72e7d13d51f@6c48a"
   }
 }

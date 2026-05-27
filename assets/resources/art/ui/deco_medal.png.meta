@@ -8,11 +8,11 @@
     ".png"
   ],
   "subMetas": {
-    "fa145": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "9f8f313f-464b-42fe-830f-5bea8c950264@fa145",
+      "uuid": "9f8f313f-464b-42fe-830f-5bea8c950264@6c48a",
       "displayName": "deco_medal",
-      "id": "fa145",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "9f8f313f-464b-42fe-830f-5bea8c950264@fa145"
+    "redirect": "9f8f313f-464b-42fe-830f-5bea8c950264@6c48a"
   }
 }

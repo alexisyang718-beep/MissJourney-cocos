@@ -8,11 +8,11 @@
     ".png"
   ],
   "subMetas": {
-    "34ec2": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "f4d570aa-fd01-4690-8ea6-588ab6bfd7ae@34ec2",
+      "uuid": "f4d570aa-fd01-4690-8ea6-588ab6bfd7ae@6c48a",
       "displayName": "deco_rainbow",
-      "id": "34ec2",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "f4d570aa-fd01-4690-8ea6-588ab6bfd7ae@34ec2"
+    "redirect": "f4d570aa-fd01-4690-8ea6-588ab6bfd7ae@6c48a"
   }
 }

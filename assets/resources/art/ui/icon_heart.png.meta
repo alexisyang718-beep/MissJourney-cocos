@@ -8,11 +8,11 @@
     ".png"
   ],
   "subMetas": {
-    "0abf5": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "9c493925-2305-42b7-ad84-ed89a90a6155@0abf5",
+      "uuid": "9c493925-2305-42b7-ad84-ed89a90a6155@6c48a",
       "displayName": "icon_heart",
-      "id": "0abf5",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "9c493925-2305-42b7-ad84-ed89a90a6155@0abf5"
+    "redirect": "9c493925-2305-42b7-ad84-ed89a90a6155@6c48a"
   }
 }

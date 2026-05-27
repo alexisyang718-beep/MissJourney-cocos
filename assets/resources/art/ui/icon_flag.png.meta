@@ -8,11 +8,11 @@
     ".png"
   ],
   "subMetas": {
-    "aa9db": {
+    "6c48a": {
       "importer": "texture",
-      "uuid": "790867b3-b488-432b-b30e-e974a6988f54@aa9db",
+      "uuid": "790867b3-b488-432b-b30e-e974a6988f54@6c48a",
       "displayName": "icon_flag",
-      "id": "aa9db",
+      "id": "6c48a",
       "name": "texture",
       "userData": {
         "wrapModeS": "repeat",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "790867b3-b488-432b-b30e-e974a6988f54@aa9db"
+    "redirect": "790867b3-b488-432b-b30e-e974a6988f54@6c48a"
   }
 }
