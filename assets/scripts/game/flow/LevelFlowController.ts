@@ -1,9 +1,13 @@
-import { _decorator, Component, Sprite } from 'cc';
+import { _decorator, Component, Sprite, director } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
+import { EventKeys } from '../../core/EventKeys';
 import { GameState } from '../../core/GameState';
 import { BoosterType, LevelId, TileId, TileSelectionResult, BoosterUseResult } from '../../core/Types';
+import { ChapterRepository } from '../../data/repositories/ChapterRepository';
 import { ConfigRepository } from '../../data/repositories/ConfigRepository';
 import { LevelRepository } from '../../data/repositories/LevelRepository';
+import { ProgressRepository } from '../../data/repositories/ProgressRepository';
+import { ChapterModel, ChapterTransitionContext } from '../../data/models/ChapterModel';
 import { BoardManager } from '../board/BoardManager';
 import { SlotManager } from '../slot/SlotManager';
 import { HudView } from '../../ui/hud/HudView';
@@ -42,10 +46,18 @@ export class LevelFlowController extends Component {
             ConfigRepository.loadTileTypes(),
         ]);
 
+        // 关卡所在章节解锁（首次进入即视为已解锁）
+        if (level.chapterId) {
+            ProgressRepository.unlockChapter(level.chapterId);
+        }
+        // 刷新背景图：按章节配置加载
+        await this.applyChapterBackground(level.chapterId);
+
         this.session.start(level, boosters);
         this.result.hide();
         this.slot.reset();
         this.board.setup(level, tileTypes, (tile) => this.handleTilePicked(tile.id));
+        director.emit(EventKeys.LevelLoaded, level.id);
         this.syncSnapshot('Pick tiles and match three of a kind.');
         return this.getSnapshot();
     }
@@ -72,6 +84,10 @@ export class LevelFlowController extends Component {
         if (this.session.state !== GameState.Playing) {
             return { success: false, type, message: 'Game is not playing' };
         }
+        if (!this.session.isBoosterUnlocked(type)) {
+            this.syncSnapshot(`${type} is locked in this level.`);
+            return { success: false, type, message: this.session.message };
+        }
         if (!this.session.consumeBooster(type)) {
             this.syncSnapshot(`No ${type} left.`);
             return { success: false, type, message: this.session.message };
@@ -80,7 +96,7 @@ export class LevelFlowController extends Component {
         if (type === 'hint') {
             const target = this.board.getHintTile(this.slot.getCurrentTypes());
             if (!target) {
-                this.session.boosters[type] += 1;
+                this.session.refundBooster(type);
                 this.syncSnapshot('No available tile to hint.');
                 return { success: false, type, message: this.session.message };
             }
@@ -99,7 +115,7 @@ export class LevelFlowController extends Component {
 
         const restored = this.slot.undoLast();
         if (!restored) {
-            this.session.boosters[type] += 1;
+            this.session.refundBooster(type);
             this.syncSnapshot('Nothing to undo.');
             return { success: false, type, message: this.session.message };
         }
@@ -113,8 +129,10 @@ export class LevelFlowController extends Component {
         this.audio.play(win ? 'win' : 'fail', 0.85);
         this.session.setResult(win);
         this.syncSnapshot(win ? 'Level cleared.' : 'Tray is full.');
+        director.emit(win ? EventKeys.LevelWin : EventKeys.LevelLose, this.session.level?.id ?? null);
+
         this.result.show(win, {
-            onNext: () => { void this.startLevel(this.session.level?.id ?? GAME_CONFIG.defaultLevelId); },
+            onNext: () => { void this.advanceAfterWin(); },
             onRetry: () => { void this.restartLevel(); },
             onHome: () => this.backToHome(),
             onRevive: () => this.reviveAndContinue(),
@@ -123,10 +141,7 @@ export class LevelFlowController extends Component {
         return this.getSnapshot();
     }
 
-    /**
-     * 复活: 不重启关卡, 只清空槽位让玩家继续 (相当于一次免费的 Magic Wand)。
-     * 截图死亡画面的"复活"按钮即此行为。
-     */
+    /** 复活: 清空槽位继续游戏, 不重启关卡 */
     private reviveAndContinue(): GameSnapshot {
         this.slot.reset();
         this.session.state = GameState.Playing;
@@ -136,8 +151,64 @@ export class LevelFlowController extends Component {
         return this.getSnapshot();
     }
 
+    /**
+     * v2: 通关后流程：
+     * 1. 如本关是当前章节最后一关 + 存在下一章 → 触发章节切换（占位事件，等 C 实现介绍页）
+     * 2. 否则直接进入下一关（levelId + 1）
+     * 3. 加载不到下一关 → 回首页
+     */
+    private async advanceAfterWin(): Promise<void> {
+        const currentLevel = this.session.level;
+        if (!currentLevel) {
+            this.backToHome();
+            return;
+        }
+
+        const transition = await ChapterRepository.detectChapterTransition(currentLevel.id);
+        if (transition) {
+            await this.runChapterTransition({
+                fromChapter: transition.from,
+                toChapter: transition.to,
+                triggerLevelId: currentLevel.id,
+            });
+            return;
+        }
+
+        const nextLevelId = currentLevel.id + 1;
+        try {
+            await this.startLevel(nextLevelId);
+        } catch (_error) {
+            // 下一关不存在，回首页
+            this.backToHome();
+        }
+    }
+
+    /**
+     * 触发章节切换：先广播事件让 UI（C）展示章节介绍页，
+     * 当前 MVP 没有介绍页 UI，直接立即进入下一章第一关。
+     * 后续 C 接入后，将通过监听 ChapterTransitionEnd 来回调 startLevel。
+     */
+    private async runChapterTransition(ctx: ChapterTransitionContext): Promise<void> {
+        this.session.state = GameState.ChapterTransition;
+        director.emit(EventKeys.ChapterTransitionStart, ctx);
+        ProgressRepository.unlockChapter(ctx.toChapter.id);
+        director.emit(EventKeys.ChapterUnlocked, ctx.toChapter.id);
+
+        // 占位：C 未接入 → 直接进入下一章第一关
+        // C 接入后，可在 UI 内监听 ChapterTransitionStart，并在用户点击「继续」后
+        // 通过 director.emit(EventKeys.ChapterTransitionEnd) 通知本控制器进入下一关。
+        director.emit(EventKeys.ChapterTransitionEnd, ctx);
+        try {
+            await this.startLevel(ctx.toChapter.levelRange[0]);
+        } catch (_error) {
+            this.backToHome();
+        }
+    }
+
     private async bootstrap(): Promise<void> {
         this.buildRuntimeView();
+        // 预加载章节配置，避免首次 startLevel 时一帧白屏
+        await ChapterRepository.loadAll();
         await this.startLevel(GAME_CONFIG.defaultLevelId);
     }
 
@@ -166,6 +237,7 @@ export class LevelFlowController extends Component {
             onRestart: () => { void this.restartLevel(); },
             onTileDebugSelect: (tileId) => this.selectTile(tileId),
             onBooster: (type) => this.useBooster(type),
+            onGotoLevel: (levelId) => { void this.startLevel(Math.max(1, levelId)); },
         });
 
         const resultNode = createNode(this.node, 'Result', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
@@ -183,28 +255,66 @@ export class LevelFlowController extends Component {
         this.node.setScale(1, 1, 1);
     }
 
+    private bgSprite: Sprite | null = null;
+
     private drawGameBackground(): void {
         const fallback = createNode(this.node, 'SkyFallback', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
         fallback.setSiblingIndex(0);
         drawRect(fallback, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight, colorFromHex('#86C9F8'), undefined, 0, 0);
 
-        const bgNode = createNode(this.node, 'FujiSakuraBackground', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        const bgNode = createNode(this.node, 'ChapterBackground', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
         bgNode.setSiblingIndex(1);
         const sprite = bgNode.addComponent(Sprite);
         sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        this.loadBackgroundSprite(sprite);
-
+        this.bgSprite = sprite;
+        // 默认背景：先用旧 france 兜底，章节加载后再替换
+        this.loadBackgroundSpriteByPath('art/bg/levelbg_france');
     }
 
-    private loadBackgroundSprite(sprite: Sprite): void {
-        // 优先用新合并的 levelbg_france (来自 demo, 200KB JPG),
-        // 失败才回退到旧版 levelbg_france_49_v2.png
-        loadSpriteFrameFromResources('art/bg/levelbg_france', (frame) => {
+    /**
+     * 按当前关卡所属章节加载背景。chapterId 为空时回退到 france 默认图。
+     */
+    private async applyChapterBackground(chapterId?: string): Promise<void> {
+        if (!this.bgSprite) return;
+        if (!chapterId) {
+            this.loadBackgroundSpriteByPath('art/bg/levelbg_france');
+            return;
+        }
+        const chapter = await ChapterRepository.findById(chapterId);
+        if (!chapter) {
+            this.loadBackgroundSpriteByPath('art/bg/levelbg_france');
+            return;
+        }
+        this.loadBackgroundSpriteByPath(chapter.backgroundImage, 'art/bg/levelbg_france');
+    }
+
+    private loadBackgroundSpriteByPath(primaryPath: string, fallbackPath?: string): void {
+        if (!this.bgSprite) return;
+        const sprite = this.bgSprite;
+        loadSpriteFrameFromResources(primaryPath, (frame) => {
             if (frame) { sprite.spriteFrame = frame; return; }
-            loadSpriteFrameFromResources('art/bg/levelbg_france_49_v2', (fallback) => {
-                if (fallback) sprite.spriteFrame = fallback;
+            if (!fallbackPath) {
+                // 最终兜底：旧 v2 文件
+                loadSpriteFrameFromResources('art/bg/levelbg_france_49_v2', (fb) => {
+                    if (fb) sprite.spriteFrame = fb;
+                });
+                return;
+            }
+            loadSpriteFrameFromResources(fallbackPath, (fb) => {
+                if (fb) sprite.spriteFrame = fb;
+                else {
+                    loadSpriteFrameFromResources('art/bg/levelbg_france_49_v2', (fb2) => {
+                        if (fb2) sprite.spriteFrame = fb2;
+                    });
+                }
             });
         });
+    }
+
+    /** @deprecated 保留旧函数签名，避免有外部调用；已合并进 loadBackgroundSpriteByPath */
+    private loadBackgroundSprite(sprite: Sprite): void {
+        this.bgSprite = sprite;
+        this.loadBackgroundSpriteByPath('art/bg/levelbg_france');
     }
 
     private bindCanvasPointerFallback(): void {
@@ -239,11 +349,10 @@ export class LevelFlowController extends Component {
         this.audio.play('click', 0.8);
         this.session.recordMove();
 
-        // 计算目标槽位世界坐标 (来自 TileTripGameReal flyToSlot 移植)
+        // 飞入动画: 计算目标槽位世界坐标后让 BoardManager 播贝塞尔, 飞完才落到 slot
         const targetIndex = this.slot.getCount();
         const slotWorldPos = this.slot.getSlotWorldPosition(Math.min(targetIndex, GAME_CONFIG.slotCapacity - 1));
 
-        // 飞入动画结束后, 真正把 tile 加入 slot 数据 + 触发匹配判定
         this.board.playFlyToSlot(tileId, slotWorldPos, () => {
             const slotResult = this.slot.addTile(tile);
             if (slotResult.matched) {
@@ -266,7 +375,7 @@ export class LevelFlowController extends Component {
             tileId,
             tileType: tile.type,
             accepted: true,
-            matched: false,                 // 飞入动画异步完成, 同步返回时尚未匹配
+            matched: false,
             matchedTileIds: [],
             slotFull: false,
         };

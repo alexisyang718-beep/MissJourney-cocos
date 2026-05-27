@@ -1,14 +1,34 @@
 import { GAME_CONFIG } from '../../core/Constants';
+import { TileId } from '../../core/Types';
 import { TileRuntimeModel } from '../../data/models/TileModel';
 
+/**
+ * 遮挡判定：
+ *  - 上层（layer 更大；同层时数组靠后的）若与下层 AABB 重叠面积 > 阈值，则下层 clickable=false。
+ *  - 每次 tile 状态变化（入槽/撤销/消除）后由 BoardManager 调用 refreshClickable。
+ *
+ * 阈值：默认 0.3（视频比对得到的体感值）。若 D 出的不规则关卡有边界争议，可降到 0.2。
+ */
 export class CoverSystem {
+    private overlapThreshold = 0.3;
+
+    /** 设置覆盖判定阈值（0~1）。默认 0.3。 */
+    setThreshold(value: number): void {
+        this.overlapThreshold = Math.max(0, Math.min(1, value));
+    }
+
     refreshClickable(tiles: TileRuntimeModel[]): void {
         const alive = tiles.filter((tile) => !tile.removed && !tile.selected);
-        // 按 layer 升序 + 同层按原始数组顺序（后面的渲染在上层）
         const sorted = [...alive].sort((a, b) => a.layer - b.layer);
         sorted.forEach((tile) => {
             tile.clickable = !sorted.some((other) => this.isCovering(other, tile, sorted));
         });
+    }
+
+    /** 给指定 tileId 查询当前可点状态（必须先 refreshClickable） */
+    isClickable(tiles: TileRuntimeModel[], tileId: TileId): boolean {
+        const t = tiles.find((x) => x.id === tileId);
+        return Boolean(t && !t.removed && !t.selected && t.clickable);
     }
 
     private isCovering(upper: TileRuntimeModel, lower: TileRuntimeModel, sorted: TileRuntimeModel[]): boolean {
@@ -18,7 +38,6 @@ export class CoverSystem {
         const isAbove = upper.layer > lower.layer || (upper.layer === lower.layer && upperIdx > lowerIdx);
         if (!isAbove) return false;
 
-        // 计算两牌面矩形的实际重叠面积
         const halfW = GAME_CONFIG.tileWidth / 2;
         const halfH = GAME_CONFIG.tileHeight / 2;
 
@@ -32,7 +51,6 @@ export class CoverSystem {
         const overlapArea = overlapW * overlapH;
         const tileArea = GAME_CONFIG.tileWidth * GAME_CONFIG.tileHeight;
 
-        // 重叠面积超过牌面 30% 即视为被遮挡
-        return overlapArea > tileArea * 0.3;
+        return overlapArea > tileArea * this.overlapThreshold;
     }
 }

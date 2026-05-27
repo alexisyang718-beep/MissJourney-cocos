@@ -1,10 +1,18 @@
 [
-  { "id": "cherry", "name": "Cherry", "icon": "🍒", "iconAsset": "art/tiles/cherry", "color": "#E94558" },
-  { "id": "apple", "name": "Apple", "icon": "🍎", "iconAsset": "art/tiles/apple", "color": "#F25555" },
-  { "id": "lemon", "name": "Mango", "icon": "🥭", "iconAsset": "art/tiles/mango", "color": "#F6B72D" },
-  { "id": "kiwi", "name": "Kiwi", "icon": "🥝", "iconAsset": "art/tiles/kiwi", "color": "#69A84F" },
-  { "id": "grape", "name": "Gem", "icon": "💎", "iconAsset": "art/tiles/gem", "color": "#8B5CF6" },
-  { "id": "carrot", "name": "Carrot", "icon": "🥕", "iconAsset": "art/tiles/carrot", "color": "#F68A32" },
-  { "id": "bolt", "name": "Bolt", "icon": "⚡", "iconAsset": "art/tiles/bolt", "color": "#F4C542" },
-  { "id": "fire", "name": "Banana", "icon": "🍌", "iconAsset": "art/tiles/banana", "color": "#FFCC4D" }
+  { "id": "apple",         "name": "苹果",     "icon": "🍎", "iconAsset": "art/tile/apple",         "color": "#F25555" },
+  { "id": "cherry",        "name": "樱桃",     "icon": "🍒", "iconAsset": "art/tile/cherry",        "color": "#E94558" },
+  { "id": "lemon",         "name": "柠檬",     "icon": "🍋", "iconAsset": "art/tile/lemon",         "color": "#F6D72D" },
+  { "id": "watermelon",    "name": "西瓜",     "icon": "🍉", "iconAsset": "art/tile/watermelon",    "color": "#FF6E6E" },
+  { "id": "kiwi",          "name": "猕猴桃",   "icon": "🥝", "iconAsset": "art/tile/kiwi",          "color": "#69A84F" },
+  { "id": "peach",         "name": "桃子",     "icon": "🍑", "iconAsset": "art/tile/peach",         "color": "#FFAFA0" },
+  { "id": "flower_pink",   "name": "粉花",     "icon": "🌸", "iconAsset": "art/tile/flower_pink",   "color": "#F8B7C8" },
+  { "id": "flower_yellow", "name": "万寿菊",   "icon": "🌼", "iconAsset": "art/tile/flower_yellow", "color": "#FFB833" },
+  { "id": "iris",          "name": "紫鸢尾",   "icon": "🪻", "iconAsset": "art/tile/iris",          "color": "#9B5DE5" },
+  { "id": "leaf",          "name": "银杏叶",   "icon": "🍃", "iconAsset": "art/tile/leaf",          "color": "#9CD66D" },
+  { "id": "ice",           "name": "冰块",     "icon": "🧊", "iconAsset": "art/tile/ice",           "color": "#A0E4FF" },
+  { "id": "bolt",          "name": "雷电",     "icon": "⚡", "iconAsset": "art/tile/bolt",          "color": "#F4C542" },
+
+  { "id": "grape",         "name": "葡萄（兼容）", "icon": "🍇", "iconAsset": "art/tile/grape",      "color": "#8B5CF6" },
+  { "id": "carrot",        "name": "胡萝卜（兼容）", "icon": "🥕", "iconAsset": "art/tile/carrot",   "color": "#F68A32" },
+  { "id": "fire",          "name": "火（兼容）",   "icon": "🔥", "iconAsset": "art/tile/fire",       "color": "#FFCC4D" }
 ]

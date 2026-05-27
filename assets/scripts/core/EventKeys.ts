@@ -8,6 +8,12 @@ export const EventKeys = {
     LevelWin: 'level:win',
     LevelLose: 'level:lose',
     HudRefresh: 'hud:refresh',
+    // 章节相关（v2）
+    ChapterTransitionStart: 'chapter:transition-start',
+    ChapterTransitionEnd: 'chapter:transition-end',
+    ChapterUnlocked: 'chapter:unlocked',
+    // 进度相关（v2）
+    ProgressUpdated: 'progress:updated',
 } as const;
 
 export type EventKey = typeof EventKeys[keyof typeof EventKeys];

@@ -14,27 +14,34 @@ export class BoardManager extends Component {
     private actors = new Map<TileId, TileActor>();
     private readonly coverSystem = new CoverSystem();
     private onPick: ((tile: TileRuntimeModel) => void) | null = null;
+    private currentLevelRows = GAME_CONFIG.boardRows;
+    private currentLevelCols = GAME_CONFIG.boardCols;
 
     setup(level: LevelModel, tileTypes: TileTypeConfig[], onPick: (tile: TileRuntimeModel) => void): void {
         this.onPick = onPick;
+        this.currentLevelRows = level.rows ?? GAME_CONFIG.boardRows;
+        this.currentLevelCols = level.cols ?? GAME_CONFIG.boardCols;
         this.node.removeAllChildren();
         this.actors.clear();
         const typeMap = new Map<TileTypeId, TileTypeConfig>();
         tileTypes.forEach((type) => typeMap.set(type.id, type));
         this.tiles = level.tiles.map((tile) => {
             const type = typeMap.get(tile.type);
-            const position = this.getTilePosition(tile);
-            return {
+            const runtime: TileRuntimeModel = {
                 ...tile,
                 icon: type?.icon ?? tile.type.slice(0, 2).toUpperCase(),
                 iconAsset: type?.iconAsset,
                 color: type?.color ?? '#607D8B',
-                layoutX: position.x,
-                layoutY: position.y,
+                layoutX: 0,
+                layoutY: 0,
                 clickable: true,
                 selected: false,
                 removed: false,
             };
+            const position = this.getTilePosition(runtime);
+            runtime.layoutX = position.x;
+            runtime.layoutY = position.y;
+            return runtime;
         });
         this.refreshCover();
         this.renderTiles();
@@ -168,17 +175,24 @@ export class BoardManager extends Component {
     }
 
     private getTilePosition(tile: TileRuntimeModel): Vec3 {
-        const map: Record<string, { x: number; y: number }> = {
-            L001_T001: { x: -320, y: 330 }, L001_T002: { x: -250, y: 395 }, L001_T003: { x: -195, y: 305 },
-            L001_T004: { x: -410, y: 235 }, L001_T005: { x: -325, y: 210 }, L001_T006: { x: -245, y: 150 },
-            L001_T007: { x: -200, y: 430 }, L001_T008: { x: -145, y: 335 }, L001_T009: { x: -120, y: 225 },
-            L001_T010: { x: 190, y: 385 }, L001_T011: { x: 285, y: 335 }, L001_T012: { x: 220, y: 205 },
-            L001_T013: { x: 370, y: 225 }, L001_T014: { x: 430, y: 135 }, L001_T015: { x: 305, y: 100 },
-            L001_T016: { x: -135, y: -70 }, L001_T017: { x: 0, y: -55 }, L001_T018: { x: 135, y: -70 },
-            L001_T019: { x: -365, y: -345 }, L001_T020: { x: -215, y: -275 }, L001_T021: { x: -120, y: -450 },
-            L001_T022: { x: 210, y: -345 }, L001_T023: { x: 340, y: -275 }, L001_T024: { x: 285, y: -450 },
-        };
-        const pos = map[tile.id] ?? { x: 0, y: 0 };
-        return new Vec3(pos.x + tile.layer * GAME_CONFIG.layerOffsetX, pos.y + tile.layer * GAME_CONFIG.layerOffsetY, 0);
+        // 优先使用关卡 JSON 提供的绝对坐标（v2 半格摆放）
+        if (typeof tile.x === 'number' && typeof tile.y === 'number') {
+            return new Vec3(
+                tile.x + tile.layer * GAME_CONFIG.layerOffsetX,
+                tile.y + tile.layer * GAME_CONFIG.layerOffsetY,
+                0,
+            );
+        }
+
+        // 按 row/col 网格自动排布，以棋盘中心为原点
+        const colCount = Math.max(1, this.currentLevelCols);
+        const rowCount = Math.max(1, this.currentLevelRows);
+        const stepX = GAME_CONFIG.tileGapX;
+        const stepY = GAME_CONFIG.tileGapY;
+        const offsetX = -(colCount - 1) * stepX / 2;
+        const offsetY = (rowCount - 1) * stepY / 2;
+        const px = offsetX + tile.col * stepX + tile.layer * GAME_CONFIG.layerOffsetX;
+        const py = offsetY - tile.row * stepY + tile.layer * GAME_CONFIG.layerOffsetY;
+        return new Vec3(px, py, 0);
     }
 }

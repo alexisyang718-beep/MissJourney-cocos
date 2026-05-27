@@ -22,6 +22,13 @@ export const RESOURCE_PATHS = {
     levels: 'config/levels',
     boosters: 'config/game/boosters',
     tileTypes: 'config/game/tile-types',
+    /** v2: 章节配置（数组形式的 chapters.json） */
+    chapters: 'config/game/chapters',
+} as const;
+
+/** v2: 关卡进度存档使用的 localStorage key */
+export const STORAGE_KEYS = {
+    progress: 'tile-explorer:progress:v1',
 } as const;
 
 export const SCENE_NAMES = {

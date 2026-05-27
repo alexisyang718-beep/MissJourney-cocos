@@ -11,103 +11,104 @@ const BOOSTER_ICON_PATHS: Record<BoosterType, string> = {
     shuffle: 'art/ui/booster_shuffle',
 };
 
+/**
+ * 调试用关卡跳转开关。上线前置 false。
+ * true 时，HUD 关卡文字两侧显示 ◀ ▶ 按钮，可快速切换关卡查看效果。
+ */
+const DEBUG_LEVEL_SWITCHER = true;
+
+export interface HudHandlers {
+    onBack: () => void;
+    onRestart: () => void;
+    onTileDebugSelect?: (tileId: TileId) => void;
+    onBooster: (type: BoosterType) => void;
+    /** 调试：跳到指定关卡（DEBUG_LEVEL_SWITCHER=true 时使用） */
+    onGotoLevel?: (levelId: number) => void;
+}
+
 @ccclass('HudView')
 export class HudView extends Component {
     private titleLabel: Label | null = null;
-    private scoreLabel: Label | null = null;
-    private remainLabel: Label | null = null;
     private comboLabel: Label | null = null;
     private boosterLabels: Partial<Record<BoosterType, Label>> = {};
+    private handlers: HudHandlers | null = null;
+    private currentLevelId = 1;
 
-    bind(handlers: { onBack: () => void; onRestart: () => void; onTileDebugSelect?: (tileId: TileId) => void; onBooster: (type: BoosterType) => void }): void {
+    bind(handlers: HudHandlers): void {
+        this.handlers = handlers;
         this.node.removeAllChildren();
         this.boosterLabels = {};
-        this.createTopBar(handlers.onRestart);
-        this.createScorePanel();
+        this.createTopBar(handlers);
         this.createComboLabel();
         this.createBottomBoosters(handlers.onBooster);
     }
 
     updateSnapshot(snapshot: GameSnapshot): void {
-        if (this.titleLabel) this.titleLabel.string = `关卡 ${snapshot.levelId ?? 1}`;
-        if (this.remainLabel) this.remainLabel.string = `剩余 ${snapshot.remainingTiles}`;
-        if (this.scoreLabel) this.scoreLabel.string = `Moves ${snapshot.moves}`;
+        this.currentLevelId = snapshot.levelId ?? 1;
+        if (this.titleLabel) this.titleLabel.string = `Level ${this.currentLevelId}`;
         (Object.keys(snapshot.boosters) as BoosterType[]).forEach((type) => {
             const label = this.boosterLabels[type];
             if (label) label.string = String(snapshot.boosters[type]);
         });
     }
 
-    /**
-     * 显示一个 Combo 提示 (例: "MATCH!" "COMBO x2")。
-     * 由 LevelFlowController 在三消时调用即可。
-     */
+    /** 屏幕中央 Combo 弹幕 */
     showCombo(text: string): void {
         if (this.comboLabel) playComboLabel(this.comboLabel, text);
     }
 
-    private createTopBar(onRestart: () => void): void {
-        // Back 按钮放在最左 (x=-490 r=44, 不与 Score 重叠)
-        const back = createRoundButton(this.node, 'BackButton', '‹', -490, 842, 44, onRestart);
-        drawCircle(back, 44, colorFromHex('#FFFFFF', 255), colorFromHex('#1F2A50', 200), 3);
-        // 中间「关卡 N」白色胶囊 (居中)
-        this.titleLabel = this.createCapsulePanel({
-            name: 'TitlePanel', x: 0, y: 842, width: 220, height: 86,
-            iconHex: '#5B7DBF', iconSymbol: '★',
-            text: '关卡 1', textHex: '#1A2A4F',
+    // ----------------- 顶部 HUD -----------------
+
+    private createTopBar(handlers: HudHandlers): void {
+        const topY = 842;
+
+        // 左侧两个圆形按钮：返回 + 设置
+        this.createIconCircleButton('BackButton', -455, topY, '‹', handlers.onBack);
+        this.createIconCircleButton('SettingsButton', -370, topY, '⚙', () => {
+            // 占位：等 C 接入设置面板
+            console.log('[HUD] settings clicked (todo)');
         });
+
+        // 中间关卡文字
+        this.titleLabel = createLabel(this.node, 'Title', 'Level 1', 0, topY + 2, 44, colorFromHex('#FFFFFF'), 360, 70);
+
+        // 调试用左右跳关箭头
+        if (DEBUG_LEVEL_SWITCHER) {
+            this.createDebugArrow('LevelPrev', -120, topY, '◀', () => this.handlers?.onGotoLevel?.(Math.max(1, this.currentLevelId - 1)));
+            this.createDebugArrow('LevelNext', 120, topY, '▶', () => this.handlers?.onGotoLevel?.(this.currentLevelId + 1));
+        }
     }
 
-    private createScorePanel(): void {
-        // 顶部左侧: Moves (x=-280, 半宽 130, 左边 -410, 与 Back x=-490 半径 44 不重叠)
-        this.scoreLabel = this.createCapsulePanel({
-            name: 'ScorePanel', x: -280, y: 842, width: 260, height: 86,
-            iconHex: '#F4B33A', iconSymbol: '$',
-            text: 'Moves 0', textHex: '#1A2A4F',
-        });
-        // 顶部右侧: 剩余 (x=280)
-        this.remainLabel = this.createCapsulePanel({
-            name: 'RemainPanel', x: 280, y: 842, width: 260, height: 86,
-            iconHex: '#E25C7A', iconSymbol: '⏱',
-            text: '剩余 0', textHex: '#1A2A4F',
-        });
+    private createIconCircleButton(name: string, x: number, y: number, glyph: string, onClick: () => void): Node {
+        const node = createNode(this.node, name, x, y, 76, 76);
+        node.addComponent(Button);
+        bindPressScale(node, 0.92);
+        node.on(Node.EventType.TOUCH_END, onClick);
+        drawCircle(createNode(node, 'Shadow', 0, -3), 36, colorFromHex('#1F2A50', 130));
+        drawCircle(node, 36, colorFromHex('#FFFFFF', 240), colorFromHex('#A6B4D6'), 2);
+        createLabel(node, 'Glyph', glyph, 0, 2, 36, colorFromHex('#3D4E78'), 60, 60);
+        return node;
     }
 
-    /**
-     * 原版风格白色胶囊: 白底 + 深蓝细边 + 内嵌彩色圆形徽章 + 文字
-     * 参考截图 IMG_4553: 顶部 3 个胶囊布局
-     */
-    private createCapsulePanel(opts: {
-        name: string; x: number; y: number; width: number; height: number;
-        iconHex: string; iconSymbol: string;
-        text: string; textHex: string;
-    }): Label {
-        const { name, x, y, width, height, iconHex, iconSymbol, text, textHex } = opts;
-        const node = createNode(this.node, name, x, y, width, height);
-        // 底层阴影
-        const shadow = createNode(node, 'Shadow', 0, -4, width, height);
-        drawRect(shadow, width, height, colorFromHex('#1A2A4F', 80), undefined, 0, height / 2);
-        // 主体: 白底 + 深蓝细描边
-        drawRect(node, width, height, colorFromHex('#FFFFFF'), colorFromHex('#3A4D7A', 220), 3, height / 2);
-        // 顶部高光弧
-        const hi = createNode(node, 'Highlight', 0, height / 4, width - 30, height / 5);
-        drawRect(hi, width - 30, height / 5, colorFromHex('#FFFFFF', 180), undefined, 0, height / 8);
-        // 左侧彩色圆形徽章
-        const iconR = (height - 16) / 2;
-        const iconNode = createNode(node, 'Icon', -width / 2 + iconR + 6, 0);
-        drawCircle(iconNode, iconR, colorFromHex(iconHex), colorFromHex('#FFFFFF'), 3);
-        createLabel(iconNode, 'IconText', iconSymbol, 0, 4, Math.round(iconR * 1.1), colorFromHex('#FFFFFF'), iconR * 2, iconR * 2);
-        // 文字 (右侧偏中)
-        const textOffsetX = iconR + 8;
-        return createLabel(node, 'Text', text, textOffsetX, 0, 28, colorFromHex(textHex), width - textOffsetX * 2 - 16, height - 12);
+    private createDebugArrow(name: string, x: number, y: number, glyph: string, onClick: () => void): Node {
+        const node = createNode(this.node, name, x, y, 60, 60);
+        node.addComponent(Button);
+        bindPressScale(node, 0.9);
+        node.on(Node.EventType.TOUCH_END, onClick);
+        drawCircle(node, 26, colorFromHex('#FFFFFF', 90), colorFromHex('#FFFFFF', 180), 2);
+        createLabel(node, 'Glyph', glyph, 0, 0, 24, colorFromHex('#FFFFFF', 230), 50, 50);
+        return node;
     }
+
+    // ----------------- Combo 弹幕 -----------------
 
     private createComboLabel(): void {
-        // 屏幕中央偏上的 Combo 弹幕,默认隐藏
         const node = createNode(this.node, 'ComboFx', 0, 380, 420, 120);
         this.comboLabel = createLabel(node, 'ComboText', '', 0, 0, 72, colorFromHex('#FFD93D'), 420, 120);
         node.active = false;
     }
+
+    // ----------------- 底部 Booster -----------------
 
     private createBottomBoosters(onBooster: (type: BoosterType) => void): void {
         this.createBoosterButton('undo', -360, -792, onBooster);
