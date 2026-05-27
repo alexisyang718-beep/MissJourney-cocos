@@ -117,6 +117,7 @@ export class BoardManager extends Component {
     }
 
     private renderTiles(): void {
+        // 按 layer 降序添加：低层先添加（siblingIndex 小，渲染在下面），高层后添加（siblingIndex 大，渲染在上面且触摸优先）
         const sorted = [...this.tiles].sort((a, b) => a.layer - b.layer);
         sorted.forEach((tile) => {
             const node = new Node(`Tile_${tile.id}`);
@@ -140,17 +141,19 @@ export class BoardManager extends Component {
     }
 
     private findNearestTile(x: number, y: number): TileRuntimeModel | null {
+        const halfW = GAME_CONFIG.tileWidth / 2;
+        const halfH = GAME_CONFIG.tileHeight / 2;
         let best: TileRuntimeModel | null = null;
-        let bestDistance = Number.MAX_VALUE;
+        // 精确 AABB 命中：点击坐标必须在牌面矩形内，多张重叠取最高 layer
         this.tiles.forEach((tile) => {
             if (!tile.clickable || tile.removed || tile.selected) return;
-            const distance = Math.hypot(tile.layoutX - x, tile.layoutY - y);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                best = tile;
+            if (Math.abs(tile.layoutX - x) <= halfW && Math.abs(tile.layoutY - y) <= halfH) {
+                if (!best || tile.layer > best.layer) {
+                    best = tile;
+                }
             }
         });
-        return bestDistance <= GAME_CONFIG.tileWidth * 0.75 ? best : null;
+        return best;
     }
 
     private getTilePosition(tile: TileRuntimeModel): Vec3 {
