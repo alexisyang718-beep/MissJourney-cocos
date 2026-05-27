@@ -12,9 +12,11 @@ export class TileActor extends Component {
     private iconSprite: Sprite | null = null;
     private shadowNode: Node | null = null;
     private faceNode: Node | null = null;
+    private onTap: ((tile: TileRuntimeModel) => void) | null = null;
 
-    setup(tile: TileRuntimeModel): void {
+    setup(tile: TileRuntimeModel, onTap?: (tile: TileRuntimeModel) => void): void {
         this.tile = tile;
+        this.onTap = onTap ?? null;
         this.node.removeAllChildren();
         ensureTransform(this.node, GAME_CONFIG.tileWidth + 16, GAME_CONFIG.tileHeight + 16);
         this.shadowNode = createNode(this.node, 'Shadow', 5, -7, GAME_CONFIG.tileWidth, GAME_CONFIG.tileHeight);
@@ -25,6 +27,7 @@ export class TileActor extends Component {
         this.label = createLabel(this.faceNode, 'IconFallback', tile.icon, 0, 2, 48, colorFromHex('#24313A'), GAME_CONFIG.tileWidth, GAME_CONFIG.tileHeight);
         this.loadIcon(tile);
         this.refreshView();
+        this.node.on(Node.EventType.TOUCH_END, this.handleTouch, this);
     }
 
     setClickable(clickable: boolean): void {
@@ -55,6 +58,11 @@ export class TileActor extends Component {
         }
         if (this.iconSprite) this.iconSprite.node.active = Boolean(this.iconSprite.spriteFrame);
         this.node.setScale(this.tile.clickable ? 1 : 0.98, this.tile.clickable ? 1 : 0.98, 1);
+    }
+
+    private handleTouch(): void {
+        if (!this.tile || !this.tile.clickable || this.tile.removed || this.tile.selected) return;
+        if (this.onTap) this.onTap(this.tile);
     }
 
     private loadIcon(tile: TileRuntimeModel): void {

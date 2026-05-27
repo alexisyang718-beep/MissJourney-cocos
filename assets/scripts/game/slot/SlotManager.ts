@@ -26,7 +26,14 @@ export class SlotManager extends Component {
 
     addTile(tile: TileRuntimeModel): SlotAddResult {
         const item = { ...tile };
-        this.tiles.push(item);
+
+        // 同类聚拢：找到最后一个同类牌的位置，插入其后
+        const lastSameIndex = this.findLastIndexOfType(item.type);
+        if (lastSameIndex >= 0) {
+            this.tiles.splice(lastSameIndex + 1, 0, item);
+        } else {
+            this.tiles.push(item);
+        }
         this.lastUnmatchedId = item.id;
 
         const sameTypeTiles = this.tiles.filter((slotTile) => slotTile.type === item.type);
@@ -43,6 +50,13 @@ export class SlotManager extends Component {
             matchedTileIds,
             full: this.tiles.length >= GAME_CONFIG.slotCapacity,
         };
+    }
+
+    private findLastIndexOfType(type: TileTypeId): number {
+        for (let i = this.tiles.length - 1; i >= 0; i -= 1) {
+            if (this.tiles[i].type === type) return i;
+        }
+        return -1;
     }
 
     undoLast(): TileRuntimeModel | null {

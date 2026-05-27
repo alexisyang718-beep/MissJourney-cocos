@@ -124,7 +124,7 @@ export class BoardManager extends Component {
             this.node.addChild(node);
             node.setPosition(new Vec3(tile.layoutX, tile.layoutY, 0));
             const actor = node.addComponent(TileActor);
-            actor.setup(tile);
+            actor.setup(tile, (t) => { if (this.onPick) this.onPick(t); });
             this.actors.set(tile.id, actor);
         });
     }
