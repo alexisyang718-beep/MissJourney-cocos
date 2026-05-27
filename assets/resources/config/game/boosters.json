@@ -3,7 +3,7 @@
     "id": "hint",
     "name": "Hint",
     "icon": "hint",
-    "initialCount": 1,
+    "initialCount": 2,
     "cooldownSeconds": 0,
     "description": "Highlight one playable tile."
   },
@@ -11,7 +11,7 @@
     "id": "shuffle",
     "name": "Shuffle",
     "icon": "shuffle",
-    "initialCount": 1,
+    "initialCount": 2,
     "cooldownSeconds": 0,
     "description": "Shuffle remaining board tiles."
   },
@@ -19,7 +19,7 @@
     "id": "undo",
     "name": "Undo",
     "icon": "undo",
-    "initialCount": 3,
+    "initialCount": 2,
     "cooldownSeconds": 0,
     "description": "Return the last unmatched tile from slot to board."
   }

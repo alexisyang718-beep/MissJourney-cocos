@@ -16,6 +16,8 @@ const BOOSTER_ICON_PATHS: Record<BoosterType, string> = {
  * true 时，HUD 关卡文字两侧显示 ◀ ▶ 按钮，可快速切换关卡查看效果。
  */
 const DEBUG_LEVEL_SWITCHER = true;
+/** 调试跳关上界（MVP-2 当前有效关卡 1-5） */
+const DEBUG_LEVEL_MAX = 5;
 
 export interface HudHandlers {
     onBack: () => void;
@@ -33,11 +35,15 @@ export class HudView extends Component {
     private boosterLabels: Partial<Record<BoosterType, Label>> = {};
     private handlers: HudHandlers | null = null;
     private currentLevelId = 1;
+    private prevArrow: Node | null = null;
+    private nextArrow: Node | null = null;
 
     bind(handlers: HudHandlers): void {
         this.handlers = handlers;
         this.node.removeAllChildren();
         this.boosterLabels = {};
+        this.prevArrow = null;
+        this.nextArrow = null;
         this.createTopBar(handlers);
         this.createComboLabel();
         this.createBottomBoosters(handlers.onBooster);
@@ -50,6 +56,9 @@ export class HudView extends Component {
             const label = this.boosterLabels[type];
             if (label) label.string = String(snapshot.boosters[type]);
         });
+        // 边界保护：到关 1 时隐藏 ◀，到关 MAX 时隐藏 ▶
+        if (this.prevArrow) this.prevArrow.active = this.currentLevelId > 1;
+        if (this.nextArrow) this.nextArrow.active = this.currentLevelId < DEBUG_LEVEL_MAX;
     }
 
     /** 屏幕中央 Combo 弹幕 */
@@ -62,20 +71,17 @@ export class HudView extends Component {
     private createTopBar(handlers: HudHandlers): void {
         const topY = 842;
 
-        // 左侧两个圆形按钮：返回 + 设置
-        this.createIconCircleButton('BackButton', -455, topY, '‹', handlers.onBack);
-        this.createIconCircleButton('SettingsButton', -370, topY, '⚙', () => {
-            // 占位：等 C 接入设置面板
-            console.log('[HUD] settings clicked (todo)');
-        });
-
         // 中间关卡文字
         this.titleLabel = createLabel(this.node, 'Title', 'Level 1', 0, topY + 2, 44, colorFromHex('#FFFFFF'), 360, 70);
 
-        // 调试用左右跳关箭头
+        // 调试用左右跳关箭头（边界保护：updateSnapshot 时按 currentLevelId 切显隐）
         if (DEBUG_LEVEL_SWITCHER) {
-            this.createDebugArrow('LevelPrev', -120, topY, '◀', () => this.handlers?.onGotoLevel?.(Math.max(1, this.currentLevelId - 1)));
-            this.createDebugArrow('LevelNext', 120, topY, '▶', () => this.handlers?.onGotoLevel?.(this.currentLevelId + 1));
+            this.prevArrow = this.createDebugArrow('LevelPrev', -120, topY, '◀', () => {
+                if (this.currentLevelId > 1) this.handlers?.onGotoLevel?.(this.currentLevelId - 1);
+            });
+            this.nextArrow = this.createDebugArrow('LevelNext', 120, topY, '▶', () => {
+                if (this.currentLevelId < DEBUG_LEVEL_MAX) this.handlers?.onGotoLevel?.(this.currentLevelId + 1);
+            });
         }
     }
 
@@ -111,22 +117,16 @@ export class HudView extends Component {
     // ----------------- 底部 Booster -----------------
 
     private createBottomBoosters(onBooster: (type: BoosterType) => void): void {
-        this.createBoosterButton('undo', -360, -792, onBooster);
-        this.createBoosterButton('hint', -120, -792, onBooster);
-        this.createBoosterButton('shuffle', 120, -792, onBooster);
-        this.createLightningButton(360, -792, () => onBooster('shuffle'));
+        // 3 个道具等距分布
+        this.createBoosterButton('undo', -300, -792, onBooster);
+        this.createBoosterButton('hint', 0, -792, onBooster);
+        this.createBoosterButton('shuffle', 300, -792, onBooster);
     }
 
     private createBoosterButton(type: BoosterType, x: number, y: number, onBooster: (type: BoosterType) => void): void {
         const button = this.createOriginalBoosterButton(`${type}Button`, x, y, () => onBooster(type));
         this.createSpriteIcon(button, `${type}Icon`, BOOSTER_ICON_PATHS[type]);
         this.boosterLabels[type] = this.createBadge(button, `${type}Badge`, '0');
-    }
-
-    private createLightningButton(x: number, y: number, onClick: () => void): void {
-        const button = this.createOriginalBoosterButton('LightningButton', x, y, onClick);
-        this.createBoltIcon(button);
-        this.createBadge(button, 'LightningBadge', '1');
     }
 
     private createOriginalBoosterButton(name: string, x: number, y: number, onClick: () => void): Node {
