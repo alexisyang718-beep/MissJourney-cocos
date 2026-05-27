@@ -1,0 +1,289 @@
+{
+  "id": 6,
+  "name": "Level 6",
+  "difficulty": 3,
+  "chapterId": "paris",
+  "rows": 7,
+  "cols": 6,
+  "layers": 3,
+  "goal": {
+    "type": "clearAll"
+  },
+  "stackProfile": {
+    "maxLayers": 3,
+    "shape": "tower",
+    "tileCountHint": 36
+  },
+  "boosters": {
+    "unlocked": [
+      "undo",
+      "shuffle",
+      "hint"
+    ],
+    "grantTo": {
+      "undo": 2,
+      "shuffle": 2,
+      "hint": 2
+    }
+  },
+  "allowedBoosters": [
+    "undo",
+    "shuffle",
+    "hint"
+  ],
+  "_placeholder": "A 生成的占位关卡，等 D 用真实题材重新设计后替换",
+  "tiles": [
+    {
+      "id": "L006_T001",
+      "type": "lemon",
+      "row": 2,
+      "col": 2,
+      "layer": 2
+    },
+    {
+      "id": "L006_T002",
+      "type": "cherry",
+      "row": 2,
+      "col": 3,
+      "layer": 2
+    },
+    {
+      "id": "L006_T003",
+      "type": "lemon",
+      "row": 3,
+      "col": 2,
+      "layer": 2
+    },
+    {
+      "id": "L006_T004",
+      "type": "grape",
+      "row": 3,
+      "col": 3,
+      "layer": 2
+    },
+    {
+      "id": "L006_T005",
+      "type": "bolt",
+      "row": 4,
+      "col": 2,
+      "layer": 2
+    },
+    {
+      "id": "L006_T006",
+      "type": "carrot",
+      "row": 4,
+      "col": 3,
+      "layer": 2
+    },
+    {
+      "id": "L006_T007",
+      "type": "apple",
+      "row": 1,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L006_T008",
+      "type": "kiwi",
+      "row": 1,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L006_T009",
+      "type": "grape",
+      "row": 1,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L006_T010",
+      "type": "bolt",
+      "row": 1,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L006_T011",
+      "type": "lemon",
+      "row": 2,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L006_T012",
+      "type": "apple",
+      "row": 2,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L006_T013",
+      "type": "lemon",
+      "row": 2,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L006_T014",
+      "type": "apple",
+      "row": 2,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L006_T015",
+      "type": "fire",
+      "row": 3,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L006_T016",
+      "type": "fire",
+      "row": 3,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L006_T017",
+      "type": "kiwi",
+      "row": 3,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L006_T018",
+      "type": "cherry",
+      "row": 3,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L006_T019",
+      "type": "cherry",
+      "row": 4,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L006_T020",
+      "type": "cherry",
+      "row": 4,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L006_T021",
+      "type": "kiwi",
+      "row": 4,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L006_T022",
+      "type": "carrot",
+      "row": 4,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L006_T023",
+      "type": "bolt",
+      "row": 5,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L006_T024",
+      "type": "lemon",
+      "row": 5,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L006_T025",
+      "type": "apple",
+      "row": 5,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L006_T026",
+      "type": "kiwi",
+      "row": 5,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L006_T027",
+      "type": "kiwi",
+      "row": 0,
+      "col": 0,
+      "layer": 0
+    },
+    {
+      "id": "L006_T028",
+      "type": "carrot",
+      "row": 0,
+      "col": 1,
+      "layer": 0
+    },
+    {
+      "id": "L006_T029",
+      "type": "fire",
+      "row": 0,
+      "col": 2,
+      "layer": 0
+    },
+    {
+      "id": "L006_T030",
+      "type": "cherry",
+      "row": 0,
+      "col": 3,
+      "layer": 0
+    },
+    {
+      "id": "L006_T031",
+      "type": "apple",
+      "row": 0,
+      "col": 4,
+      "layer": 0
+    },
+    {
+      "id": "L006_T032",
+      "type": "cherry",
+      "row": 0,
+      "col": 5,
+      "layer": 0
+    },
+    {
+      "id": "L006_T033",
+      "type": "apple",
+      "row": 1,
+      "col": 0,
+      "layer": 0
+    },
+    {
+      "id": "L006_T034",
+      "type": "lemon",
+      "row": 1,
+      "col": 1,
+      "layer": 0
+    },
+    {
+      "id": "L006_T035",
+      "type": "kiwi",
+      "row": 1,
+      "col": 2,
+      "layer": 0
+    },
+    {
+      "id": "L006_T036",
+      "type": "grape",
+      "row": 1,
+      "col": 3,
+      "layer": 0
+    }
+  ]
+}
