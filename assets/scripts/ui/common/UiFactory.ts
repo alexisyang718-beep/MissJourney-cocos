@@ -124,3 +124,48 @@ export function loadSpriteFrameFromResources(path: string, callback: (frame: Spr
         callback(imageAssetToSpriteFrame(image));
     });
 }
+
+/**
+ * 三连爆破动画: 1.4× 放大 -> 缩到 0 -> 隐藏。来源: demo TileTripGameReal.playBreakAnim。
+ * 上线前消除特效用,B 在 BoardManager.markMatched 后调即可。
+ */
+export function playBurstAnim(node: Node, onDone?: () => void): void {
+    tween(node)
+        .to(0.08, { scale: new Vec3(1.4, 1.4, 1) })
+        .to(0.14, { scale: new Vec3(0, 0, 1) })
+        .call(() => { node.active = false; onDone?.(); })
+        .start();
+}
+
+/**
+ * 屏幕抖动 (失败反馈)。来源: demo onGameOver ±40px 抖屏。
+ * 用法: shakeNode(canvasNode, 40, 0.5)
+ */
+export function shakeNode(node: Node, amplitude = 32, duration = 0.4): void {
+    const original = node.position.clone();
+    const steps = Math.max(4, Math.floor(duration / 0.05));
+    let t = tween(node);
+    for (let i = 0; i < steps; i += 1) {
+        const decay = 1 - i / steps;
+        const dx = (Math.random() * 2 - 1) * amplitude * decay;
+        const dy = (Math.random() * 2 - 1) * amplitude * decay;
+        t = t.to(0.05, { position: new Vec3(original.x + dx, original.y + dy, original.z) });
+    }
+    t.to(0.06, { position: original }).start();
+}
+
+/**
+ * Combo Label 弹跳: backOut 弹出 + 0.6s 后淡出消失。来源: demo comboLabel 反馈。
+ */
+export function playComboLabel(label: Label, text: string): void {
+    label.string = text;
+    label.node.active = true;
+    label.node.setScale(new Vec3(0.2, 0.2, 1));
+    tween(label.node)
+        .to(0.18, { scale: new Vec3(1.18, 1.18, 1) })
+        .to(0.08, { scale: new Vec3(1, 1, 1) })
+        .delay(0.5)
+        .to(0.2, { scale: new Vec3(0.4, 0.4, 1) })
+        .call(() => { label.node.active = false; })
+        .start();
+}

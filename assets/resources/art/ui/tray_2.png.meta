@@ -1,0 +1,42 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "b3645223-687d-4ad3-8aa5-51ec03bebaf6",
+  "files": [
+    ".json",
+    ".png"
+  ],
+  "subMetas": {
+    "59a2f": {
+      "importer": "texture",
+      "uuid": "b3645223-687d-4ad3-8aa5-51ec03bebaf6@59a2f",
+      "displayName": "tray_2",
+      "id": "59a2f",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "b3645223-687d-4ad3-8aa5-51ec03bebaf6",
+        "visible": false
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "texture",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": true,
+    "redirect": "b3645223-687d-4ad3-8aa5-51ec03bebaf6@59a2f"
+  }
+}

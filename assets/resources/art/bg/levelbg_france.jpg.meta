@@ -1,0 +1,42 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "65f311fe-ecc1-41a2-87e7-a2ff73ac3e3a",
+  "files": [
+    ".json",
+    ".jpg"
+  ],
+  "subMetas": {
+    "c76b5": {
+      "importer": "texture",
+      "uuid": "65f311fe-ecc1-41a2-87e7-a2ff73ac3e3a@c76b5",
+      "displayName": "levelbg_france",
+      "id": "c76b5",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "65f311fe-ecc1-41a2-87e7-a2ff73ac3e3a",
+        "visible": false
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "texture",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": false,
+    "redirect": "65f311fe-ecc1-41a2-87e7-a2ff73ac3e3a@c76b5"
+  }
+}

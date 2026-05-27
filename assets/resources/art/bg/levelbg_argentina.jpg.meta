@@ -1,0 +1,42 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "f49d5eab-c654-449f-abe0-e72e7d13d51f",
+  "files": [
+    ".json",
+    ".jpg"
+  ],
+  "subMetas": {
+    "caa39": {
+      "importer": "texture",
+      "uuid": "f49d5eab-c654-449f-abe0-e72e7d13d51f@caa39",
+      "displayName": "levelbg_argentina",
+      "id": "caa39",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "f49d5eab-c654-449f-abe0-e72e7d13d51f",
+        "visible": false
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "texture",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": false,
+    "redirect": "f49d5eab-c654-449f-abe0-e72e7d13d51f@caa39"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "f2b0dc62-5ae5-4733-be0b-a4fef8f94be2",
+  "files": [
+    ".json",
+    ".jpg"
+  ],
+  "subMetas": {
+    "6cd7d": {
+      "importer": "texture",
+      "uuid": "f2b0dc62-5ae5-4733-be0b-a4fef8f94be2@6cd7d",
+      "displayName": "levelbg_sweden",
+      "id": "6cd7d",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "f2b0dc62-5ae5-4733-be0b-a4fef8f94be2",
+        "visible": false
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "texture",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": false,
+    "redirect": "f2b0dc62-5ae5-4733-be0b-a4fef8f94be2@6cd7d"
+  }
+}

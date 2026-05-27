@@ -1,0 +1,42 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "a5a48da6-5c1f-4a2b-a35b-d97a7010e4bc",
+  "files": [
+    ".json",
+    ".jpg"
+  ],
+  "subMetas": {
+    "283f3": {
+      "importer": "texture",
+      "uuid": "a5a48da6-5c1f-4a2b-a35b-d97a7010e4bc@283f3",
+      "displayName": "levelbg_christmas",
+      "id": "283f3",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "a5a48da6-5c1f-4a2b-a35b-d97a7010e4bc",
+        "visible": false
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "texture",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": false,
+    "redirect": "a5a48da6-5c1f-4a2b-a35b-d97a7010e4bc@283f3"
+  }
+}

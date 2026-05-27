@@ -1,0 +1,42 @@
+{
+  "ver": "1.0.27",
+  "importer": "image",
+  "imported": true,
+  "uuid": "32858f2a-e246-4f4e-9a8d-e6fe2e976e90",
+  "files": [
+    ".json",
+    ".jpg"
+  ],
+  "subMetas": {
+    "c2ac1": {
+      "importer": "texture",
+      "uuid": "32858f2a-e246-4f4e-9a8d-e6fe2e976e90@c2ac1",
+      "displayName": "levelbg_china_ny",
+      "id": "c2ac1",
+      "name": "texture",
+      "userData": {
+        "wrapModeS": "repeat",
+        "wrapModeT": "repeat",
+        "minfilter": "linear",
+        "magfilter": "linear",
+        "mipfilter": "none",
+        "anisotropy": 0,
+        "isUuid": true,
+        "imageUuidOrDatabaseUri": "32858f2a-e246-4f4e-9a8d-e6fe2e976e90",
+        "visible": false
+      },
+      "ver": "1.0.22",
+      "imported": true,
+      "files": [
+        ".json"
+      ],
+      "subMetas": {}
+    }
+  },
+  "userData": {
+    "type": "texture",
+    "fixAlphaTransparencyArtifacts": false,
+    "hasAlpha": false,
+    "redirect": "32858f2a-e246-4f4e-9a8d-e6fe2e976e90@c2ac1"
+  }
+}
