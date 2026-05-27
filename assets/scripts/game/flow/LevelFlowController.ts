@@ -50,8 +50,8 @@ export class LevelFlowController extends Component {
         if (level.chapterId) {
             ProgressRepository.unlockChapter(level.chapterId);
         }
-        // 刷新背景图：按章节配置加载
-        await this.applyChapterBackground(level.chapterId);
+        // 刷新背景图：优先关卡级 background，回退章节默认
+        await this.applyLevelBackground(level);
 
         this.session.start(level, boosters);
         this.result.hide();
@@ -208,13 +208,24 @@ export class LevelFlowController extends Component {
         this.fitDesignToCanvas();
         this.drawGameBackground();
 
-        const slotNode = createNode(this.node, 'Slot', 0, 650, 980, 134);
+        // Slot：中心 y=650, 高 134 → 底边 y=583（视觉上槽位再低 20px）
+        const SLOT_Y = 650, SLOT_H = 134;
+        const slotNode = createNode(this.node, 'Slot', 0, SLOT_Y, 980, SLOT_H);
         slotNode.setSiblingIndex(10);
         this.slot = slotNode.addComponent(SlotManager);
 
         const boardNode = createNode(this.node, 'Board', 0, 50, 980, 1120);
         boardNode.setSiblingIndex(20);
         this.board = boardNode.addComponent(BoardManager);
+        // v5：把 Slot 实际底边 + Booster 实际顶边传给 BoardManager，让棋盘自动让位
+        // - Slot 槽位视觉底边 ≈ 583（节点底）- 20（内部 padding）= 563
+        // - Booster 按钮 radius 76，外发光+阴影约 100，中心 -792 → 顶约 -692
+        // - 两端各留 40px 安全缝（视觉感受比 30px 更舒适）
+        const SLOT_VISUAL_BOTTOM = SLOT_Y - SLOT_H / 2 - 20;  // = 563
+        const BOOSTER_VISUAL_TOP = -792 + 100;                 // = -692
+        const SAFETY_GAP = 40;
+        this.board.setSafeArea(SLOT_VISUAL_BOTTOM - SAFETY_GAP, BOOSTER_VISUAL_TOP + SAFETY_GAP);
+        this.bindCanvasPointerFallback();
         this.bindCanvasPointerFallback();
 
         const hudNode = createNode(this.node, 'HUD', 0, 0);
@@ -257,6 +268,20 @@ export class LevelFlowController extends Component {
         this.bgSprite = sprite;
         // 默认背景：先用旧 france 兜底，章节加载后再替换
         this.loadBackgroundSpriteByPath('art/bg/levelbg_france');
+    }
+
+    /**
+     * v3：按关卡级 background 加载背景，回退到章节默认，再回退到 france。
+     */
+    private async applyLevelBackground(level: { background?: string; chapterId?: string }): Promise<void> {
+        if (!this.bgSprite) return;
+        // 1. 优先关卡级 background
+        if (level.background) {
+            this.loadBackgroundSpriteByPath(level.background, 'art/bg/levelbg_france');
+            return;
+        }
+        // 2. 章节默认
+        await this.applyChapterBackground(level.chapterId);
     }
 
     /**
