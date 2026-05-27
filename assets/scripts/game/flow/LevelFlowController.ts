@@ -1,4 +1,4 @@
-import { _decorator, Component, Sprite, UITransform } from 'cc';
+import { _decorator, Component, Sprite } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { GameState } from '../../core/GameState';
 import { BoosterType, LevelId, TileId, TileSelectionResult, BoosterUseResult } from '../../core/Types';
@@ -160,10 +160,12 @@ export class LevelFlowController extends Component {
     }
 
     private fitDesignToCanvas(): void {
-        const canvasSize = this.node.parent?.getComponent(UITransform)?.contentSize;
-        if (!canvasSize) return;
-        const scale = Math.min(canvasSize.width / GAME_CONFIG.designWidth, canvasSize.height / GAME_CONFIG.designHeight);
-        this.node.setScale(scale, scale, 1);
+        // Canvas 已经按 ResolutionPolicy.SHOW_ALL 把 1080x1920 设计区
+        // 自适应到 viewport, 所以 GameRoot 只需保持 scale=1。
+        // 历史上这里基于 parent.contentSize 又做了一次 scale 计算,
+        // 结果在 web preview 时把 GameRoot 放大约 2x, HUD 跑出屏幕外。
+        // 保留方法签名是为了将来若 Canvas 不在直接父节点,可以再启用。
+        this.node.setScale(1, 1, 1);
     }
 
     private drawGameBackground(): void {
@@ -180,8 +182,13 @@ export class LevelFlowController extends Component {
     }
 
     private loadBackgroundSprite(sprite: Sprite): void {
-        loadSpriteFrameFromResources('art/bg/levelbg_france_49_v2', (frame) => {
-            if (frame) sprite.spriteFrame = frame;
+        // 优先用新合并的 levelbg_france (来自 demo, 200KB JPG),
+        // 失败才回退到旧版 levelbg_france_49_v2.png
+        loadSpriteFrameFromResources('art/bg/levelbg_france', (frame) => {
+            if (frame) { sprite.spriteFrame = frame; return; }
+            loadSpriteFrameFromResources('art/bg/levelbg_france_49_v2', (fallback) => {
+                if (fallback) sprite.spriteFrame = fallback;
+            });
         });
     }
 
