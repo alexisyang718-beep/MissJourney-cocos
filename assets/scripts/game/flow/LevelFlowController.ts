@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Sprite, UITransform, Vec3, director } from 'cc';
+import { _decorator, Component, Node, Sprite, Vec3, director } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { GameState } from '../../core/GameState';
@@ -15,7 +15,6 @@ import { ResultView } from '../../ui/result/ResultView';
 import { AudioFeedback } from '../feedback/AudioFeedback';
 import { colorFromHex, createNode, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { MatchEffect } from '../../ui/effects/MatchEffect';
-import { ComboFeedback } from '../../ui/effects/ComboFeedback';
 import { GameSession, GameSnapshot } from './GameSession';
 
 const { ccclass } = _decorator;
@@ -26,11 +25,9 @@ const { ccclass } = _decorator;
  * 历史脉络：
  * - v1.5.0：碎片瀑布特效初版（自家实现，270 粒子）
  * - v1.5.1：拆出 AppFlow 顶层接管（autoBoot/teardown/onReturnHome）
- * - v1.5.2：合并同事 feat/ui 的瀑布特效 v6.3 + 飞入动画 + 复活 + Combo 文字
- *
- * 接管模式：
- * - 旧用法（直接挂 Main.scene）→ start() 触发 installAppFlowOnSelf 自动让 AppFlow 接管
- * - 新用法（AppFlow 子节点）→ AppFlow 调 setAutoBoot(false) + boot(levelId)
+ * - v1.5.2：合并同事 feat/ui 的瀑布特效 v6.3 + 飞入动画 + 成功/失败弹窗 + 复活
+ *   * 仅引入"飞入 + 瀑布 + 弹窗 + 复活"4 件事，BoardManager / SlotManager / TileActor / SlotItemView
+ *     仍以 main 版（你调好的堆叠/cover/托盘）为准；同事的 ComboFeedback 暂不引入。
  */
 @ccclass('LevelFlowController')
 export class LevelFlowController extends Component {
@@ -289,8 +286,14 @@ export class LevelFlowController extends Component {
         const boardNode = createNode(this.node, 'Board', 0, 50, 980, 1120);
         boardNode.setSiblingIndex(20);
         this.board = boardNode.addComponent(BoardManager);
-        // v1.5.2：同事的 BoardManager 用 1080x1920 自己的安全区算法，
-        // 不再调旧版 setSafeArea（同事新版无此方法）
+        // v5：把 Slot 实际底边 + Booster 实际顶边传给 BoardManager，让棋盘自动让位
+        // - Slot 槽位视觉底边 ≈ 583（节点底）- 20（内部 padding）= 563
+        // - Booster 按钮 radius 76，外发光+阴影约 100，中心 -792 → 顶约 -692
+        // - 两端各留 40px 安全缝
+        const SLOT_VISUAL_BOTTOM = SLOT_Y - SLOT_H / 2 - 20;
+        const BOOSTER_VISUAL_TOP = -792 + 100;
+        const SAFETY_GAP = 40;
+        this.board.setSafeArea(SLOT_VISUAL_BOTTOM - SAFETY_GAP, BOOSTER_VISUAL_TOP + SAFETY_GAP);
         this.bindCanvasPointerFallback();
 
         const hudNode = createNode(this.node, 'HUD', 0, 0);
@@ -310,12 +313,10 @@ export class LevelFlowController extends Component {
         this.result = resultNode.addComponent(ResultView);
         this.result.hide();
 
-        // v1.5.2：顶层特效层（碎片爆裂 + Combo 文字），全屏覆盖，最高 sibling
+        // v1.5.2：顶层特效层（碎片爆裂），全屏覆盖，最高 sibling
         const effectLayer = createNode(this.node, 'EffectLayer', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
         effectLayer.setSiblingIndex(50);
         this.effectLayer = effectLayer;
-        // ComboFeedback 监听 EventKeys.TileMatched 自动弹文字
-        effectLayer.addComponent(ComboFeedback);
         // 预加载碎片图（异步，第一次三消时基本已就绪）
         MatchEffect.preload();
     }
@@ -421,8 +422,8 @@ export class LevelFlowController extends Component {
     }
 
     /**
-     * 处理玩家点击 tile：飞入动画 → 落槽 → 三消判定 → 特效 + Combo
-     * v1.5.2：合并同事的 playFlyToSlot 异步飞入流程
+     * 处理玩家点击 tile：飞入动画（贝塞尔抛物线 0.35s）→ 落槽 → 三消判定 → 瀑布特效
+     * v1.5.2：同事版异步飞入流程 + main 版 matchedSlotPositions 精确发射点
      */
     private handleTilePicked(tileId: TileId): TileSelectionResult {
         const tile = this.board.collectTile(tileId);
@@ -431,7 +432,7 @@ export class LevelFlowController extends Component {
         this.audio.play('click', 0.8);
         this.session.recordMove();
 
-        // 飞入动画：计算目标槽位世界坐标后让 BoardManager 播贝塞尔，飞完才落到 slot
+        // 飞入贝塞尔：先算目标槽位世界坐标
         const targetIndex = this.slot.getCount();
         const slotWorldPos = this.slot.getSlotWorldPosition(Math.min(targetIndex, GAME_CONFIG.slotCapacity - 1));
 
@@ -439,10 +440,9 @@ export class LevelFlowController extends Component {
             const slotResult = this.slot.addTile(tile);
             if (slotResult.matched) {
                 this.audio.play('match', 0.9);
-                // ⭐ 碎片爆裂特效：在每张被消除的 slot tile 位置喷碎片
-                this.spawnMatchEffectsForSlotMatch(slotResult.matchedTileIds);
-                // ⭐ 派发事件让 ComboFeedback 收到
-                director.emit(EventKeys.TileMatched, slotResult.matchedTileIds);
+                // ⭐ 瀑布特效：用 main 版 SlotManager 提供的 matchedSlotPositions
+                //    （3 张被消除 tile 在槽内的精确位置）
+                this.playMatchEffect(slotResult.matchedSlotPositions);
                 this.board.markMatched(slotResult.matchedTileIds);
             }
             this.session.slotTileIds = this.slot.getTileIds();
@@ -461,27 +461,21 @@ export class LevelFlowController extends Component {
             tileId,
             tileType: tile.type,
             accepted: true,
-            matched: false, // 异步飞入，立即返回 matched=false（实际匹配在回调里完成）
+            matched: false, // 异步飞入，立即返回 matched=false（实际匹配在回调里）
             matchedTileIds: [],
             slotFull: false,
         };
     }
 
     /**
-     * 三消瞬间，在 slot 中匹配掉的 N 张 tile 位置各喷一束碎片。
-     * 简化：用 slot 中心点 + 槽间距估算，让用户能看到从 slot 区域散开。
+     * v1.5.2：调用同事 MatchEffect v6.3 在每个被消除 tile 的槽内位置喷瀑布
      */
-    private spawnMatchEffectsForSlotMatch(matchedTileIds: TileId[]): void {
+    private playMatchEffect(slotWorldPositions: Vec3[]): void {
         if (!this.effectLayer || !this.effectLayer.isValid) return;
-        if (!matchedTileIds || matchedTileIds.length === 0) return;
-        const count = matchedTileIds.length;
-        const slotCount = this.slot.getCount();
-        // 被消除的 N 张原本占据的位置：index = slotCount, slotCount+1, ..., slotCount+N-1
-        for (let i = 0; i < count; i += 1) {
-            const idx = Math.min(slotCount + i, GAME_CONFIG.slotCapacity - 1);
-            const worldPos = this.slot.getSlotWorldPosition(idx);
-            MatchEffect.playAt(worldPos, this.effectLayer);
-        }
+        if (!slotWorldPositions || slotWorldPositions.length === 0) return;
+        slotWorldPositions.forEach((pos) => {
+            MatchEffect.playAt(pos, this.effectLayer);
+        });
     }
 
     private syncSnapshot(message: string): void {
