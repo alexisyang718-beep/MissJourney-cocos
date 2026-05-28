@@ -1,6 +1,11 @@
 # Tile Explorer Cocos 团队协作手册
 
-> 版本：MVP-1 · 当前主分支：`main` · 引擎：Cocos Creator 3.8.8
+> **当前版本**：v1.4（已发版） · 在研版本：v1.5
+> **当前主分支**：`main` HEAD = `df1b77c`
+> **引擎**：Cocos Creator 3.8.8
+> **线上地址**：https://allen615898416-droid.github.io/tile-explorer-pages/
+> **任务总览**：见 `TASK_BOARD.md`
+> **遮挡规则**：见 `COVER_RULES.md`（D 写规则、B 实现）
 
 ## 0. 当前项目是什么
 

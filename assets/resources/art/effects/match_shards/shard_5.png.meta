@@ -2,7 +2,7 @@
   "ver": "1.0.27",
   "importer": "image",
   "imported": true,
-  "uuid": "0662b26e-c2a2-47e6-abb5-f7796493292a",
+  "uuid": "a72efb89-f507-46c6-8c1f-3994c818f1b6",
   "files": [
     ".json",
     ".png"
@@ -10,7 +10,7 @@
   "subMetas": {
     "6c48a": {
       "importer": "texture",
-      "uuid": "0662b26e-c2a2-47e6-abb5-f7796493292a@6c48a",
+      "uuid": "a72efb89-f507-46c6-8c1f-3994c818f1b6@6c48a",
       "displayName": "shard_5",
       "id": "6c48a",
       "name": "texture",
@@ -22,7 +22,7 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "0662b26e-c2a2-47e6-abb5-f7796493292a",
+        "imageUuidOrDatabaseUri": "a72efb89-f507-46c6-8c1f-3994c818f1b6",
         "visible": false
       },
       "ver": "1.0.22",
@@ -34,22 +34,21 @@
     },
     "f9941": {
       "importer": "sprite-frame",
-      "uuid": "0662b26e-c2a2-47e6-abb5-f7796493292a@f9941",
+      "uuid": "a72efb89-f507-46c6-8c1f-3994c818f1b6@f9941",
       "displayName": "shard_5",
       "id": "f9941",
       "name": "spriteFrame",
       "userData": {
-        "trimType": "auto",
         "trimThreshold": 1,
         "rotated": false,
         "offsetX": 0,
-        "offsetY": -7.5,
+        "offsetY": 0,
         "trimX": 0,
-        "trimY": 15,
+        "trimY": 0,
         "width": 85,
         "height": 70,
         "rawWidth": 85,
-        "rawHeight": 85,
+        "rawHeight": 70,
         "borderTop": 0,
         "borderBottom": 0,
         "borderLeft": 0,
@@ -59,7 +58,6 @@
         "pivotX": 0.5,
         "pivotY": 0.5,
         "meshType": 0,
-        "atlasUuid": "",
         "vertices": {
           "rawPosition": [
             -42.5,
@@ -99,9 +97,9 @@
             1,
             0,
             0,
-            0.8235294117647058,
             1,
-            0.8235294117647058
+            1,
+            1
           ],
           "minPos": [
             -42.5,
@@ -115,7 +113,9 @@
           ]
         },
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "0662b26e-c2a2-47e6-abb5-f7796493292a@6c48a"
+        "imageUuidOrDatabaseUri": "a72efb89-f507-46c6-8c1f-3994c818f1b6@6c48a",
+        "atlasUuid": "",
+        "trimType": "auto"
       },
       "ver": "1.0.12",
       "imported": true,
@@ -129,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "0662b26e-c2a2-47e6-abb5-f7796493292a@6c48a"
+    "redirect": "a72efb89-f507-46c6-8c1f-3994c818f1b6@6c48a"
   }
 }

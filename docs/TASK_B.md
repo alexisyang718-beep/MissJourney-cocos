@@ -1,136 +1,121 @@
-# B 任务指南（核心玩法）
+# B 任务指南（核心玩法）— v1.5
 
-> 分支：`feat/gameplay-mvp2`
+> 分支：`feat/board-v1.5`
+> 角色定位：**引擎工程师**。提供能力，不参与具体造关。
 > 白名单（详见 `TEAM_RULES.md`）：
 > - `assets/scripts/game/board/`
 > - `assets/scripts/game/slot/`
 > - `assets/scripts/game/booster/`
 > - `assets/prefabs/tile/`
 >
-> **不要动**：scene、core、data、flow、ui、resources
+> **不要动**：scene、core、data、flow、ui、resources/art、resources/config
+>
+> **必读**：`COVER_RULES.md`（你是规则的实现方）
 
 ---
 
-## B-MVP2 任务列表
+## v1.5 任务列表
 
-### B-1 多层堆叠精确遮挡（升级）
+### B-1 遮挡参数化（核心，3 天）
 
-**现状**：CoverSystem 已实现 30% 阈值 + layer 判定。
-**目标**：增加边界 case 处理：
+**背景**：D 关卡设计师反馈现在 stagger 永远右下错位、阈值固定 30%，限制设计自由度。
 
-- 牌 A 刚被消除（removed=true）→ 立刻刷新被压住的牌为 clickable
-- 牌 A 被 undo 撤回（restoreTile）→ 重新压住下层
-- 同层同位置（视觉重叠）的两张牌 → 按 tile 数组顺序后者压前者
+**目标**：
+- `level.json` 支持 `stagger: { x: 'right'|'left', y: 'down'|'up' }` 配置（默认 right + down）
+- `level.json` 支持 `coverThreshold: number` 配置（默认 0.3）
+- `LevelModel.ts` 加字段（让 A 改 schema）
 
-**测试用例**（D 协助 QA）：
-| 场景 | 预期 |
-|---|---|
-| 关 3 顶层全消除 | 第 2 层全部变 clickable |
-| 第 2 层消除一张后 undo | 第 1 层对应位置变回不可点 |
-| 同一坐标两张 tile（layer 同） | 数组靠后的可点，靠前的不可点 |
+**改动文件**：
+- `assets/scripts/game/board/BoardManager.ts`：`getTilePosition` 读 stagger 方向
+- `assets/scripts/game/board/CoverSystem.ts`：`refreshClickable` 读阈值
+- `assets/scripts/data/models/LevelModel.ts`：**先告诉 A 加字段，B 不能直接改**
 
-**文件**：`game/board/CoverSystem.ts` `game/board/BoardManager.ts`
-
----
-
-### B-2 道具运行逻辑梳理
-
-**当前已有**：hint / shuffle / undo 基础逻辑。
-
-**MVP-2 任务**：
-1. 接入 `session.isBoosterUnlocked(type)`，禁止未解锁的道具被调用（A 已暴露接口）。
-2. Undo 道具：明确只撤回**最后一张未消除**的牌。如果最后一张已经触发三消，应禁用 undo。
-3. Shuffle 道具：仅打乱**未消除且未选中**的牌（已实现）。
-4. Hint 道具：优先提示与当前槽内有重复 type 的牌（已实现）。
-5. **Hammer 道具（新）**：MVP-2 不实现运行逻辑。当点击时直接走 useBooster 流程消耗一次次数 + 提示"敬请期待"。**只占位**。
-
-**文件**：`game/booster/*.ts`
+**验收**：
+- [ ] D 给 1 个关卡 demo 用 left+down 错位，能跑通
+- [ ] D 给 1 个关卡 demo 用 50% 高阈值，体验更难
 
 ---
 
-### B-3 Goal 系统接口预留
+### B-2 Shuffle 防死局（1 天）
 
-**目标**：为 MVP-3 的步数限制/限时玩法预留运行接口。
+**背景**：v1.4 shuffle 改成真随机后，可能洗出"剩 3 张但全被互相压死"的死局。
 
-**任务**：
-- 在 BoardManager 暴露 `checkLevelGoal(goal: GameGoal, stats: { moves, remainingTiles, elapsedSec }): 'win' | 'lose' | 'continue'`
-- MVP-2 只实现 `goal.type === 'clearAll'` 分支（remainingTiles === 0 → win）
-- `stepLimit` / `timeLimit` 分支抛出 "not implemented yet"
+**目标**：
+- shuffle 后跑一次"理论可消"判定：剩余 tile 中是否存在至少 1 组 3 张可达
+- 不可达 → 重新 shuffle，最多 5 次后还不行 → 触发"无解"事件给 A
 
-**理由**：让 A 的 LevelFlowController 通过统一接口判定胜负，避免 if-else 散落。
+**改动文件**：
+- `assets/scripts/game/board/BoardManager.ts`：`shuffleRemaining` + 新增 `hasSolvableState()` 私有方法
 
-**文件**：`game/board/BoardManager.ts` 或新建 `game/board/GoalChecker.ts`
+**验收**：
+- [ ] 单元测试或 D 写的极端关卡（剩 3 张三角对压）shuffle 后必能消
 
 ---
 
-### B-4 事件派发补全
+### B-3 性能优化（1 天）
 
-按 `EVENT_BUS_V2.md` 表格 2.2，确保以下事件**在 B 的代码里**派发：
+**背景**：未来章节扩展到 layer 3+，tile 数量到 100+，遮挡刷新可能掉帧。
 
-| Event | 何时派发 | Payload |
+**目标**：
+- `refreshCover` 改增量更新（只刷新被影响的 tile）
+- AABB 判定缓存（同一关 layout 不变，只需算一次）
+
+**改动文件**：
+- `assets/scripts/game/board/CoverSystem.ts`
+
+**验收**：
+- [ ] D 写一关 100+ tile，运行 60fps 不掉帧
+
+---
+
+### B-4 道具增强（按需，1 天）
+
+**背景**：A/D 提需求才做，默认不做。
+
+待 A 评估后再开。
+
+---
+
+## B 给 D 的"能力清单"
+
+D 设计关卡时可以使用的所有引擎能力：
+
+| 能力 | 在 level.json 怎么写 | B 实现位置 |
 |---|---|---|
-| `TileSelected` | `collectTile` 成功时 | `TileSelectionResult` |
-| `TileMatched` | Slot 触发三消时 | `TileId[]` |
-| `SlotChanged` | Slot 内 tile 变化时 | 当前 tileId[] |
-
-> A 已经在 LevelFlowController 派发了 LevelLoaded / LevelWin / LevelLose，B 不要重复派发。
-
-**文件**：`game/board/BoardManager.ts` `game/slot/SlotManager.ts`
-
----
-
-### B-5 性能优化（可选，时间紧可放 MVP-3）
-
-- 遮挡剔除：被完全覆盖的 tile，TileActor.node.active = false，减少渲染开销
-- 阈值变更后只重算受影响的牌（增量更新）
+| 自定义 cols/rows/layers | `cols: 5, rows: 5, layers: 2` | BoardManager |
+| 不规则形状 | `masked: [[r,c], ...]` | BoardManager |
+| 自定义砖底 | `tileBase: "art/tile_base/base_marble"` | TileActor |
+| 自定义背景 | `background: "art/bg/levelbg_fuji"` | LevelFlowController |
+| **(v1.5 新)** 错位方向 | `stagger: { x: "left", y: "down" }` | BoardManager |
+| **(v1.5 新)** 遮挡阈值 | `coverThreshold: 0.5` | CoverSystem |
+| 单层满铺 | `layers: 1` 即可 | 自动 |
+| 任意 tile 类型 | `tiles: [{ type: "lemon", row, col, layer }]` | TileActor |
 
 ---
 
-## B 的提交清单
+## B 不做的事
 
-```text
-角色：B
-分支：feat/gameplay-mvp2
-改动文件：
-  - game/board/CoverSystem.ts
-  - game/board/BoardManager.ts
-  - game/board/GoalChecker.ts（新）
-  - game/booster/HintBooster.ts
-  - game/booster/ShuffleBooster.ts
-  - game/booster/UndoBooster.ts
-  - game/booster/HammerBooster.ts（新，占位）
-  - game/slot/SlotManager.ts
-预览结果：Pass
-是否触碰非白名单文件：否
+| 事情 | 谁做 |
+|---|---|
+| 决定关卡布局长什么样 | D |
+| 设计章节主题（fuji / bali） | D |
+| 调 tile 视觉效果（阴影、底板） | C |
+| 写飞入动画 | C |
+| 改 LevelFlowController 流程 | A |
+| 改 LevelModel schema | A |
+
+---
+
+## 提交前自检
+
+```bash
+git status --short
+# 检查：是否只动了白名单内文件？
+# 检查：.meta 是否成对提交？
+# 检查：是否动了 LevelModel.ts？（不应该，让 A 改）
 ```
 
----
-
-## B 验收标准
-
-| 项 | 标准 |
-|---|---|
-| 多层堆叠的 8 关都能正确遮挡 | 顶层消完后下层 100% 可点 |
-| Undo 状态恢复正确 | 撤回后被压住的牌再次变不可点 |
-| 道具按锁状态正确响应 | 未解锁的按钮点击无效（控制台有提示） |
-| Hammer 占位 | 点击后扣次数 + 显示"敬请期待"，不报错 |
-| 无 console error | ✅ |
-
----
-
-## B 与其他角色的接口
-
-- B **只读** `data/models/*`（LevelModel/TileConfig 等），不修改
-- B **不直接调** UI 或 Audio，要触发表现走事件
-- B **不读写** ProgressRepository（A 的事）
-- B **可以读** session.isBoosterUnlocked（A 在 GameSession 暴露的方法）
-
----
-
-## B 开发节奏
-
-| Day | 任务 |
-|---|---|
-| 1 | B-1 完成 + 自测 |
-| 2 | B-2 + B-4 |
-| 3 | B-3 + B-5 + 提交 |
+每天下班前在分支推一个 WIP commit + 群里同步：
+```
+[YYYY-MM-DD] [B] done: B-1 stagger 方向已实现 / next: B-2 防死局 / blocked: 等 A 加 schema 字段
+```

@@ -1,22 +1,38 @@
 [
   {
-    "id": "fuji",
-    "name": "富士山",
-    "landmarkName": "富士山与樱花",
-    "description": "富士山是日本的象征，山脚下盛开的樱花与雪山交相辉映，宁静而壮美。",
+    "id": "france",
+    "name": "法国",
+    "landmarkName": "埃菲尔铁塔",
+    "description": "巴黎，浪漫之都的薰衣草与铁塔黄昏。",
     "backgroundImage": "art/bg/levelbg_france",
-    "levelRange": [1, 3],
+    "mapThumbnail": "art/bg/levelbg_france",
+    "flagEmoji": "🇫🇷",
+    "levelRange": [1, 12],
     "unlockAfterLevel": null,
     "order": 1
   },
   {
-    "id": "paris",
-    "name": "巴黎",
-    "landmarkName": "埃菲尔铁塔",
-    "description": "埃菲尔铁塔是巴黎的象征，融合了工程奇迹和浪漫魅力。它耸立于天际线之上，以其白天的优雅和夜晚的光辉吸引着游客。",
-    "backgroundImage": "art/bg/levelbg_france",
-    "levelRange": [4, 7],
-    "unlockAfterLevel": 3,
+    "id": "argentina",
+    "name": "阿根廷",
+    "landmarkName": "巴塔哥尼亚",
+    "description": "南美草原与冰川的交响。",
+    "backgroundImage": "art/bg/levelbg_argentina",
+    "mapThumbnail": "art/bg/levelbg_argentina",
+    "flagEmoji": "🇦🇷",
+    "levelRange": [13, 80],
+    "unlockAfterLevel": 12,
     "order": 2
+  },
+  {
+    "id": "sweden",
+    "name": "瑞典",
+    "landmarkName": "斯德哥尔摩",
+    "description": "北欧极光与中世纪城堡。",
+    "backgroundImage": "art/bg/levelbg_sweden",
+    "mapThumbnail": "art/bg/levelbg_sweden",
+    "flagEmoji": "🇸🇪",
+    "levelRange": [81, 160],
+    "unlockAfterLevel": 80,
+    "order": 3
   }
 ]

@@ -160,8 +160,14 @@ export class MatchEffect extends Component {
 
     /** 三消瞬间在世界坐标启动瀑布发射器 (持续 2s) */
     static playAt(worldPos: Vec3, effectLayer: Node): void {
-        if (!this.loaded) return;
         if (!effectLayer || !effectLayer.isValid) return;
+        if (!this.loaded) {
+            // 资源还没加载完（首次三消时偶发），触发一次 preload 完成后重试
+            this.preload(() => {
+                if (this.loaded) this.playAt(worldPos, effectLayer);
+            });
+            return;
+        }
 
         if (!this.driver || !this.driver.node || !this.driver.node.isValid || this.driver.node !== effectLayer) {
             this.driver = effectLayer.getComponent(MatchEffect) ?? effectLayer.addComponent(MatchEffect);

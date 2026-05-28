@@ -14,6 +14,10 @@ export interface ChapterModel {
     description: string;
     /** 章节背景图 resources 相对路径（不带扩展名），如 "art/bg/levelbg_paris" */
     backgroundImage: string;
+    /** v1.5：地图页章节卡片缩略图 resources 相对路径（可省略，省略时复用 backgroundImage） */
+    mapThumbnail?: string;
+    /** v1.5：地图页章节图标 emoji（如 🇫🇷），可省略 */
+    flagEmoji?: string;
     /** 章节包含的关卡范围（含两端，闭区间） */
     levelRange: [LevelId, LevelId];
     /** 解锁条件：通关此关卡后解锁本章（null 表示初始解锁） */

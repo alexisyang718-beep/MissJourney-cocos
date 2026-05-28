@@ -1,0 +1,204 @@
+# Changelog
+
+> Tile Explorer 版本变更记录
+> 仓库：https://github.com/allen615898416-droid/tile-explorer-cocos
+> 线上：https://allen615898416-droid.github.io/tile-explorer-pages/
+
+---
+
+## [v1.5.2] - 2026-05-28 ⭐ 当前主干（线上仍 v1.5.0）
+
+### 新增 — 三消瀑布特效 + 成功失败弹窗 + 复活逻辑
+
+从同事 `feat/ui` 分支合入精选能力，仅引入飞入动效（暂撤）、瀑布特效、音效、结算弹窗，**其余主干代码保持 v1.5.1 不变**。
+
+#### 1. 瀑布喷涌特效 `MatchEffect` v6.3
+- 三消瞬间在每张被消除 tile 的槽内位置喷发瀑布碎片
+- 5 类粒子叠加：主白瓷砖 shards × 2 档大小 + 沙颗粒 sand + 拉丝光纹 line + 水晶 crystal
+- 持续 0.8s 分批均匀掉落，重力 -2475，整体瀑布感
+- 顶层 EffectLayer 全屏覆盖（siblingIndex=50），不挡 HUD/Result
+
+#### 2. 结算弹窗 `ResultView` 重做
+- 胜利：`result_win_panel.png` 大底图 + 鹦鹉吉祥物 + 星星评分
+- 失败：`lose_panel.png` + **复活按钮**（`reviveAndContinue`）
+- 复活机制：保留当前棋盘 + 槽位状态，仅重置失败标志继续闯关
+
+#### 3. 飞入动效（暂撤回，留接口备用）
+- `TileActor.playFlyToSlot` / `BoardManager.playFlyToSlot` / `SlotManager.getSlotWorldPosition` 三个 API 已植入
+- 当前不调用，因与 main 版 `collectTile` 同步隐藏 actor 模型冲突
+- 等后续做 collectTile 配合层改造时再启用
+
+### 修复
+
+- **瀑布特效不展示**：9 张 `match_shards/shard_*.png` 的 .meta `userData.type` 从 `texture` → `sprite-frame`，reimport 后生成 spriteFrame 子资源；解决 `resources.load('.../shard_N/spriteFrame', SpriteFrame)` 全部加载失败、`MatchEffect.loaded === false` 永远不喷瀑布的问题
+- **MatchEffect.playAt 兜底**：未加载状态下先 preload 完成再自动重试，避免首次三消踩到 preload 边界
+
+### 显式不引入（保持 main）
+
+- ❌ ComboFeedback（"Amazing/Awesome"飞字）
+- ❌ 同事的 BoardManager / SlotManager / TileActor / SlotItemView 全量替换
+- ❌ 托盘底图 / 堆叠样式 / 前 5 关 icon 替换
+
+### 技术债
+
+- v1.5.1 的 client/dist 历史膨胀问题继续暂缓（用户决定）
+- 占位音效仍为合成版（原版资源中无音频文件可参考）
+
+---
+
+## [v1.5.1] - 2026-05-28
+
+### 新增 — 首页 / 设置 / 地图三场景
+
+完整的应用顶层流程：**首页 ↔ 地图 ↔ 关卡 + 设置 / 个人信息弹窗**。
+
+#### 1. 顶层流程控制器 `AppFlowController`
+- 接管 Home / Map / Game 三场景切换，持有 SettingsModal 和 ProfileModal 单例
+- 自动检测旧版 `LevelFlowController.start()`，无缝接管，**无需手工改 Cocos 场景**
+- 监听 `EventKeys.AppOpenSettings`，游戏内 HUD 设置按钮也能打开设置弹窗
+
+#### 2. 首页 `HomeView` 重写
+- **背景**：levelbg_argentina（雪山+森林雪景）
+- **顶部操作栏**：⚙ 设置 / 🗺 地图 / 💰 金币胶囊（257）/ 🛒 商城（特卖红角标）
+- **中央 LOGO**：从录屏抠出 + 蓝天 alpha 透明化（带鹦鹉吉祥物）
+- **左侧上**：限时特卖卡（火箭横幅 + 80% OFF 角标 + 倒计时）
+- **左侧下**：小猪储钱罐（50 💰）
+- **右下**：转盘抽奖（#7 + 倒计时）
+- **中央下**：每日种子任务卡（绿色草坪面板 + 苗芽 + 0% 进度条）
+- **大关卡按钮**：原版绿色胶囊底图 9-slice 拉伸，「关卡 N」
+- **左下头像**：默认鹦鹉，点击打开个人信息弹窗
+- 调试开关 `HOME_DEBUG_FORCE_LEVEL_1 = true`，强制显示「关卡 1」（v1.5 仅 1-5 关）
+
+#### 3. 设置弹窗 `SettingsModal`
+- 5 个开关：音乐 / 音效 / 语音 / 震动 / 通知（前 4 个真实存盘 localStorage，通知占位）
+- 加入我们：Facebook / 朋友邀请（占位）
+- 语言（橙色长按钮）/ 客户支持（蓝色长按钮，占位 toast）
+- 隐私政策 / 服务条款链接 + 版本号 1.5.1
+
+#### 4. 个人信息弹窗 `ProfileModal`
+- 顶部蓝色"个人信息"胶囊 + 红 X 关闭
+- 用户名行：圆形头像 + "allenwei"
+- 3 个 Tab 切换：
+  - **头像**：12 个动物头像 4×3 网格（熊猫/粉猪/鹦鹉/橘猫/哈士奇/考拉等），点击切换 + 绿 ✓ 标记
+  - **头像框**：8 个圆环装饰（绿藤可用 + 7 锁定）
+  - **联赛**：青铜舞台卡（红幕布 + 猫头鹰 + "当前排名"）
+- 底部"确认"大绿按钮，状态持久化到 localStorage
+- 关闭后首页头像跟随刷新
+
+#### 5. 地图页 `LevelSelectView` 重写
+- **3 章节卡片**纵向滚动：法国 1-12 / 阿根廷 13-80 / 瑞典 81-160
+- 每章 5 张精选地标缩略图（从 152 张库中按章节挑选）
+- 锁定章节半透明遮罩 + 🔒 标识
+- 已通关缩略图带绿色 ✓ 角标
+- 顶部返回按钮 + LOGO
+
+#### 6. 章节配置扩展
+- `chapters.json` 单章节 → 3 章节
+- `ChapterModel` 加 `mapThumbnail` / `flagEmoji` 字段
+
+#### 7. 美术资产 — 全部从原版反编译切图
+- **工具**：`split_atlas.py`（numpy + BFS 4-邻接连通分量切图）
+- **图集来源**：home0/home1/piggybank/dailyseed/shop1/chaptersmall1/2/3 共 8 张
+- **切片成果**：
+  - `art/ui/home/` 30 张（按钮底/icon/横幅/种子等）
+  - `art/ui/home/avatars/` 12 张（动物头像）
+  - `art/ui/map/` 152 张地标缩略图（金门大桥/巴黎/罗马/比萨斜塔/自由女神/富士山等）
+- **修复**：`hud_back.png` 水平镜像，箭头方向 ↘ → ↶（与原版一致）
+
+#### 8. HUD 增强
+- HUD 顶部加返回 / 设置按钮
+- 设置按钮通过 `director.emit(AppOpenSettings)` 转发到 AppFlow
+
+### 文档
+- `docs/SCREENS_HOME_SETTING_MAP.md` — 首页/设置/地图 100% 还原方案
+- `docs/ATLAS_ASSET_MAPPING.md` — 完整资产切图映射表
+
+### 技术亮点
+- **零侵入接管**：旧 Main.scene 无需改组件挂载，LevelFlowController.start() 自动安装 AppFlow
+- **状态持久化**：SettingsStore + ProfileStore 抽象，便于将来切 SDK 存档
+- **文档驱动**：先写 SCREENS_HOME_SETTING_MAP.md 方案，再实现，确保还原度
+
+### 主要 commit
+- `feat(v1.5.1): 首页 / 设置 / 地图三场景 + 个人信息弹窗`
+- `assets(v1.5.1): 原版图集切图 173 张 PNG（home/avatars/map）`
+
+### 待 v1.6 补
+- 鹦鹉吉祥物 Spine 动画
+- 5 个原版圆按钮 icon（设置弹窗音乐/音效/语音/震动/通知）
+- 金币系统真实数据层
+- 多语言切换、Facebook 分享、朋友邀请等真实接入
+
+---
+
+## [v1.5.0] - 2026-05-28
+
+
+### 新增
+- **三消碎片瀑布特效** — 三同色匹配时从槽内 3 张被消除 tile 位置喷射 270 个白瓷砖碎片，瀑布形态向下扩散，0.9-1.4s 后渐隐
+  - 素材：13 张白瓷砖碎片图（来自原版 `eff_fragment0.png` 9 宫格切图）
+  - 实现：`assets/scripts/ui/effects/MatchEffect.ts`（纯代码 Tween，270 粒子稳 60fps）
+  - 接入：`LevelFlowController` 加 `EffectLayer` 节点 + `playMatchEffect()`
+  - 工具：`assets/scripts/tools/split_fragment.py`（PIL 切图脚本）
+- **SlotManager.addTile** 返回 `matchedSlotPositions: Vec3[]`（3 个被消除 tile 的槽内世界坐标，给特效用）
+- 文档：
+  - `docs/COVER_RULES.md` — 砖块叠放/遮挡规则（D 写规则，B 实现）
+  - `docs/MATCH_FX_PARAMS.md` — 消除特效原版参数复刻表
+  - `docs/BRIEF_FOR_C_MATCH_FX.md` — 给 C 的消除特效任务包（已自己实现）
+  - `docs/BRIEF_FOR_D.md` + `BRIEF_FOR_D_SHORT.md` — 给 D 的关卡设计任务包
+  - `docs/TASK_BOARD.md`、`TASK_B/C/D.md` — 重启 ABCD 分工框架
+
+### 主要 commit
+- `ab925a9` merge: 三消碎片瀑布特效
+- `0d44b62` feat(fx-v1.5): 瀑布形态最终版
+- `03980c2` docs(v1.5): 给 D 的关卡设计任务包
+- `f8fcec7` docs(v1.5): 重启 ABCD 分工框架 + 遮挡规则文档化
+
+---
+
+## [v1.4.0] - 2026-05-27
+
+### 新增
+- 5 关重做（题材独立 + 轴对称 + layer 0 满铺）
+- 自适应布局：按 cols/rows/layers 动态计算 tile size + Slot/Booster 自动避让
+- 同 layer 不互相遮挡（v1.3 bug fix）
+- 13 种新 tile 图标 + 5 张砖底
+- HUD 精简（删返回/设置按钮 + 调试跳关箭头）
+- 3 道具默认次数 2
+
+### 部署
+- 首次发布到 GitHub Pages：https://allen615898416-droid.github.io/tile-explorer-pages/
+
+### 主要 commit
+- `df1b77c` feat(levels): 5 关重做
+- `d5ba2ca` refactor(arch): 自适应布局
+- `22df173` feat(art): 13 tile 图标 + 5 砖底
+- `12e5e96` feat(hud): HUD 精简
+
+---
+
+## [v1.0.0 / MVP-1] - 2026-05-25
+
+### 完成
+- Cocos Creator 3.8.8 工程搭建
+- 单关玩法闭环：点击牌 → 顶部托盘 → 三张同类消除 → 清空胜利 / 托盘满失败
+- AABB 精确遮挡判定
+- 基础动效 + 音效 + 关卡数据加载
+- 章节系统数据层 + 占位关卡 002-008
+
+### 主要 commit
+- `c98d231` feat(arch): MVP-2 章节系统 + 进度存档 + 事件总线
+- `c4fa336` feat: AABB cover system, slot grouping, precise hit detection
+- `8a5e293` fix(camera): set Main Camera projection to ORTHO
+
+---
+
+## 版本规则
+
+- **大版本**（v2.0）：重大功能（IAP / 商城 / 多语言 / 服务器同步）
+- **小版本**（v1.X）：新章节、新道具、视觉重做
+- **修订版**（v1.X.Y）：bug fix、参数微调
+
+每次发版前：
+1. 更新本 CHANGELOG.md
+2. 打 git tag `v1.X.Y`
+3. Cocos Build → 同步 tile-explorer-pages → push GitHub Pages

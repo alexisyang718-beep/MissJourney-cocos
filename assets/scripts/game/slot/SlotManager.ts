@@ -10,6 +10,8 @@ const { ccclass } = _decorator;
 export interface SlotAddResult {
     matched: boolean;
     matchedTileIds: TileId[];
+    /** v1.5：匹配触发瞬间，3 张被消除 tile 在槽内的世界坐标（给特效用） */
+    matchedSlotPositions: Vec3[];
     full: boolean;
 }
 
@@ -38,8 +40,14 @@ export class SlotManager extends Component {
 
         const sameTypeTiles = this.tiles.filter((slotTile) => slotTile.type === item.type);
         let matchedTileIds: TileId[] = [];
+        let matchedSlotPositions: Vec3[] = [];
         if (sameTypeTiles.length >= GAME_CONFIG.matchCount) {
             matchedTileIds = sameTypeTiles.slice(0, GAME_CONFIG.matchCount).map((slotTile) => slotTile.id);
+            // v1.5：匹配触发瞬间，记下这 3 张 tile 在槽内的世界坐标（给特效用）
+            matchedSlotPositions = matchedTileIds.map((id) => {
+                const idx = this.tiles.findIndex((t) => t.id === id);
+                return this.computeSlotWorldPos(idx);
+            });
             this.tiles = this.tiles.filter((slotTile) => !matchedTileIds.includes(slotTile.id));
             this.lastUnmatchedId = null;
         }
@@ -48,8 +56,19 @@ export class SlotManager extends Component {
         return {
             matched: matchedTileIds.length === GAME_CONFIG.matchCount,
             matchedTileIds,
+            matchedSlotPositions,
             full: this.tiles.length >= GAME_CONFIG.slotCapacity,
         };
+    }
+
+    /** v1.5：算指定槽位索引的世界坐标（每格间距 126px，与 render() 保持一致） */
+    private computeSlotWorldPos(slotIndex: number): Vec3 {
+        const startX = -((GAME_CONFIG.slotCapacity - 1) * 126) / 2;
+        const localX = startX + slotIndex * 126;
+        // 转世界坐标
+        const worldPos = this.node.getWorldPosition().clone();
+        worldPos.x += localX;
+        return worldPos;
     }
 
     private findLastIndexOfType(type: TileTypeId): number {
@@ -82,17 +101,12 @@ export class SlotManager extends Component {
     }
 
     /**
-     * 给定 slot index 返回该格子的世界坐标 (供卡牌飞入动画用)
-     * 注: 槽内 tile 数量 N → 下一张飞入位置 index = N
+     * v1.5.2：给定 slot 索引返回该格子的世界坐标（公开版，给飞入动画用）。
+     * 槽内已有 N 张 → 下一张飞入位置 index = N。
+     * 复用内部 computeSlotWorldPos 算法，与 render() 槽位间距 126px 一致。
      */
     getSlotWorldPosition(index: number): Vec3 {
-        const startX = -((GAME_CONFIG.slotCapacity - 1) * 126) / 2;
-        const localX = startX + index * 126;
-        const local = new Vec3(localX, 0, 0);
-        const world = new Vec3();
-        this.node.getComponent(UITransform); // ensure transform exists
-        Vec3.transformMat4(world, local, this.node.getWorldMatrix());
-        return world;
+        return this.computeSlotWorldPos(index);
     }
 
     private render(): void {

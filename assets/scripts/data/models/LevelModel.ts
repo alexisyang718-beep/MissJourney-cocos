@@ -47,6 +47,10 @@ export interface LevelModel {
     stackProfile?: StackProfile;
     /** v2: 道具解锁/补充配置；缺省时回退到 allowedBoosters + ConfigRepository 的全局默认 */
     boosters?: LevelBoosterConfig;
+    /** v3: 关卡级背景图 resources 相对路径（不带扩展名）。优先级高于章节默认背景 */
+    background?: string;
+    /** v3: 砖块底板图 resources 相对路径（不带扩展名）。如 "art/tile_base/base_white" */
+    tileBase?: string;
     /** v1 兼容：本关允许出现哪些道具按钮 */
     allowedBoosters: BoosterType[];
     tiles: TileConfig[];

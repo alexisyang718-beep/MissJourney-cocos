@@ -30,9 +30,31 @@ export class LevelRepository {
      * - 缺失 boosters → 用 allowedBoosters 推导 unlocked
      * - 缺失 chapterId → 通过 ChapterRepository.findByLevel 反查
      * - 缺失 stackProfile → 用 tiles 实际数据推断
+     * - 缺失 allowedBoosters → 默认 3 个常用道具
+     * - 缺失 rows/cols → 用 tiles 实际 row/col 推断
      */
     private static async normalize(raw: LevelModel): Promise<LevelModel> {
         const level: LevelModel = { ...raw };
+
+        // 默认开放 hint/shuffle/undo 3 个道具
+        if (!level.allowedBoosters || level.allowedBoosters.length === 0) {
+            level.allowedBoosters = ['hint', 'shuffle', 'undo'];
+        }
+
+        // rows / cols 从 tiles 推断
+        if (!level.rows || !level.cols) {
+            let maxRow = 0, maxCol = 0;
+            level.tiles.forEach((t) => {
+                if (typeof t.row === 'number') maxRow = Math.max(maxRow, t.row);
+                if (typeof t.col === 'number') maxCol = Math.max(maxCol, t.col);
+            });
+            level.rows = level.rows || (maxRow + 1);
+            level.cols = level.cols || (maxCol + 1);
+        }
+
+        if (!level.layers) {
+            level.layers = level.tiles.reduce((m, t) => Math.max(m, t.layer ?? 0), 0) + 1;
+        }
 
         if (!level.goal) {
             level.goal = { type: 'clearAll' };
@@ -40,10 +62,11 @@ export class LevelRepository {
 
         if (!level.boosters) {
             level.boosters = {
-                unlocked: [...(level.allowedBoosters ?? [])],
+                unlocked: [...level.allowedBoosters],
+                grantTo: { hint: 2, shuffle: 2, undo: 2 },
             };
         } else if (!level.boosters.unlocked) {
-            level.boosters.unlocked = [...(level.allowedBoosters ?? [])];
+            level.boosters.unlocked = [...level.allowedBoosters];
         }
 
         if (!level.chapterId) {

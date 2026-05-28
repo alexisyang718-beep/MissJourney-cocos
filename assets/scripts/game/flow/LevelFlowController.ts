@@ -7,7 +7,7 @@ import { ChapterRepository } from '../../data/repositories/ChapterRepository';
 import { ConfigRepository } from '../../data/repositories/ConfigRepository';
 import { LevelRepository } from '../../data/repositories/LevelRepository';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
-import { ChapterModel, ChapterTransitionContext } from '../../data/models/ChapterModel';
+import { ChapterTransitionContext } from '../../data/models/ChapterModel';
 import { BoardManager } from '../board/BoardManager';
 import { SlotManager } from '../slot/SlotManager';
 import { HudView } from '../../ui/hud/HudView';
@@ -21,6 +21,16 @@ import { GameSession, GameSnapshot } from './GameSession';
 
 const { ccclass } = _decorator;
 
+/**
+ * LevelFlowController — 关卡内核心流程控制器
+ *
+ * 历史脉络：
+ * - v1.5.0：碎片瀑布特效初版（自家实现，270 粒子）
+ * - v1.5.1：拆出 AppFlow 顶层接管（autoBoot/teardown/onReturnHome）
+ * - v1.5.2：合并同事 feat/ui 的瀑布特效 v6.3 + 飞入动画 + 成功/失败弹窗 + 复活
+ *   * 仅引入"飞入 + 瀑布 + 弹窗 + 复活"4 件事，BoardManager / SlotManager / TileActor / SlotItemView
+ *     仍以 main 版（你调好的堆叠/cover/托盘）为准；同事的 ComboFeedback 暂不引入。
+ */
 @ccclass('LevelFlowController')
 export class LevelFlowController extends Component {
     private readonly session = new GameSession();
@@ -29,10 +39,62 @@ export class LevelFlowController extends Component {
     private hud!: HudView;
     private result!: ResultView;
     private audio!: AudioFeedback;
+    /** 顶层特效层（碎片爆裂 + Combo 文字） */
     private effectLayer!: Node;
 
+    /** v1.5：外层 AppFlowController 提供的"返回首页"回调；不存在时执行内置兜底 */
+    private onReturnHome: (() => void) | null = null;
+    private autoBoot = true;
+
     protected start(): void {
-        void this.bootstrap();
+        // v1.5：当 Main.scene 直接挂 LevelFlowController（旧用法）时，
+        // 自动创建 AppFlowController 接管首页/地图/设置流程，避免必须手工改 Cocos 场景。
+        // AppFlow 创建时会调用 setAutoBoot(false)，所以下面的 if 自动失效。
+        if (this.autoBoot) {
+            void this.installAppFlowOnSelf();
+        }
+    }
+
+    /** v1.5：外层接管时调用，禁用 start() 内的自动启动 */
+    setAutoBoot(value: boolean): void {
+        this.autoBoot = value;
+    }
+
+    /** v1.5：外层接管时绑定"返回首页"回调（替代默认 backToHome 走自己的逻辑） */
+    setReturnHomeHandler(cb: () => void): void {
+        this.onReturnHome = cb;
+    }
+
+    /** v1.5：外层显式启动入口（替代 start 自动 bootstrap） */
+    async boot(levelId: LevelId = GAME_CONFIG.defaultLevelId): Promise<GameSnapshot> {
+        MatchEffect.preload();
+        this.buildRuntimeView();
+        await ChapterRepository.loadAll();
+        return this.startLevel(levelId);
+    }
+
+    /** v1.5：清理 runtime 子节点，便于 AppFlow 切换到首页/地图后释放资源 */
+    teardown(): void {
+        this.node.removeAllChildren();
+        this.session.state = GameState.Home;
+    }
+
+    /**
+     * v1.5：在自身节点上挂载 AppFlowController 接管整个 App 流程。
+     * 通过动态 require 避免 LevelFlowController <-> AppFlowController 互引导致循环依赖。
+     */
+    private async installAppFlowOnSelf(): Promise<void> {
+        // 标记自动启动已让位给 AppFlow，避免重复进入
+        this.autoBoot = false;
+        const mod: typeof import('./AppFlowController') = await import('./AppFlowController');
+        const AppFlowCtor = mod.AppFlowController;
+        // 在父节点上挂 AppFlowController（而不是同节点，避免组件冲突）
+        const parent = this.node.parent ?? this.node;
+        const appNode = createNode(parent, 'AppFlow', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        appNode.layer = this.node.layer;
+        appNode.addComponent(AppFlowCtor);
+        // 隐藏自身节点，让 AppFlow 完全接管渲染
+        this.node.active = false;
     }
 
     getSnapshot(): GameSnapshot {
@@ -54,8 +116,8 @@ export class LevelFlowController extends Component {
         if (level.chapterId) {
             ProgressRepository.unlockChapter(level.chapterId);
         }
-        // 刷新背景图：按章节配置加载
-        await this.applyChapterBackground(level.chapterId);
+        // 刷新背景图：优先关卡级 background，回退章节默认
+        await this.applyLevelBackground(level);
 
         this.session.start(level, boosters);
         this.result.hide();
@@ -74,6 +136,10 @@ export class LevelFlowController extends Component {
     backToHome(): GameSnapshot {
         this.session.state = GameState.Home;
         this.syncSnapshot('Back to home');
+        // v1.5：若外层 AppFlow 接管，转交它做场景切换；否则保持内置逻辑（向后兼容）
+        if (this.onReturnHome) {
+            this.onReturnHome();
+        }
         return this.getSnapshot();
     }
 
@@ -145,7 +211,7 @@ export class LevelFlowController extends Component {
         return this.getSnapshot();
     }
 
-    /** 复活: 清空槽位继续游戏, 不重启关卡 */
+    /** 复活：清空槽位继续游戏，不重启关卡（v1.5.2 同事新增） */
     private reviveAndContinue(): GameSnapshot {
         this.slot.reset();
         this.session.state = GameState.Playing;
@@ -190,7 +256,6 @@ export class LevelFlowController extends Component {
     /**
      * 触发章节切换：先广播事件让 UI（C）展示章节介绍页，
      * 当前 MVP 没有介绍页 UI，直接立即进入下一章第一关。
-     * 后续 C 接入后，将通过监听 ChapterTransitionEnd 来回调 startLevel。
      */
     private async runChapterTransition(ctx: ChapterTransitionContext): Promise<void> {
         this.session.state = GameState.ChapterTransition;
@@ -198,22 +263,12 @@ export class LevelFlowController extends Component {
         ProgressRepository.unlockChapter(ctx.toChapter.id);
         director.emit(EventKeys.ChapterUnlocked, ctx.toChapter.id);
 
-        // 占位：C 未接入 → 直接进入下一章第一关
-        // C 接入后，可在 UI 内监听 ChapterTransitionStart，并在用户点击「继续」后
-        // 通过 director.emit(EventKeys.ChapterTransitionEnd) 通知本控制器进入下一关。
         director.emit(EventKeys.ChapterTransitionEnd, ctx);
         try {
             await this.startLevel(ctx.toChapter.levelRange[0]);
         } catch (_error) {
             this.backToHome();
         }
-    }
-
-    private async bootstrap(): Promise<void> {
-        this.buildRuntimeView();
-        // 预加载章节配置，避免首次 startLevel 时一帧白屏
-        await ChapterRepository.loadAll();
-        await this.startLevel(GAME_CONFIG.defaultLevelId);
     }
 
     private buildRuntimeView(): void {
@@ -224,13 +279,23 @@ export class LevelFlowController extends Component {
         this.fitDesignToCanvas();
         this.drawGameBackground();
 
-        const slotNode = createNode(this.node, 'Slot', 0, 650, 980, 134);
+        // Slot：中心 y=650, 高 134 → 底边 y=583（视觉上槽位再低 20px）
+        const SLOT_Y = 650, SLOT_H = 134;
+        const slotNode = createNode(this.node, 'Slot', 0, SLOT_Y, 980, SLOT_H);
         slotNode.setSiblingIndex(10);
         this.slot = slotNode.addComponent(SlotManager);
 
         const boardNode = createNode(this.node, 'Board', 0, 50, 980, 1120);
         boardNode.setSiblingIndex(20);
         this.board = boardNode.addComponent(BoardManager);
+        // v5：把 Slot 实际底边 + Booster 实际顶边传给 BoardManager，让棋盘自动让位
+        // - Slot 槽位视觉底边 ≈ 583（节点底）- 20（内部 padding）= 563
+        // - Booster 按钮 radius 76，外发光+阴影约 100，中心 -792 → 顶约 -692
+        // - 两端各留 40px 安全缝
+        const SLOT_VISUAL_BOTTOM = SLOT_Y - SLOT_H / 2 - 20;
+        const BOOSTER_VISUAL_TOP = -792 + 100;
+        const SAFETY_GAP = 40;
+        this.board.setSafeArea(SLOT_VISUAL_BOTTOM - SAFETY_GAP, BOOSTER_VISUAL_TOP + SAFETY_GAP);
         this.bindCanvasPointerFallback();
 
         const hudNode = createNode(this.node, 'HUD', 0, 0);
@@ -242,6 +307,7 @@ export class LevelFlowController extends Component {
             onTileDebugSelect: (tileId) => this.selectTile(tileId),
             onBooster: (type) => this.useBooster(type),
             onGotoLevel: (levelId) => { void this.startLevel(Math.max(1, levelId)); },
+            onSetting: () => director.emit(EventKeys.AppOpenSettings),
         });
 
         const resultNode = createNode(this.node, 'Result', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
@@ -249,13 +315,13 @@ export class LevelFlowController extends Component {
         this.result = resultNode.addComponent(ResultView);
         this.result.hide();
 
-        // 顶层特效层 (碎片爆裂 + Combo 文字), 全屏覆盖, 最高 sibling
+        // 顶层特效层（碎片爆裂 + Combo 文字 + 序列帧动画），全屏覆盖，最高 sibling
         const effectLayer = createNode(this.node, 'EffectLayer', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
         effectLayer.setSiblingIndex(50);
         this.effectLayer = effectLayer;
         // ComboFeedback 监听 EventKeys.TileMatched 自动弹文字
         effectLayer.addComponent(ComboFeedback);
-        // 预加载碎片图 (异步, 第一次三消时基本已就绪)
+        // 预加载碎片图（异步，第一次三消时基本已就绪）
         MatchEffect.preload();
 
         // ============ SequenceFrameRenderer 烟雾测试 — 5 个 PNG 序列帧动画画廊 ============
@@ -284,9 +350,6 @@ export class LevelFlowController extends Component {
     private fitDesignToCanvas(): void {
         // Canvas 已经按 ResolutionPolicy.SHOW_ALL 把 1080x1920 设计区
         // 自适应到 viewport, 所以 GameRoot 只需保持 scale=1。
-        // 历史上这里基于 parent.contentSize 又做了一次 scale 计算,
-        // 结果在 web preview 时把 GameRoot 放大约 2x, HUD 跑出屏幕外。
-        // 保留方法签名是为了将来若 Canvas 不在直接父节点,可以再启用。
         this.node.setScale(1, 1, 1);
     }
 
@@ -304,6 +367,20 @@ export class LevelFlowController extends Component {
         this.bgSprite = sprite;
         // 默认背景：先用旧 france 兜底，章节加载后再替换
         this.loadBackgroundSpriteByPath('art/bg/levelbg_france');
+    }
+
+    /**
+     * v3：按关卡级 background 加载背景，回退到章节默认，再回退到 france。
+     */
+    private async applyLevelBackground(level: { background?: string; chapterId?: string }): Promise<void> {
+        if (!this.bgSprite) return;
+        // 1. 优先关卡级 background
+        if (level.background) {
+            this.loadBackgroundSpriteByPath(level.background, 'art/bg/levelbg_france');
+            return;
+        }
+        // 2. 章节默认
+        await this.applyChapterBackground(level.chapterId);
     }
 
     /**
@@ -329,7 +406,6 @@ export class LevelFlowController extends Component {
         loadSpriteFrameFromResources(primaryPath, (frame) => {
             if (frame) { sprite.spriteFrame = frame; return; }
             if (!fallbackPath) {
-                // 最终兜底：旧 v2 文件
                 loadSpriteFrameFromResources('art/bg/levelbg_france_49_v2', (fb) => {
                     if (fb) sprite.spriteFrame = fb;
                 });
@@ -344,12 +420,6 @@ export class LevelFlowController extends Component {
                 }
             });
         });
-    }
-
-    /** @deprecated 保留旧函数签名，避免有外部调用；已合并进 loadBackgroundSpriteByPath */
-    private loadBackgroundSprite(sprite: Sprite): void {
-        this.bgSprite = sprite;
-        this.loadBackgroundSpriteByPath('art/bg/levelbg_france');
     }
 
     private bindCanvasPointerFallback(): void {
@@ -377,6 +447,15 @@ export class LevelFlowController extends Component {
         canvas.addEventListener('pointerup', handler);
     }
 
+    /**
+     * 处理玩家点击 tile：同步消除模型（main v1.5.0 流程）
+     * collectTile 内部已 playPickFeedback（缩到 0.18 隐藏），
+     * 然后立刻 addTile 落槽 → 三消判定 → 瀑布特效。
+     *
+     * 注：飞入贝塞尔动效（同事 v6.3 的 playFlyToSlot）暂未引入，
+     * 因为它需要 collectTile 不立即隐藏 selected tile，与 main 版 cover 机制冲突。
+     * 等以后再做配合层改造，目前这版只引入"瀑布特效 + 成功/失败弹窗"。
+     */
     private handleTilePicked(tileId: TileId): TileSelectionResult {
         const tile = this.board.collectTile(tileId);
         if (!tile) return this.rejectTile(tileId, 'Tile is blocked or missing');
@@ -384,7 +463,7 @@ export class LevelFlowController extends Component {
         this.audio.play('click', 0.8);
         this.session.recordMove();
 
-        // 飞入动画: 计算目标槽位世界坐标后让 BoardManager 播贝塞尔, 飞完才落到 slot
+        // 飞入动画：计算目标槽位世界坐标后让 BoardManager 播贝塞尔，飞完才落到 slot
         const targetIndex = this.slot.getCount();
         const slotWorldPos = this.slot.getSlotWorldPosition(Math.min(targetIndex, GAME_CONFIG.slotCapacity - 1));
 
@@ -419,6 +498,17 @@ export class LevelFlowController extends Component {
             matchedTileIds: [],
             slotFull: false,
         };
+    }
+
+    /**
+     * v1.5.2：调用同事 MatchEffect v6.3 在每个被消除 tile 的槽内位置喷瀑布
+     */
+    private playMatchEffect(slotWorldPositions: Vec3[]): void {
+        if (!this.effectLayer || !this.effectLayer.isValid) return;
+        if (!slotWorldPositions || slotWorldPositions.length === 0) return;
+        slotWorldPositions.forEach((pos) => {
+            MatchEffect.playAt(pos, this.effectLayer);
+        });
     }
 
     private syncSnapshot(message: string): void {

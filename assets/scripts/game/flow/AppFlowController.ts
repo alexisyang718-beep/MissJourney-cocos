@@ -1,0 +1,190 @@
+import { _decorator, Component, Node, director } from 'cc';
+import { GAME_CONFIG } from '../../core/Constants';
+import { EventKeys } from '../../core/EventKeys';
+import { LevelId } from '../../core/Types';
+import { ChapterRepository } from '../../data/repositories/ChapterRepository';
+import { ProgressRepository } from '../../data/repositories/ProgressRepository';
+import { ChapterModel } from '../../data/models/ChapterModel';
+import { HomeView } from '../../ui/home/HomeView';
+import { LevelSelectView } from '../../ui/level-select/LevelSelectView';
+import { SettingsModal } from '../../ui/common/SettingsModal';
+import { ProfileModal } from '../../ui/common/ProfileModal';
+import { createNode, ensureTransform } from '../../ui/common/UiFactory';
+import { LevelFlowController } from './LevelFlowController';
+
+const { ccclass } = _decorator;
+
+type AppScene = 'home' | 'map' | 'game';
+
+/**
+ * v1.5：App 顶层流程控制器。
+ * 职责：管理 Home / Map / Game 三个场景的切换；持有 SettingsModal 单例。
+ *
+ * 接管说明：
+ * - 旧版 Main.scene 直接挂 LevelFlowController，启动即进游戏。
+ * - 新版 Main.scene 改挂 AppFlowController，由它创建 LevelFlow 子节点，并按场景切换。
+ *
+ * 节点结构：
+ *   GameRoot (this.node)
+ *     ├── HomeRoot       (HomeView)        — sibling 10
+ *     ├── MapRoot        (LevelSelectView) — sibling 20
+ *     ├── GameRoot       (LevelFlowController) — sibling 30
+ *     └── SettingsRoot   (SettingsModal)   — sibling 50（最上层弹窗）
+ */
+@ccclass('AppFlowController')
+export class AppFlowController extends Component {
+    private homeRoot!: Node;
+    private mapRoot!: Node;
+    private gameRoot!: Node;
+    private settingsRoot!: Node;
+
+    private homeView!: HomeView;
+    private mapView!: LevelSelectView;
+    private gameFlow!: LevelFlowController;
+    private settingsModal!: SettingsModal;
+    private profileModal!: ProfileModal;
+    private profileRoot!: Node;
+
+    private currentScene: AppScene = 'home';
+
+    protected start(): void {
+        ensureTransform(this.node, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.buildSceneRoots();
+        void this.boot();
+    }
+
+    private buildSceneRoots(): void {
+        this.homeRoot = createNode(this.node, 'HomeRoot', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.homeRoot.setSiblingIndex(10);
+        this.homeView = this.homeRoot.addComponent(HomeView);
+
+        this.mapRoot = createNode(this.node, 'MapRoot', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.mapRoot.setSiblingIndex(20);
+        this.mapView = this.mapRoot.addComponent(LevelSelectView);
+
+        this.gameRoot = createNode(this.node, 'GameRoot', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.gameRoot.setSiblingIndex(30);
+        this.gameFlow = this.gameRoot.addComponent(LevelFlowController);
+        this.gameFlow.setAutoBoot(false);
+        this.gameFlow.setReturnHomeHandler(() => this.goHome());
+
+        this.settingsRoot = createNode(this.node, 'SettingsRoot', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.settingsRoot.setSiblingIndex(50);
+        this.settingsModal = this.settingsRoot.addComponent(SettingsModal);
+        this.settingsRoot.active = false;
+
+        this.profileRoot = createNode(this.node, 'ProfileRoot', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.profileRoot.setSiblingIndex(51);
+        this.profileModal = this.profileRoot.addComponent(ProfileModal);
+        this.profileRoot.active = false;
+    }
+
+    private async boot(): Promise<void> {
+        // 预加载章节，避免首次进 Map 时白屏
+        await ChapterRepository.loadAll();
+        this.bindHome();
+        this.bindMap();
+        // 监听游戏内 HUD 设置按钮
+        director.on(EventKeys.AppOpenSettings, this.openSettings, this);
+        this.goHome();
+    }
+
+    protected onDestroy(): void {
+        director.off(EventKeys.AppOpenSettings, this.openSettings, this);
+    }
+
+    private bindHome(): void {
+        this.homeView.bind({
+            onPlay: (levelId) => { void this.startLevel(levelId); },
+            onOpenMap: () => this.goMap(),
+            onOpenSettings: () => this.openSettings(),
+            onShop: () => { /* v1.5 占位，HomeView 内自行 toast */ },
+            onOpenProfile: () => this.openProfile(),
+        });
+    }
+
+    private bindMap(): void {
+        this.mapView.bind({
+            onBack: () => this.goHome(),
+            onSelectLevel: (levelId) => { void this.startLevel(levelId); },
+        });
+    }
+
+    /**
+     * v1.5：调试模式 — 首页关卡按钮永远显示「关卡 1」。
+     * 上线前置 false，让玩家从已通关的下一关开始。
+     * 当前 v1.5 关卡仅 1-5，避免错乱用户存档导致显示「关卡 4」等情况。
+     */
+    private static readonly HOME_DEBUG_FORCE_LEVEL_1 = true;
+    private static readonly HOME_LEVEL_MAX = 5;
+
+    private async goHome(): Promise<void> {
+        this.currentScene = 'home';
+        // 销毁 game runtime 释放资源
+        this.gameFlow.teardown();
+        this.gameRoot.active = false;
+        this.mapRoot.active = false;
+        this.homeRoot.active = true;
+
+        let nextLevelId: LevelId;
+        if (AppFlowController.HOME_DEBUG_FORCE_LEVEL_1) {
+            nextLevelId = 1;
+        } else {
+            // 计算"当前应玩"关卡 = maxClearedLevelId + 1，封顶取已配关卡最大值
+            const progress = ProgressRepository.load();
+            nextLevelId = Math.max(1, Math.min(AppFlowController.HOME_LEVEL_MAX, progress.maxClearedLevelId + 1));
+        }
+        this.homeView.show(nextLevelId);
+    }
+
+    private async goMap(): Promise<void> {
+        this.currentScene = 'map';
+        this.gameFlow.teardown();
+        this.gameRoot.active = false;
+        this.homeRoot.active = false;
+        this.mapRoot.active = true;
+
+        const chapters = await ChapterRepository.loadAll();
+        const progress = ProgressRepository.load();
+        const cleared = progress.maxClearedLevelId;
+        const display = chapters.map((chapter: ChapterModel) => {
+            // 章节锁定规则：unlockAfterLevel 配置时，需通关该关后才解锁；为 null 即首章节，常解锁。
+            const locked = chapter.unlockAfterLevel != null && cleared < chapter.unlockAfterLevel;
+            const inChapterCleared = Math.min(chapter.levelRange[1], Math.max(chapter.levelRange[0] - 1, cleared));
+            return { chapter, locked, clearedMaxLevel: inChapterCleared };
+        });
+        this.mapView.setChapters(display);
+        this.mapView.show();
+    }
+
+    private async startLevel(levelId: LevelId): Promise<void> {
+        this.currentScene = 'game';
+        this.homeRoot.active = false;
+        this.mapRoot.active = false;
+        this.gameRoot.active = true;
+        this.gameFlow.teardown();
+        await this.gameFlow.boot(levelId);
+    }
+
+    private openSettings(): void {
+        this.settingsRoot.active = true;
+        this.settingsModal.show({
+            onClose: () => {
+                this.settingsModal.hide();
+                this.settingsRoot.active = false;
+            },
+        });
+    }
+
+    private openProfile(): void {
+        this.profileRoot.active = true;
+        this.profileModal.show({
+            onClose: () => {
+                this.profileModal.hide();
+                this.profileRoot.active = false;
+                // 关闭后重新刷首页头像（ProfileStore 已在弹窗内 save）
+                this.homeView.refreshAvatar();
+            },
+        });
+    }
+}
