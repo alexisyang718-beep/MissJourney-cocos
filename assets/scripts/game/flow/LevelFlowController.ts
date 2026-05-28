@@ -1,4 +1,4 @@
-import { _decorator, Component, Sprite, director } from 'cc';
+import { _decorator, Component, Sprite, director, Vec3, UITransform } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { GameState } from '../../core/GameState';
@@ -14,6 +14,7 @@ import { HudView } from '../../ui/hud/HudView';
 import { ResultView } from '../../ui/result/ResultView';
 import { AudioFeedback } from '../feedback/AudioFeedback';
 import { colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
+import { MatchEffect } from '../../ui/effects/MatchEffect';
 import { GameSession, GameSnapshot } from './GameSession';
 
 const { ccclass } = _decorator;
@@ -26,8 +27,12 @@ export class LevelFlowController extends Component {
     private hud!: HudView;
     private result!: ResultView;
     private audio!: AudioFeedback;
+    /** v1.5：消除碎片特效专用层（介于 Board 和 HUD 之间） */
+    private effectLayer!: import('cc').Node;
 
     protected start(): void {
+        // v1.5：预加载粒子素材，避免第一次三消时素材没加载好
+        MatchEffect.preload();
         void this.bootstrap();
     }
 
@@ -228,6 +233,10 @@ export class LevelFlowController extends Component {
         this.bindCanvasPointerFallback();
         this.bindCanvasPointerFallback();
 
+        // v1.5：消除碎片特效层（介于 Board sibling=20 和 HUD sibling=30 之间）
+        this.effectLayer = createNode(this.node, 'EffectLayer', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.effectLayer.setSiblingIndex(25);
+
         const hudNode = createNode(this.node, 'HUD', 0, 0);
         hudNode.setSiblingIndex(30);
         this.hud = hudNode.addComponent(HudView);
@@ -364,6 +373,8 @@ export class LevelFlowController extends Component {
         const slotResult = this.slot.addTile(tile);
         if (slotResult.matched) {
             this.audio.play('match', 0.9);
+            // v1.5：在每张被消除 tile 的世界坐标播碎片飞溅特效
+            this.playMatchEffect(slotResult.matchedTileIds);
             this.board.markMatched(slotResult.matchedTileIds);
         }
 
@@ -386,6 +397,23 @@ export class LevelFlowController extends Component {
             matchedTileIds: slotResult.matchedTileIds,
             slotFull: slotResult.full,
         };
+    }
+
+    /**
+     * v1.5：在每张被消除 tile 的世界坐标播碎片爆裂特效。
+     * 调用 MatchEffect.playAt（每 tile 12 个白瓷砖碎片，0.55s 抛物线）。
+     */
+    private playMatchEffect(tileIds: TileId[]): void {
+        if (!this.effectLayer || !this.effectLayer.isValid) return;
+        const boardTr = this.board.node.getComponent(UITransform);
+        if (!boardTr) return;
+        tileIds.forEach((id) => {
+            const tile = this.board.findTile(id);
+            if (!tile) return;
+            const localPos = new Vec3(tile.layoutX, tile.layoutY, 0);
+            const worldPos = boardTr.convertToWorldSpaceAR(localPos);
+            MatchEffect.playAt(worldPos, this.effectLayer);
+        });
     }
 
     private syncSnapshot(message: string): void {
