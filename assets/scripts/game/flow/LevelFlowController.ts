@@ -1,4 +1,4 @@
-import { _decorator, Component, Sprite, director, Vec3, UITransform } from 'cc';
+import { _decorator, Component, Sprite, director, Vec3 } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { GameState } from '../../core/GameState';
@@ -373,8 +373,8 @@ export class LevelFlowController extends Component {
         const slotResult = this.slot.addTile(tile);
         if (slotResult.matched) {
             this.audio.play('match', 0.9);
-            // v1.5：在每张被消除 tile 的世界坐标播碎片飞溅特效
-            this.playMatchEffect(slotResult.matchedTileIds);
+            // v1.5：从槽内 3 张被消除 tile 的位置喷瀑布特效（不是棋盘上的位置）
+            this.playMatchEffect(slotResult.matchedSlotPositions);
             this.board.markMatched(slotResult.matchedTileIds);
         }
 
@@ -400,19 +400,17 @@ export class LevelFlowController extends Component {
     }
 
     /**
-     * v1.5：在每张被消除 tile 的世界坐标播碎片爆裂特效。
-     * 调用 MatchEffect.playAt（每 tile 12 个白瓷砖碎片，0.55s 抛物线）。
+     * v1.5：从槽内 3 张被消除 tile 的位置喷瀑布特效。
+     * 每个发射点 30 个粒子，3 个点 = 90 粒子，向左/右随机方向瀑布扩散，0.8-1.4s 后消失。
      */
-    private playMatchEffect(tileIds: TileId[]): void {
+    private playMatchEffect(slotWorldPositions: Vec3[]): void {
         if (!this.effectLayer || !this.effectLayer.isValid) return;
-        const boardTr = this.board.node.getComponent(UITransform);
-        if (!boardTr) return;
-        tileIds.forEach((id) => {
-            const tile = this.board.findTile(id);
-            if (!tile) return;
-            const localPos = new Vec3(tile.layoutX, tile.layoutY, 0);
-            const worldPos = boardTr.convertToWorldSpaceAR(localPos);
-            MatchEffect.playAt(worldPos, this.effectLayer);
+        if (!slotWorldPositions || slotWorldPositions.length === 0) return;
+        // 给 3 个发射点分配方向：左、中（随机）、右，更瀑布感
+        const dirs = [-1, 0, 1];
+        slotWorldPositions.forEach((pos, idx) => {
+            const dir = dirs[idx] ?? 0;
+            MatchEffect.playWaterfall(pos, this.effectLayer, dir);
         });
     }
 
