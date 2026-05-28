@@ -422,8 +422,13 @@ export class LevelFlowController extends Component {
     }
 
     /**
-     * 处理玩家点击 tile：飞入动画（贝塞尔抛物线 0.35s）→ 落槽 → 三消判定 → 瀑布特效
-     * v1.5.2：同事版异步飞入流程 + main 版 matchedSlotPositions 精确发射点
+     * 处理玩家点击 tile：同步消除模型（main v1.5.0 流程）
+     * collectTile 内部已 playPickFeedback（缩到 0.18 隐藏），
+     * 然后立刻 addTile 落槽 → 三消判定 → 瀑布特效。
+     *
+     * 注：飞入贝塞尔动效（同事 v6.3 的 playFlyToSlot）暂未引入，
+     * 因为它需要 collectTile 不立即隐藏 selected tile，与 main 版 cover 机制冲突。
+     * 等以后再做配合层改造，目前这版只引入"瀑布特效 + 成功/失败弹窗"。
      */
     private handleTilePicked(tileId: TileId): TileSelectionResult {
         const tile = this.board.collectTile(tileId);
@@ -432,38 +437,32 @@ export class LevelFlowController extends Component {
         this.audio.play('click', 0.8);
         this.session.recordMove();
 
-        // 飞入贝塞尔：先算目标槽位世界坐标
-        const targetIndex = this.slot.getCount();
-        const slotWorldPos = this.slot.getSlotWorldPosition(Math.min(targetIndex, GAME_CONFIG.slotCapacity - 1));
+        const slotResult = this.slot.addTile(tile);
+        if (slotResult.matched) {
+            this.audio.play('match', 0.9);
+            // ⭐ 瀑布特效：用 main 版 SlotManager 提供的 matchedSlotPositions
+            //    （3 张被消除 tile 在槽内的精确位置）
+            this.playMatchEffect(slotResult.matchedSlotPositions);
+            this.board.markMatched(slotResult.matchedTileIds);
+        }
+        this.session.slotTileIds = this.slot.getTileIds();
+        this.session.remainingTiles = this.board.getRemainingCount();
 
-        this.board.playFlyToSlot(tileId, slotWorldPos, () => {
-            const slotResult = this.slot.addTile(tile);
-            if (slotResult.matched) {
-                this.audio.play('match', 0.9);
-                // ⭐ 瀑布特效：用 main 版 SlotManager 提供的 matchedSlotPositions
-                //    （3 张被消除 tile 在槽内的精确位置）
-                this.playMatchEffect(slotResult.matchedSlotPositions);
-                this.board.markMatched(slotResult.matchedTileIds);
-            }
-            this.session.slotTileIds = this.slot.getTileIds();
-            this.session.remainingTiles = this.board.getRemainingCount();
-
-            if (this.board.getRemainingCount() === 0) {
-                this.finishLevel(true);
-            } else if (slotResult.full) {
-                this.finishLevel(false);
-            } else {
-                this.syncSnapshot(slotResult.matched ? `Matched ${tile.icon}.` : `Picked ${tile.icon}.`);
-            }
-        });
+        if (this.board.getRemainingCount() === 0) {
+            this.finishLevel(true);
+        } else if (slotResult.full) {
+            this.finishLevel(false);
+        } else {
+            this.syncSnapshot(slotResult.matched ? `Matched ${tile.icon}.` : `Picked ${tile.icon}.`);
+        }
 
         return {
             tileId,
             tileType: tile.type,
             accepted: true,
-            matched: false, // 异步飞入，立即返回 matched=false（实际匹配在回调里）
-            matchedTileIds: [],
-            slotFull: false,
+            matched: slotResult.matched,
+            matchedTileIds: slotResult.matchedTileIds,
+            slotFull: slotResult.full,
         };
     }
 
