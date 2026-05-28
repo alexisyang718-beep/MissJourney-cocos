@@ -13,3 +13,6 @@ preview-*.png
 assets/resources/art/bg/levelbg_contact.jpg*
 assets/resources/art/bg/levelbg_france_50_v2.png*
 
+# 工具临时输出（图集切图临时目录，不入仓）
+assets/scripts/tools/_atlas_out/
+

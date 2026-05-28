@@ -26,6 +26,8 @@ export interface HudHandlers {
     onBooster: (type: BoosterType) => void;
     /** 调试：跳到指定关卡（DEBUG_LEVEL_SWITCHER=true 时使用） */
     onGotoLevel?: (levelId: number) => void;
+    /** v1.5：点击设置齿轮（暂占位，弹"敬请期待"提示） */
+    onSetting?: () => void;
 }
 
 @ccclass('HudView')
@@ -71,6 +73,12 @@ export class HudView extends Component {
     private createTopBar(handlers: HudHandlers): void {
         const topY = 842;
 
+        // v1.5：返回按钮（左上）+ 设置按钮（紧挨返回）
+        // 用反编译来的原版图标 hud_back / hud_setting
+        this.createHudIconButton('BackBtn', -440, topY, 'art/ui/hud_back', () => handlers.onBack());
+        this.createHudIconButton('SettingBtn', -340, topY, 'art/ui/hud_setting',
+            () => handlers.onSetting ? handlers.onSetting() : this.showToast('设置功能敬请期待'));
+
         // 中间关卡文字
         this.titleLabel = createLabel(this.node, 'Title', 'Level 1', 0, topY + 2, 44, colorFromHex('#FFFFFF'), 360, 70);
 
@@ -83,6 +91,45 @@ export class HudView extends Component {
                 if (this.currentLevelId < DEBUG_LEVEL_MAX) this.handlers?.onGotoLevel?.(this.currentLevelId + 1);
             });
         }
+    }
+
+    /**
+     * v1.5：HUD 通用圆形图标按钮（返回 / 设置等）
+     * 深色半透明圆底 + 中间放白色 PNG 图标
+     */
+    private createHudIconButton(name: string, x: number, y: number, iconPath: string, onClick: () => void): Node {
+        const radius = 38;
+        const node = createNode(this.node, name, x, y, radius * 2 + 12, radius * 2 + 12);
+        node.addComponent(Button);
+        bindPressScale(node, 0.9);
+        node.on(Node.EventType.TOUCH_END, onClick);
+        // 阴影
+        drawCircle(createNode(node, 'Shadow', 0, -3), radius, colorFromHex('#1F2A50', 130));
+        // 圆底（深蓝灰半透明，与原版一致）
+        drawCircle(node, radius, colorFromHex('#3D4E78', 230), colorFromHex('#FFFFFF', 200), 2);
+        // 图标 sprite（白色 PNG，44×44）
+        const iconNode = createNode(node, 'Icon', 0, 2, 44, 44);
+        const sprite = iconNode.addComponent(Sprite);
+        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        sprite.color = colorFromHex('#FFFFFF');
+        loadSpriteFrameFromResources(iconPath, (frame) => {
+            if (frame) sprite.spriteFrame = frame;
+        });
+        return node;
+    }
+
+    /**
+     * v1.5：屏幕中央临时提示（用于"功能敬请期待"等占位）
+     * 1.5s 后自动渐隐消失
+     */
+    private showToast(text: string): void {
+        const node = createNode(this.node, 'Toast', 0, 200, 600, 100);
+        drawRect(node, 600, 100, colorFromHex('#1F2A50', 220), colorFromHex('#FFFFFF', 200), 2, 24);
+        const label = createLabel(node, 'ToastText', text, 0, 0, 36, colorFromHex('#FFFFFF'), 600, 100);
+        // 简单淡入淡出：直接用 setTimeout 模拟（HudView 不引入 tween 复杂逻辑）
+        setTimeout(() => {
+            if (node.isValid) node.destroy();
+        }, 1500);
     }
 
     private createIconCircleButton(name: string, x: number, y: number, glyph: string, onClick: () => void): Node {

@@ -14,6 +14,11 @@ export const EventKeys = {
     ChapterUnlocked: 'chapter:unlocked',
     // 进度相关（v2）
     ProgressUpdated: 'progress:updated',
+    // App 流程（v1.5）
+    AppGoHome: 'app:go-home',
+    AppGoMap: 'app:go-map',
+    AppStartLevel: 'app:start-level',
+    AppOpenSettings: 'app:open-settings',
 } as const;
 
 export type EventKey = typeof EventKeys[keyof typeof EventKeys];

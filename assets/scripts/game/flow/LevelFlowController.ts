@@ -30,11 +30,55 @@ export class LevelFlowController extends Component {
     /** v1.5：消除碎片特效专用层（介于 Board 和 HUD 之间） */
     private effectLayer!: import('cc').Node;
 
+    /** v1.5：外层 AppFlowController 提供的"返回首页"回调；不存在时执行内置兜底 */
+    private onReturnHome: (() => void) | null = null;
+
     protected start(): void {
-        // v1.5：预加载粒子素材，避免第一次三消时素材没加载好
-        MatchEffect.preload();
-        void this.bootstrap();
+        // v1.5：当 Main.scene 直接挂 LevelFlowController（旧用法）时，
+        // 自动创建 AppFlowController 接管首页/地图/设置流程，避免必须手工改 Cocos 场景。
+        // AppFlow 创建时会调用 setAutoBoot(false)，所以下面的 if 自动失效。
+        if (this.autoBoot) {
+            void this.installAppFlowOnSelf();
+        }
     }
+
+    /** v1.5：外层接管时调用，禁用 start() 内的自动启动 */
+    setAutoBoot(value: boolean): void {
+        this.autoBoot = value;
+    }
+
+    /** v1.5：外层接管时绑定"返回首页"回调（替代默认 backToHome 走自己的逻辑） */
+    setReturnHomeHandler(cb: () => void): void {
+        this.onReturnHome = cb;
+    }
+
+    /** v1.5：外层显式启动入口（替代 start 自动 bootstrap） */
+    async boot(levelId: LevelId = GAME_CONFIG.defaultLevelId): Promise<GameSnapshot> {
+        MatchEffect.preload();
+        this.buildRuntimeView();
+        await ChapterRepository.loadAll();
+        return this.startLevel(levelId);
+    }
+
+    /**
+     * v1.5：在自身节点上挂载 AppFlowController 接管整个 App 流程。
+     * 通过动态 require 避免 LevelFlowController <-> AppFlowController 互引导致循环依赖。
+     */
+    private async installAppFlowOnSelf(): Promise<void> {
+        // 标记自动启动已让位给 AppFlow，避免重复进入
+        this.autoBoot = false;
+        const mod: typeof import('./AppFlowController') = await import('./AppFlowController');
+        const AppFlowCtor = mod.AppFlowController;
+        // 在父节点上挂 AppFlowController（而不是同节点，避免组件冲突）
+        const parent = this.node.parent ?? this.node;
+        const appNode = createNode(parent, 'AppFlow', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        appNode.layer = this.node.layer;
+        appNode.addComponent(AppFlowCtor);
+        // 隐藏自身节点，让 AppFlow 完全接管渲染
+        this.node.active = false;
+    }
+
+    private autoBoot = true;
 
     getSnapshot(): GameSnapshot {
         return this.session.getSnapshot();
@@ -75,6 +119,10 @@ export class LevelFlowController extends Component {
     backToHome(): GameSnapshot {
         this.session.state = GameState.Home;
         this.syncSnapshot('Back to home');
+        // v1.5：若外层 AppFlow 接管，转交它做场景切换；否则保持内置逻辑（向后兼容）
+        if (this.onReturnHome) {
+            this.onReturnHome();
+        }
         return this.getSnapshot();
     }
 
@@ -205,6 +253,12 @@ export class LevelFlowController extends Component {
         await this.startLevel(GAME_CONFIG.defaultLevelId);
     }
 
+    /** v1.5：清理 runtime 子节点，便于 AppFlow 切换到首页/地图后释放资源 */
+    teardown(): void {
+        this.node.removeAllChildren();
+        this.session.state = GameState.Home;
+    }
+
     private buildRuntimeView(): void {
         this.node.removeAllChildren();
         this.audio = new AudioFeedback(this.node);
@@ -246,6 +300,7 @@ export class LevelFlowController extends Component {
             onTileDebugSelect: (tileId) => this.selectTile(tileId),
             onBooster: (type) => this.useBooster(type),
             onGotoLevel: (levelId) => { void this.startLevel(Math.max(1, levelId)); },
+            onSetting: () => director.emit(EventKeys.AppOpenSettings),
         });
 
         const resultNode = createNode(this.node, 'Result', 0, 0, 800, 560);
