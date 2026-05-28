@@ -6,7 +6,48 @@
 
 ---
 
-## [v1.5.2] - 2026-05-28 ⭐ 当前主干（线上仍 v1.5.0）
+## [v1.5.3] - 2026-05-28 🚧 当前开发分支（未合主干 / 未上线）
+
+### 新增 — 同事 D 的 1-20 关 + 4 类玩法机制
+
+在 `cherry/levels-20-from-D` 分支中，以 v1.5.2 主干为基底，采用“只把机制加到我的代码里”的方式合入同事 D 分支内容，避免回退首页/地图/瀑布/结算弹窗等既有能力。
+
+#### 1. 关卡数据
+- 替换 `level-001 ~ level-005.json` 为同事 D 版本
+- 新增 `level-006 ~ level-020.json`
+- 新增 `20关设计-part1.xlsx` 与 `.scripts/gen_20_levels_part1_json.py`
+- `chapterId` 按原版资源命名统一为全名：`france` / `argentina`
+- `chapters.json` 调整为：法国 1-6，阿根廷 7-20，瑞典 21-80 预留
+
+#### 2. 玩法机制
+- `coverTileCount`：随机遮挡 tile，点击先揭开再进槽
+- `crowSnatchCount`：黑乌鸦开局掠走底层 tile 到槽位
+- `slotLockRight`：锁定最右 N 个收集槽，失败判定使用有效容量
+- `goldenTileCount`：金色 tile 叠加生成，点击后按邻居类型触发棋盘全消
+- `piggies`：小猪障碍物，遮挡层清空后移除
+
+#### 3. 代码改动
+- `LevelModel` / `TileModel` 新增机制字段：`slotCapacity`、`mechanics`、`covered`、`golden`、`PiggyObstacle`
+- `BoardManager` 增加乌鸦/遮挡/金色/小猪机制，保留 `setSafeArea` 与 `playFlyToSlot`
+- `SlotManager` 增加动态容量、锁槽、按谓词移除槽内 tile、邻居类型查询，保留 `matchedSlotPositions` 与 `getSlotWorldPosition`
+- `TileActor` / `SlotItemView` 增加 covered/golden 视觉
+- `LevelFlowController` 接入机制驱动，保留 AppFlow、设置入口、瀑布特效、复活逻辑
+
+### 优化 — 原版核心音效
+
+- `match.wav` 替换为原版 `SFX_tile_break_ceramic.wav`
+- 核心点击/道具/胜负/BGM 经比对已为原版资源或保持一致：`SFX_tile_click`、`SFX_Click_Pre_Hint`、`SFX_item_shuffle`、`SFX_item_cancel`、`SFX_level_win`、`SFX_level_fail`、`BGM_game`
+
+### 校验
+
+- 1-20 关 JSON 全部合法
+- 1-20 关 tile type 无缺失
+- 1-20 关 tile 数量全部可被 3 整除
+- 脚本 lint 0 错，Cocos 控制台 error 0 条
+
+---
+
+## [v1.5.2] - 2026-05-28
 
 ### 新增 — 三消瀑布特效 + 成功失败弹窗 + 复活逻辑
 

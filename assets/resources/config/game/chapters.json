@@ -7,7 +7,7 @@
     "backgroundImage": "art/bg/levelbg_france",
     "mapThumbnail": "art/bg/levelbg_france",
     "flagEmoji": "🇫🇷",
-    "levelRange": [1, 12],
+    "levelRange": [1, 6],
     "unlockAfterLevel": null,
     "order": 1
   },
@@ -19,8 +19,8 @@
     "backgroundImage": "art/bg/levelbg_argentina",
     "mapThumbnail": "art/bg/levelbg_argentina",
     "flagEmoji": "🇦🇷",
-    "levelRange": [13, 80],
-    "unlockAfterLevel": 12,
+    "levelRange": [7, 20],
+    "unlockAfterLevel": 6,
     "order": 2
   },
   {
@@ -31,8 +31,8 @@
     "backgroundImage": "art/bg/levelbg_sweden",
     "mapThumbnail": "art/bg/levelbg_sweden",
     "flagEmoji": "🇸🇪",
-    "levelRange": [81, 160],
-    "unlockAfterLevel": 80,
+    "levelRange": [21, 80],
+    "unlockAfterLevel": 20,
     "order": 3
   }
 ]

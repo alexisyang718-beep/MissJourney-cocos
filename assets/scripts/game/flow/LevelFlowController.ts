@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Sprite, Vec3, director } from 'cc';
+import { _decorator, Component, Node, Sprite, Vec3, director, tween } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { GameState } from '../../core/GameState';
@@ -8,12 +8,13 @@ import { ConfigRepository } from '../../data/repositories/ConfigRepository';
 import { LevelRepository } from '../../data/repositories/LevelRepository';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
 import { ChapterTransitionContext } from '../../data/models/ChapterModel';
+import { LevelModel } from '../../data/models/LevelModel';
 import { BoardManager } from '../board/BoardManager';
 import { SlotManager } from '../slot/SlotManager';
 import { HudView } from '../../ui/hud/HudView';
 import { ResultView } from '../../ui/result/ResultView';
 import { AudioFeedback } from '../feedback/AudioFeedback';
-import { colorFromHex, createNode, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
+import { colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { MatchEffect } from '../../ui/effects/MatchEffect';
 import { GameSession, GameSnapshot } from './GameSession';
 
@@ -117,13 +118,122 @@ export class LevelFlowController extends Component {
         // 刷新背景图：优先关卡级 background，回退章节默认
         await this.applyLevelBackground(level);
 
+        // v1.5.3：应用本关玩法机制（覆盖标记 / 金色标记），在 board.setup 之前完成
+        this.applyLevelMechanicsBeforeBoard(level);
+
         this.session.start(level, boosters);
         this.result.hide();
+        // v1.5.3：配置收集槽容量 + 锁死最右
+        this.slot.configureForLevel(
+            level.slotCapacity ?? GAME_CONFIG.slotCapacity,
+            level.mechanics?.slotLockRight ?? 0,
+        );
         this.slot.reset();
         this.board.setup(level, tileTypes, (tile) => this.handleTilePicked(tile.id));
         director.emit(EventKeys.LevelLoaded, level.id);
         this.syncSnapshot('Pick tiles and match three of a kind.');
+
+        // v1.5.3：黑乌鸦机制（带动画飞入收集槽）—— 在 board 渲染之后运行
+        const crowCount = level.mechanics?.crowSnatchCount ?? 0;
+        if (crowCount > 0) {
+            this.runCrowSnatch(crowCount);
+        }
         return this.getSnapshot();
+    }
+
+    /**
+     * v1.5.3：在 BoardManager.setup 之前给 level.tiles 注入机制：
+     * - covered：只在最顶层随机标 N 张
+     * - golden：随机选一张已有 tile，在其位置叠一层金色 tile
+     */
+    private applyLevelMechanicsBeforeBoard(level: LevelModel): void {
+        const m = level.mechanics;
+        if (!m) return;
+        level.tiles.forEach((tile) => { tile.covered = false; tile.golden = false; });
+        level.tiles = level.tiles.filter((tile) => !tile.id.startsWith('GOLDEN_'));
+
+        const maxLayer = Math.max(...level.tiles.map((tile) => tile.layer));
+        const topLayerTiles = level.tiles.filter((tile) => tile.layer === maxLayer);
+
+        const coverCount = m.coverTileCount ?? 0;
+        if (coverCount > 0) {
+            const picked = this.pickRandomTrue(topLayerTiles, coverCount);
+            picked.forEach((tile) => { tile.covered = true; });
+        }
+
+        const goldenCount = m.goldenTileCount ?? 0;
+        if (goldenCount > 0) {
+            const candidates = level.tiles.filter((tile) => !tile.covered);
+            const targets = this.pickRandomTrue(candidates, goldenCount);
+            let goldenMaxLayer = maxLayer;
+            targets.forEach((target, idx) => {
+                const goldenLayer = target.layer + 1;
+                if (goldenLayer > goldenMaxLayer) goldenMaxLayer = goldenLayer;
+                level.tiles.push({
+                    id: `GOLDEN_${idx + 1}`,
+                    type: 'golden',
+                    // 用小数偏移抵消 stagger：row+0.5, col-0.5 → 视觉上盖在 target 上
+                    row: target.row + 0.5,
+                    col: target.col - 0.5,
+                    layer: goldenLayer,
+                    golden: true,
+                    // v1.5.3：记下覆盖的目标 tile 类型，作为"首点 golden 无邻居"时的兜底全消目标
+                    goldenTargetType: target.type,
+                    goldenTargetId: target.id,
+                });
+            });
+            if ((level.layers ?? 0) < goldenMaxLayer + 1) {
+                level.layers = goldenMaxLayer + 1;
+            }
+        }
+    }
+
+    private pickRandomTrue<T>(arr: T[], n: number): T[] {
+        const out: T[] = [];
+        const copy = [...arr];
+        for (let i = 0; i < n && copy.length > 0; i += 1) {
+            const idx = Math.floor(Math.random() * copy.length);
+            out.push(copy.splice(idx, 1)[0]);
+        }
+        return out;
+    }
+
+    /** v1.5.3：黑乌鸦动画 —— 从主铺层随机抽 N 张飞到收集槽 */
+    private runCrowSnatch(count: number): void {
+        const targets = this.board.pickBottomTilesForCrow(count);
+        if (targets.length === 0) return;
+        const slotPos = this.slot?.node?.getWorldPosition?.();
+        targets.forEach((tile, idx) => {
+            const fromPos = this.board.getTileWorldPosition(tile.id);
+            if (!fromPos) return;
+            const crowNode = createNode(this.node, `Crow_${tile.id}`, fromPos.x, fromPos.y, 90, 90);
+            crowNode.setSiblingIndex(999);
+            drawCircle(crowNode, 45, colorFromHex('#1B1F2A'), colorFromHex('#FFD54F', 200), 3);
+            createLabel(crowNode, 'crow', '🐦', 0, 0, 50, colorFromHex('#FFFFFF'), 90, 90);
+
+            const slotX = slotPos ? slotPos.x : 0;
+            const slotY = slotPos ? slotPos.y : 650;
+            setTimeout(() => {
+                tween(crowNode)
+                    .to(0.6 + idx * 0.05, { worldPosition: new Vec3(slotX, slotY, 0) })
+                    .call(() => {
+                        const snatched = this.board.forceSnatchTile(tile.id);
+                        if (snatched) {
+                            const slotResult = this.slot.addTile(snatched);
+                            if (slotResult.matched) {
+                                this.audio.play('match', 0.85);
+                                this.playMatchEffect(slotResult.matchedSlotPositions);
+                                this.board.markMatched(slotResult.matchedTileIds);
+                            }
+                            this.session.slotTileIds = this.slot.getTileIds();
+                            this.session.remainingTiles = this.board.getRemainingCount();
+                            this.syncSnapshot(`Crow stole ${snatched.icon}.`);
+                        }
+                        if (crowNode.isValid) crowNode.destroy();
+                    })
+                    .start();
+            }, 200 + idx * 120);
+        });
     }
 
     async restartLevel(): Promise<GameSnapshot> {
@@ -431,6 +541,14 @@ export class LevelFlowController extends Component {
      * 等以后再做配合层改造，目前这版只引入"瀑布特效 + 成功/失败弹窗"。
      */
     private handleTilePicked(tileId: TileId): TileSelectionResult {
+        // v1.5.3：covered tile 点击时先揭开，再按同一次点击进槽（同事 D 方案）
+        if (this.board.isCovered(tileId)) {
+            this.board.revealCoveredTile(tileId);
+        }
+
+        // v1.5.3：golden tile 点击后送入槽，再用邻居 type 触发棋盘全消
+        const isGolden = this.board.isGolden(tileId);
+
         const tile = this.board.collectTile(tileId);
         if (!tile) return this.rejectTile(tileId, 'Tile is blocked or missing');
 
@@ -438,19 +556,39 @@ export class LevelFlowController extends Component {
         this.session.recordMove();
 
         const slotResult = this.slot.addTile(tile);
+
+        if (isGolden) {
+            // v1.5.3：金色星星固定消除它覆盖的原 tile 类型；若旧关卡未记录，再兜底用槽内邻居类型。
+            // 这样不是"点击时随机消除一个种类"，而是由星星生成时覆盖的 tile 决定。
+            const targetType = this.board.getGoldenTargetType(tileId) ?? this.slot.getNeighborTypeOfTile(tile.id);
+            if (targetType && targetType !== 'golden') {
+                const ids = this.board.getAllTilesOfType(targetType);
+                if (ids.length > 0) {
+                    this.board.forceRemoveTiles(ids);
+                }
+                this.slot.removeTilesByPredicate((slotTile) => slotTile.type === targetType || slotTile.id === tile.id);
+                this.audio.play('match', 1.0);
+                this.playMatchEffect([this.slot.getSlotWorldPosition(Math.max(0, this.slot.getCount()))]);
+                this.syncSnapshot(`Golden cleared all ${targetType}.`);
+            } else {
+                this.slot.removeTilesByPredicate((slotTile) => slotTile.id === tile.id);
+                this.syncSnapshot('Golden vanished (no target).');
+            }
+        }
+
         if (slotResult.matched) {
             this.audio.play('match', 0.9);
-            // ⭐ 瀑布特效：用 main 版 SlotManager 提供的 matchedSlotPositions
-            //    （3 张被消除 tile 在槽内的精确位置）
+            // ⭐ 瀑布特效：用 SlotManager 提供的 matchedSlotPositions
             this.playMatchEffect(slotResult.matchedSlotPositions);
             this.board.markMatched(slotResult.matchedTileIds);
         }
         this.session.slotTileIds = this.slot.getTileIds();
         this.session.remainingTiles = this.board.getRemainingCount();
 
-        if (this.board.getRemainingCount() === 0) {
+        const slotFull = this.slot.getCount() >= this.slot.getEffectiveCapacity();
+        if (this.board.getRemainingCount() === 0 && !this.board.hasRemainingPiggies()) {
             this.finishLevel(true);
-        } else if (slotResult.full) {
+        } else if (slotFull) {
             this.finishLevel(false);
         } else {
             this.syncSnapshot(slotResult.matched ? `Matched ${tile.icon}.` : `Picked ${tile.icon}.`);
@@ -462,7 +600,7 @@ export class LevelFlowController extends Component {
             accepted: true,
             matched: slotResult.matched,
             matchedTileIds: slotResult.matchedTileIds,
-            slotFull: slotResult.full,
+            slotFull,
         };
     }
 
