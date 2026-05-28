@@ -151,8 +151,8 @@ export class HomeView extends Component {
 
     // ----- 中上：TILE EXPLORER 大 LOGO（带鹦鹉吉祥物，按原版比例 382:272 ≈ 1.4:1）-----
     private buildLogo(): void {
-        // 节点尺寸按 logo 实际比例，避免 SizeMode.CUSTOM 拉伸变形
-        const node = createNode(this.node, 'HomeLogo', 0, 360, 560, 400);
+        // 节点尺寸按 logo 实际比例 361:246 ≈ 1.467:1，避免 SizeMode.CUSTOM 拉伸
+        const node = createNode(this.node, 'HomeLogo', 0, 360, 587, 400);
         const sprite = node.addComponent(Sprite);
         sprite.sizeMode = Sprite.SizeMode.CUSTOM;
         loadSpriteFrameFromResources('art/ui/logo', (frame) => {
