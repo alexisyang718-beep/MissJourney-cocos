@@ -19,3 +19,7 @@ assets/resources/art/bg/levelbg_france_50_v2.png*
 assets/resources/art/booster_candidates/
 assets/resources/art/booster_candidates.meta
 todo.md
+
+# Spine PNG 序列帧 (615MB, 不进 git, 本地保留)
+assets/resources/spine_seq/
+assets/resources/spine_seq.meta
