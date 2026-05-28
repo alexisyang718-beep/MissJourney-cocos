@@ -15,7 +15,6 @@ import { ResultView } from '../../ui/result/ResultView';
 import { AudioFeedback } from '../feedback/AudioFeedback';
 import { colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { MatchEffect } from '../../ui/effects/MatchEffect';
-import { SequenceFrameRenderer } from '../../ui/effects/SequenceFrameRenderer';
 import { ComboFeedback } from '../../ui/effects/ComboFeedback';
 import { GameSession, GameSnapshot } from './GameSession';
 
@@ -323,28 +322,6 @@ export class LevelFlowController extends Component {
         effectLayer.addComponent(ComboFeedback);
         // 预加载碎片图（异步，第一次三消时基本已就绪）
         MatchEffect.preload();
-
-        // ============ SequenceFrameRenderer 烟雾测试 — 5 个 PNG 序列帧动画画廊 ============
-        this.scheduleOnce(() => {
-            if (!this.effectLayer || !this.effectLayer.isValid) return;
-            const gallery: { name: string; pos: [number, number]; scale: number }[] = [
-                { name: 'wellDone3Bird',    pos: [-300,  500], scale: 0.5 },
-                { name: 'ToastWellDone',    pos: [ 300,  500], scale: 0.5 },
-                { name: 'PassCelebrate1',   pos: [   0,  150], scale: 0.4 },
-                { name: 'ReviveSorrowBird', pos: [-300, -250], scale: 0.5 },
-                { name: 'GoldenPig',        pos: [ 300, -250], scale: 0.6 },
-            ];
-            for (const item of gallery) {
-                const testNode = createNode(this.effectLayer, `Seq_${item.name}`, item.pos[0], item.pos[1]);
-                testNode.setScale(item.scale, item.scale, 1);
-                const renderer = testNode.addComponent(SequenceFrameRenderer);
-                renderer.autoPlay = true;
-                renderer.autoLoop = true;
-                renderer.load(item.name, () => {
-                    console.log(`[SeqFrame] ${item.name} loaded, anims=${renderer.listAnimations().join(',')}`);
-                });
-            }
-        }, 0.5);
     }
 
     private fitDesignToCanvas(): void {

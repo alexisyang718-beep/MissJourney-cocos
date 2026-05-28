@@ -1,5 +1,6 @@
 import { _decorator, Component, Node, Sprite, SpriteFrame, UITransform, Vec3, director, easing, resources, tween } from 'cc';
 import { EventKeys } from '../../core/EventKeys';
+import { SpineAnims, spawnSpineAnim } from './SpineAnimRegistry';
 const { ccclass } = _decorator;
 
 /**
@@ -49,12 +50,54 @@ export class ComboFeedback extends Component {
             this.comboCount += 1;
         }
         this.lastMatchTime = now;
+
+        // === 三消随机播 6 选 1 spine 动画(每次 match 都播,无论 combo 是否>=2) ===
+        this.playRandomSpineCombo();
+
         if (this.comboCount < 2) return;
 
         const lvl = Math.min(this.comboCount, 6);
         const frame = this.frames.get(lvl);
         if (!frame) return;
         this.spawnLabel(frame);
+    }
+
+    /**
+     * 三消触发时随机选 1/6 个 spine 动画播放。
+     * 不同动画位置不同(参考 SPINE_ANIMATION_IDEAS.md 第一节):
+     *   1. SunsetIsland/Appera             - 画面中心
+     *   2. wellDone3Bird/WellDone          - 画面中心
+     *   3. ClearCelebrateBottom/Celebration - 左右两边各 1 个,右边水平镜像
+     *   4. FlowerInFullBloom/Appera        - 画面中心(用户点击位置无法在此拿到,简化)
+     *   5. NewFinishedCountTwoBirds/Idle.. - 画面下方
+     *   6. TakePhoto/Appera                - 画面中心
+     */
+    private playRandomSpineCombo(): void {
+        const choice = Math.floor(Math.random() * 6);
+        const layer = this.node;  // EffectLayer (1080x1920 容器)
+        const sz = 600; // 序列帧画布通常 600x600
+
+        switch (choice) {
+            case 0: // SunsetIsland / 中心
+                spawnSpineAnim(layer, SpineAnims.COMBO_SUNSET, 0, 0, sz, { autoDestroy: true });
+                break;
+            case 1: // wellDone3Bird / 中心
+                spawnSpineAnim(layer, SpineAnims.COMBO_BIRD, 0, 100, sz, { autoDestroy: true });
+                break;
+            case 2: // ClearCelebrateBottom / 左右两边,右边镜像
+                spawnSpineAnim(layer, SpineAnims.COMBO_CELEBRATE, -360, -100, sz, { autoDestroy: true });
+                spawnSpineAnim(layer, SpineAnims.COMBO_CELEBRATE, 360, -100, sz, { autoDestroy: true, flipX: true });
+                break;
+            case 3: // FlowerInFullBloom / 中心
+                spawnSpineAnim(layer, SpineAnims.COMBO_FLOWER, 0, 0, sz, { autoDestroy: true });
+                break;
+            case 4: // NewFinishedCountTwoBirds / 画面下方
+                spawnSpineAnim(layer, SpineAnims.COMBO_TWO_BIRDS, 0, -500, sz, { autoDestroy: true });
+                break;
+            case 5: // TakePhoto / 中心
+                spawnSpineAnim(layer, SpineAnims.COMBO_PHOTO, 0, 0, sz, { autoDestroy: true });
+                break;
+        }
     }
 
     private spawnLabel(frame: SpriteFrame): void {

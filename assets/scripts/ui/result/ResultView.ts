@@ -1,6 +1,7 @@
 import { _decorator, Button, Component, Node, Sprite, tween, Vec3 } from 'cc';
 import { TileTypeId } from '../../core/Types';
 import { bindPressScale, colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../common/UiFactory';
+import { SpineAnims, spawnSpineAnim } from '../effects/SpineAnimRegistry';
 
 const { ccclass } = _decorator;
 
@@ -114,6 +115,14 @@ export class ResultView extends Component {
             textHex: '#3A3A3A',
             onClick: handlers.onRetry,
         });
+
+        // === Spine 动画 (SPINE_ANIMATION_IDEAS.md 第二节 死亡画面) ===
+        // 1. ReviveSorrowBird/Cry - 画面下方,不能遮挡死亡拍照区(瓷砖预览在 y=130, 这里放 -700)
+        spawnSpineAnim(this.node, SpineAnims.LOSE_BIRD, 0, -700, 480, { loop: true });
+        // 2. Thorn_bottom/show - 死亡页外框左上方
+        spawnSpineAnim(this.node, SpineAnims.LOSE_THORN_BOTTOM, -380, 470, 360, { loop: true });
+        // 3. Thorn_top/show - 死亡页外框右下方
+        spawnSpineAnim(this.node, SpineAnims.LOSE_THORN_TOP, 380, -200, 360, { loop: true });
     }
 
     private renderStuckTilesPreview(types: TileTypeId[], baseY: number = 180): void {
@@ -265,6 +274,20 @@ export class ResultView extends Component {
             fillHex: '#4CD96A', strokeHex: '#2C7B3D', textHex: '#FFFFFF',
             onClick: handlers.onNext,
         });
+
+        // === Spine 动画 (SPINE_ANIMATION_IDEAS.md 第三节 胜利画面) ===
+        // 1. Trumpet/Appear - 胜利对话框头上 (panel center y=100, panelH=569 → top y≈385)
+        spawnSpineAnim(this.node, SpineAnims.WIN_TRUMPET, 0, 480, 360, { loop: true });
+        // 2. FlowerInFullBloom/Appera - 屏幕 3-5 处随机位置
+        const flowerCount = 3 + Math.floor(Math.random() * 3);  // 3-5
+        for (let i = 0; i < flowerCount; i++) {
+            const fx = -480 + Math.random() * 960;
+            const fy = -800 + Math.random() * 1500;
+            spawnSpineAnim(this.node, SpineAnims.WIN_FLOWER, fx, fy, 280, { autoDestroy: true });
+        }
+        // 3. ClearCelebrateBottom/Celebration - 画面左侧 + 右侧镜像
+        spawnSpineAnim(this.node, SpineAnims.WIN_CELEBRATE, -380, -300, 480, { loop: true });
+        spawnSpineAnim(this.node, SpineAnims.WIN_CELEBRATE, 380, -300, 480, { loop: true, flipX: true });
     }
 
     private createRewardIcon(parent: Node, x: number, y: number, iconPath: string): void {

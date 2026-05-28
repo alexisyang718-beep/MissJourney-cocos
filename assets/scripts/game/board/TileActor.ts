@@ -1,7 +1,7 @@
 import { _decorator, Component, Graphics, Label, Node, Sprite, tween, Vec3 } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { TileRuntimeModel } from '../../data/models/TileModel';
-import { colorFromHex, createLabel, createNode, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
+import { colorFromHex, createLabel, createNode, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 
 const { ccclass } = _decorator;
 
@@ -17,7 +17,7 @@ export class TileActor extends Component {
     private shadowNode: Node | null = null;
     private faceNode: Node | null = null;
 
-    setup(tile: TileRuntimeModel, _onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number): void {
+    setup(tile: TileRuntimeModel, onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number): void {
         this.tile = tile;
         this.node.removeAllChildren();
         const size = tileSize ?? GAME_CONFIG.tileWidth;
