@@ -66,6 +66,50 @@ export class TileActor extends Component {
             .start();
     }
 
+    /**
+     * v1.5.2：卡牌飞入槽位贝塞尔动画（来自同事 feat/ui，源自 TileTripGameReal.flyToSlot）
+     * - 起点：tile 当前世界坐标
+     * - 中点：起终点连线中点 + 上升 120px（抛物线）
+     * - 终点：目标槽位世界坐标
+     * - 时长 0.35s，旋转 180° + 缩放过渡到 0.78（≈槽内尺寸）
+     */
+    playFlyToSlot(endWorld: Vec3, onDone: () => void): void {
+        const startWorld = this.node.getWorldPosition().clone();
+        if (Number.isNaN(startWorld.x) || Number.isNaN(endWorld.x)) {
+            onDone();
+            return;
+        }
+        const startScale = this.node.scale.x;
+        const targetScale = 0.78;
+        const startRot = this.node.angle;
+        const duration = 0.35;
+        const midX = (startWorld.x + endWorld.x) / 2;
+        const midY = Math.max(startWorld.y, endWorld.y) + 120;
+        let t = 0;
+        const updater = (dt: number) => {
+            if (!this.node || !this.node.isValid) {
+                this.unschedule(updater);
+                return;
+            }
+            t += dt / duration;
+            if (t > 1) t = 1;
+            const x = (1 - t) * (1 - t) * startWorld.x + 2 * (1 - t) * t * midX + t * t * endWorld.x;
+            const y = (1 - t) * (1 - t) * startWorld.y + 2 * (1 - t) * t * midY + t * t * endWorld.y;
+            this.node.setWorldPosition(x, y, 0);
+            this.node.angle = startRot + t * 180;
+            const s = startScale + (targetScale - startScale) * t;
+            this.node.setScale(s, s, 1);
+            if (t >= 1) {
+                this.node.angle = 0;
+                this.node.setWorldPosition(endWorld);
+                this.node.setScale(targetScale, targetScale, 1);
+                this.unschedule(updater);
+                onDone();
+            }
+        };
+        this.schedule(updater, 0);
+    }
+
     refreshView(): void {
         if (!this.tile) return;
         this.node.active = !this.tile.removed && !this.tile.selected;

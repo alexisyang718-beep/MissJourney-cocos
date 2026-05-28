@@ -100,6 +100,15 @@ export class SlotManager extends Component {
         return this.tiles.length;
     }
 
+    /**
+     * v1.5.2：给定 slot 索引返回该格子的世界坐标（公开版，给飞入动画用）。
+     * 槽内已有 N 张 → 下一张飞入位置 index = N。
+     * 复用内部 computeSlotWorldPos 算法，与 render() 槽位间距 126px 一致。
+     */
+    getSlotWorldPosition(index: number): Vec3 {
+        return this.computeSlotWorldPos(index);
+    }
+
     private render(): void {
         this.node.removeAllChildren();
         drawRect(this.node, 980, 134, colorFromHex('#123B72', 235), colorFromHex('#FFFFFF', 210), 4, 24);

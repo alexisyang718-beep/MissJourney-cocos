@@ -114,6 +114,19 @@ export class BoardManager extends Component {
         this.refreshActors();
     }
 
+    /**
+     * v1.5.2：播放 tile 飞入槽位的贝塞尔动画（从 feat/ui 移植）
+     * 用于点击棋盘 tile 后的"飞向托盘"过渡。
+     * 飞完后回调 onDone，由调用方决定后续逻辑（addTile / 三消判定 / 特效）。
+     */
+    playFlyToSlot(tileId: TileId, slotWorldPos: Vec3, onDone: () => void): void {
+        const actor = this.actors.get(tileId);
+        if (!actor) { onDone(); return; }
+        actor.playFlyToSlot(slotWorldPos, () => {
+            onDone();
+        });
+    }
+
     shuffleRemaining(): void {
         const alive = this.tiles.filter((tile) => !tile.removed && !tile.selected);
         const visuals = alive.map((tile) => ({ type: tile.type, icon: tile.icon, iconAsset: tile.iconAsset, color: tile.color }));

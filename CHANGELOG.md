@@ -6,7 +6,47 @@
 
 ---
 
-## [v1.5.1] - 2026-05-28 ⭐ 当前主干（线上仍 v1.5.0）
+## [v1.5.2] - 2026-05-28 ⭐ 当前主干（线上仍 v1.5.0）
+
+### 新增 — 三消瀑布特效 + 成功失败弹窗 + 复活逻辑
+
+从同事 `feat/ui` 分支合入精选能力，仅引入飞入动效（暂撤）、瀑布特效、音效、结算弹窗，**其余主干代码保持 v1.5.1 不变**。
+
+#### 1. 瀑布喷涌特效 `MatchEffect` v6.3
+- 三消瞬间在每张被消除 tile 的槽内位置喷发瀑布碎片
+- 5 类粒子叠加：主白瓷砖 shards × 2 档大小 + 沙颗粒 sand + 拉丝光纹 line + 水晶 crystal
+- 持续 0.8s 分批均匀掉落，重力 -2475，整体瀑布感
+- 顶层 EffectLayer 全屏覆盖（siblingIndex=50），不挡 HUD/Result
+
+#### 2. 结算弹窗 `ResultView` 重做
+- 胜利：`result_win_panel.png` 大底图 + 鹦鹉吉祥物 + 星星评分
+- 失败：`lose_panel.png` + **复活按钮**（`reviveAndContinue`）
+- 复活机制：保留当前棋盘 + 槽位状态，仅重置失败标志继续闯关
+
+#### 3. 飞入动效（暂撤回，留接口备用）
+- `TileActor.playFlyToSlot` / `BoardManager.playFlyToSlot` / `SlotManager.getSlotWorldPosition` 三个 API 已植入
+- 当前不调用，因与 main 版 `collectTile` 同步隐藏 actor 模型冲突
+- 等后续做 collectTile 配合层改造时再启用
+
+### 修复
+
+- **瀑布特效不展示**：9 张 `match_shards/shard_*.png` 的 .meta `userData.type` 从 `texture` → `sprite-frame`，reimport 后生成 spriteFrame 子资源；解决 `resources.load('.../shard_N/spriteFrame', SpriteFrame)` 全部加载失败、`MatchEffect.loaded === false` 永远不喷瀑布的问题
+- **MatchEffect.playAt 兜底**：未加载状态下先 preload 完成再自动重试，避免首次三消踩到 preload 边界
+
+### 显式不引入（保持 main）
+
+- ❌ ComboFeedback（"Amazing/Awesome"飞字）
+- ❌ 同事的 BoardManager / SlotManager / TileActor / SlotItemView 全量替换
+- ❌ 托盘底图 / 堆叠样式 / 前 5 关 icon 替换
+
+### 技术债
+
+- v1.5.1 的 client/dist 历史膨胀问题继续暂缓（用户决定）
+- 占位音效仍为合成版（原版资源中无音频文件可参考）
+
+---
+
+## [v1.5.1] - 2026-05-28
 
 ### 新增 — 首页 / 设置 / 地图三场景
 
