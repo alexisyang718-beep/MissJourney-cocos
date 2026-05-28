@@ -1,4 +1,4 @@
-import { _decorator, Component, Sprite, director } from 'cc';
+import { _decorator, Component, Node, Sprite, UITransform, Vec3, director } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { GameState } from '../../core/GameState';
@@ -14,6 +14,8 @@ import { HudView } from '../../ui/hud/HudView';
 import { ResultView } from '../../ui/result/ResultView';
 import { AudioFeedback } from '../feedback/AudioFeedback';
 import { colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
+import { MatchEffect } from '../../ui/effects/MatchEffect';
+import { ComboFeedback } from '../../ui/effects/ComboFeedback';
 import { GameSession, GameSnapshot } from './GameSession';
 
 const { ccclass } = _decorator;
@@ -26,6 +28,7 @@ export class LevelFlowController extends Component {
     private hud!: HudView;
     private result!: ResultView;
     private audio!: AudioFeedback;
+    private effectLayer!: Node;
 
     protected start(): void {
         void this.bootstrap();
@@ -244,6 +247,15 @@ export class LevelFlowController extends Component {
         resultNode.setSiblingIndex(40);
         this.result = resultNode.addComponent(ResultView);
         this.result.hide();
+
+        // 顶层特效层 (碎片爆裂 + Combo 文字), 全屏覆盖, 最高 sibling
+        const effectLayer = createNode(this.node, 'EffectLayer', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        effectLayer.setSiblingIndex(50);
+        this.effectLayer = effectLayer;
+        // ComboFeedback 监听 EventKeys.TileMatched 自动弹文字
+        effectLayer.addComponent(ComboFeedback);
+        // 预加载碎片图 (异步, 第一次三消时基本已就绪)
+        MatchEffect.preload();
     }
 
     private fitDesignToCanvas(): void {
@@ -357,6 +369,11 @@ export class LevelFlowController extends Component {
             const slotResult = this.slot.addTile(tile);
             if (slotResult.matched) {
                 this.audio.play('match', 0.9);
+                // ⭐ 碎片爆裂特效: 在每张被消除的 slot tile 位置喷碎片
+                //    被消除的 tile 此时还在 slot 视图里 (markMatched 之前), 用 slot 槽位世界坐标
+                this.spawnMatchEffectsForSlotMatch(slotResult.matchedTileIds);
+                // ⭐ 派发事件让 ComboFeedback 收到
+                director.emit(EventKeys.TileMatched, slotResult.matchedTileIds);
                 this.board.markMatched(slotResult.matchedTileIds);
             }
             this.session.slotTileIds = this.slot.getTileIds();
@@ -386,6 +403,26 @@ export class LevelFlowController extends Component {
         this.session.slotTileIds = this.slot?.getTileIds?.() ?? [];
         this.session.remainingTiles = this.board?.getRemainingCount?.() ?? this.session.remainingTiles;
         this.updateHud();
+    }
+
+    /**
+     * 三消瞬间, 在 slot 中匹配掉的 N 张 tile 位置各喷一束碎片
+     * 注: addTile 后已经把 matchedTileIds 拼出来, 但此时 slot 里只有最后一张未消除前的状态
+     * 所以从 slot 现有 tile 数 + matched 数推回每张应在的槽位 index
+     */
+    private spawnMatchEffectsForSlotMatch(matchedTileIds: TileId[]): void {
+        if (!this.effectLayer || !this.effectLayer.isValid) return;
+        if (!matchedTileIds || matchedTileIds.length === 0) return;
+        const count = matchedTileIds.length;
+        // 三消时 slot 已经把 matched 三张移除, 取它们之前所在的最后 N 个槽位
+        // 简化: 直接用 slot 中心点 + 槽间距估算, 让用户能看到从 slot 区域散开
+        const slotCount = this.slot.getCount();
+        // 被消除的 N 张原本占据的位置: index = slotCount, slotCount+1, ..., slotCount+N-1
+        for (let i = 0; i < count; i += 1) {
+            const idx = Math.min(slotCount + i, GAME_CONFIG.slotCapacity - 1);
+            const worldPos = this.slot.getSlotWorldPosition(idx);
+            MatchEffect.playAt(worldPos, this.effectLayer);
+        }
     }
 
     private updateHud(): void {

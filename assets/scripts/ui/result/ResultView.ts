@@ -56,26 +56,38 @@ export class ResultView extends Component {
         const overlay = createNode(this.node, 'Overlay', 0, 0, 1080, 1920);
         drawRect(overlay, 1080, 1920, colorFromHex('#0B1020', 215), undefined, 0, 0);
 
-        // 顶部"空间不足!" 黄色大字
-        const titleNode = createNode(this.node, 'StuckTitle', 0, 460, 720, 130);
-        // 黑色描边层 (在 4 个偏移位置画一遍, 形成 stroke 效果)
+        // 背景板: result_lose_panel.png (源 1076x759, 紫色 difficulty banner)
+        // 面板尺寸保持 960x677, 中心 y=80 (用户要求不调整大小)
+        const panelW = 960, panelH = 677;
+        const panelCenterY = 80;
+        const panelNode = createNode(this.node, 'LosePanel', 0, panelCenterY, panelW, panelH);
+        const panelSprite = panelNode.addComponent(Sprite);
+        panelSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources('art/ui/result_lose_panel', (frame) => {
+            if (frame) panelSprite.spriteFrame = frame;
+            else drawRect(panelNode, panelW, panelH, colorFromHex('#3A2960', 240), colorFromHex('#FFFFFF', 180), 3, 36);
+        });
+
+        // ① 标题"空间不足" 在面板上区 (分隔条上方) — 已删除感叹号
+        // 面板范围 y: -258 ~ +418, 上区中心约 y=300
+        const titleNode = createNode(this.node, 'StuckTitle', 0, 300, 720, 110);
         const strokeOffsets = [[-3, 0], [3, 0], [0, -3], [0, 3]];
         for (const [dx, dy] of strokeOffsets) {
-            createLabel(titleNode, `Stroke_${dx}_${dy}`, '空间不足！', dx, dy, 88, colorFromHex('#1A1023'), 720, 130);
+            createLabel(titleNode, `Stroke_${dx}_${dy}`, '空间不足', dx, dy, 70, colorFromHex('#1A1023'), 720, 110);
         }
-        createLabel(titleNode, 'Title', '空间不足！', 0, 0, 88, colorFromHex('#FFD93D'), 720, 130);
+        createLabel(titleNode, 'Title', '空间不足', 0, 0, 70, colorFromHex('#FFD93D'), 720, 110);
 
-        // 中部 7 格瓷砖预览, 展示卡住的最后 7 张牌
-        this.renderStuckTilesPreview(handlers.stuckTypes ?? []);
+        // ② 7 格瓷砖预览: 上移到黄框位置 (面板中部偏上)
+        this.renderStuckTilesPreview(handlers.stuckTypes ?? [], 130);
 
-        // "点击复活,继续游戏!" 黄色提示
-        createLabel(this.node, 'ReviveTip', '点击复活，继续游戏！', 0, -40, 38, colorFromHex('#FFD93D'), 800, 60);
+        // ③ "点击复活,继续游戏!" 紧贴瓷砖下方 (白框位置, 隔一行字距离)
+        createLabel(this.node, 'ReviveTip', '点击复活，继续游戏！', 0, 30, 36, colorFromHex('#FFD93D'), 800, 56);
 
-        // 绿色复活按钮 (主要 CTA)
+        // 绿色复活按钮: 面板下方主 CTA (y=-340)
         const reviveBtn = this.createPillButton({
             name: 'ReviveButton',
             text: '复活',
-            x: 0, y: -200,
+            x: 0, y: -340,
             width: 540, height: 140,
             fillHex: '#4CD96A',
             strokeHex: '#2C7B3D',
@@ -83,7 +95,6 @@ export class ResultView extends Component {
             iconSymbol: '▶',
             onClick: () => (handlers.onRevive ?? handlers.onRetry)(),
         });
-        // 复活按钮微微呼吸放大动画 (吸引视线)
         tween(reviveBtn)
             .repeatForever(
                 tween(reviveBtn)
@@ -92,11 +103,11 @@ export class ResultView extends Component {
             )
             .start();
 
-        // 灰白色重新开始按钮 (次要 CTA)
+        // 灰白色重新开始按钮: 次 CTA (y=-510)
         this.createPillButton({
             name: 'RestartButton',
             text: '重新开始',
-            x: 0, y: -380,
+            x: 0, y: -510,
             width: 540, height: 130,
             fillHex: '#F4F0E6',
             strokeHex: '#9A8C7A',
@@ -105,7 +116,7 @@ export class ResultView extends Component {
         });
     }
 
-    private renderStuckTilesPreview(types: TileTypeId[]): void {
+    private renderStuckTilesPreview(types: TileTypeId[], baseY: number = 180): void {
         // 取最多 7 个 (槽位容量), 没有时用 cherry 占位
         const list = types.slice(-7);
         if (list.length === 0) {
@@ -117,7 +128,6 @@ export class ResultView extends Component {
         const gap = 8;
         const totalWidth = list.length * tileWidth + (list.length - 1) * gap;
         const startX = -totalWidth / 2 + tileWidth / 2;
-        const baseY = 200;
 
         // 容器 (用一个 group 包裹便于整体定位)
         const groupNode = createNode(this.node, 'StuckGroup', 0, baseY, totalWidth + 40, tileHeight + 40);
@@ -214,9 +224,16 @@ export class ResultView extends Component {
         const overlay = createNode(this.node, 'Overlay', 0, 0, 1080, 1920);
         drawRect(overlay, 1080, 1920, colorFromHex('#0B1020', 200), undefined, 0, 0);
 
-        // 主面板
-        const panel = createNode(this.node, 'Panel', 0, 100, 760, 560);
-        drawRect(panel, 760, 560, colorFromHex('#162044', 240), colorFromHex('#FFFFFF', 180), 3, 36);
+        // 背景板: result_win_panel.png (源 1074x664, 金色 coin level banner)
+        // 替换原 Graphics 主面板, 等比缩放到 920x569, 居中
+        const panelW = 920, panelH = 569;
+        const panel = createNode(this.node, 'Panel', 0, 100, panelW, panelH);
+        const panelSprite = panel.addComponent(Sprite);
+        panelSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources('art/ui/result_win_panel', (frame) => {
+            if (frame) panelSprite.spriteFrame = frame;
+            else drawRect(panel, panelW, panelH, colorFromHex('#162044', 240), colorFromHex('#FFFFFF', 180), 3, 36);
+        });
 
         // 顶部装饰
         const decoNode = createNode(panel, 'TopDeco', 0, 210, 320, 110);

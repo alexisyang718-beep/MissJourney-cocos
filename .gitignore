@@ -14,3 +14,8 @@ assets/resources/art/bg/levelbg_contact.jpg*
 assets/resources/art/bg/levelbg_france_50_v2.png*
 
 .workbuddy/
+
+# 临时候选/本地 TODO (不推送)
+assets/resources/art/booster_candidates/
+assets/resources/art/booster_candidates.meta
+todo.md
