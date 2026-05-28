@@ -2,7 +2,7 @@ import { _decorator, Component, Node, tween, Vec3 } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { TileId, TileTypeId } from '../../core/Types';
 import { TileRuntimeModel } from '../../data/models/TileModel';
-import { colorFromHex, createNode, drawRect } from '../../ui/common/UiFactory';
+import { colorFromHex, createLabel, createNode, drawRect } from '../../ui/common/UiFactory';
 import { SlotItemView } from './SlotItemView';
 
 const { ccclass } = _decorator;
@@ -19,6 +19,23 @@ export interface SlotAddResult {
 export class SlotManager extends Component {
     private tiles: TileRuntimeModel[] = [];
     private lastUnmatchedId: TileId | null = null;
+    /** v1.5.3：本关收集槽容量（由 LevelFlowController 注入） */
+    private capacity: number = GAME_CONFIG.slotCapacity;
+    /** v1.5.3：锁死最右 N 个槽位（不可放牌） */
+    private lockedRight = 0;
+
+    configureForLevel(capacity: number, lockedRight = 0): void {
+        this.capacity = Math.max(3, Math.min(10, capacity || GAME_CONFIG.slotCapacity));
+        this.lockedRight = Math.max(0, Math.min(this.capacity - 3, lockedRight));
+    }
+
+    getCapacity(): number {
+        return this.capacity;
+    }
+
+    getEffectiveCapacity(): number {
+        return Math.max(0, this.capacity - this.lockedRight);
+    }
 
     reset(): void {
         this.tiles = [];
@@ -29,7 +46,6 @@ export class SlotManager extends Component {
     addTile(tile: TileRuntimeModel): SlotAddResult {
         const item = { ...tile };
 
-        // 同类聚拢：找到最后一个同类牌的位置，插入其后
         const lastSameIndex = this.findLastIndexOfType(item.type);
         if (lastSameIndex >= 0) {
             this.tiles.splice(lastSameIndex + 1, 0, item);
@@ -43,7 +59,6 @@ export class SlotManager extends Component {
         let matchedSlotPositions: Vec3[] = [];
         if (sameTypeTiles.length >= GAME_CONFIG.matchCount) {
             matchedTileIds = sameTypeTiles.slice(0, GAME_CONFIG.matchCount).map((slotTile) => slotTile.id);
-            // v1.5：匹配触发瞬间，记下这 3 张 tile 在槽内的世界坐标（给特效用）
             matchedSlotPositions = matchedTileIds.map((id) => {
                 const idx = this.tiles.findIndex((t) => t.id === id);
                 return this.computeSlotWorldPos(idx);
@@ -57,17 +72,28 @@ export class SlotManager extends Component {
             matched: matchedTileIds.length === GAME_CONFIG.matchCount,
             matchedTileIds,
             matchedSlotPositions,
-            full: this.tiles.length >= GAME_CONFIG.slotCapacity,
+            full: this.tiles.length >= this.getEffectiveCapacity(),
         };
     }
 
-    /** v1.5：算指定槽位索引的世界坐标（每格间距 126px，与 render() 保持一致） */
+    /** v1.5.3：黑乌鸦 / 程序化将一张 tile 直接加入槽 */
+    pushTilePreloaded(tile: TileRuntimeModel): SlotAddResult {
+        return this.addTile(tile);
+    }
+
+    private computeLayout(): { cellSize: number; step: number; startX: number; slotWidth: number } {
+        const cap = this.capacity;
+        const slotWidth = 980;
+        const cellSize = Math.min(98, Math.floor((slotWidth - (cap - 1) * 8) / cap));
+        const step = cellSize + 8;
+        const startX = -((cap - 1) * step) / 2;
+        return { cellSize, step, startX, slotWidth };
+    }
+
     private computeSlotWorldPos(slotIndex: number): Vec3 {
-        const startX = -((GAME_CONFIG.slotCapacity - 1) * 126) / 2;
-        const localX = startX + slotIndex * 126;
-        // 转世界坐标
+        const { startX, step } = this.computeLayout();
         const worldPos = this.node.getWorldPosition().clone();
-        worldPos.x += localX;
+        worldPos.x += startX + slotIndex * step;
         return worldPos;
     }
 
@@ -96,34 +122,64 @@ export class SlotManager extends Component {
         return this.tiles.map((tile) => tile.type);
     }
 
+    removeTilesByPredicate(predicate: (tile: TileRuntimeModel) => boolean): TileRuntimeModel[] {
+        const removed: TileRuntimeModel[] = [];
+        this.tiles = this.tiles.filter((tile) => {
+            if (predicate(tile)) {
+                removed.push(tile);
+                return false;
+            }
+            return true;
+        });
+        if (removed.length > 0) {
+            if (this.lastUnmatchedId && removed.some((tile) => tile.id === this.lastUnmatchedId)) {
+                this.lastUnmatchedId = null;
+            }
+            this.render();
+        }
+        return removed;
+    }
+
+    getNeighborTypeOfTile(tileId: TileId): TileTypeId | null {
+        const idx = this.tiles.findIndex((tile) => tile.id === tileId);
+        if (idx < 0) return null;
+        const right = this.tiles[idx + 1];
+        if (right) return right.type;
+        const left = this.tiles[idx - 1];
+        return left ? left.type : null;
+    }
+
     getCount(): number {
         return this.tiles.length;
     }
 
-    /**
-     * v1.5.2：给定 slot 索引返回该格子的世界坐标（公开版，给飞入动画用）。
-     * 槽内已有 N 张 → 下一张飞入位置 index = N。
-     * 复用内部 computeSlotWorldPos 算法，与 render() 槽位间距 126px 一致。
-     */
     getSlotWorldPosition(index: number): Vec3 {
         return this.computeSlotWorldPos(index);
     }
 
     private render(): void {
         this.node.removeAllChildren();
-        drawRect(this.node, 980, 134, colorFromHex('#123B72', 235), colorFromHex('#FFFFFF', 210), 4, 24);
-        const startX = -((GAME_CONFIG.slotCapacity - 1) * 126) / 2;
-        for (let i = 0; i < GAME_CONFIG.slotCapacity; i += 1) {
-            const holder = createNode(this.node, `SlotHolder_${i}`, startX + i * 126, 0, 98, 98);
-            drawRect(holder, 98, 98, colorFromHex('#FFFFFF', 55), colorFromHex('#CFE2FF', 150), 2, 17);
+        const { cellSize, step, startX, slotWidth } = this.computeLayout();
+        drawRect(this.node, slotWidth, 134, colorFromHex('#123B72', 235), colorFromHex('#FFFFFF', 210), 4, 24);
+
+        for (let i = 0; i < this.capacity; i += 1) {
+            const isLocked = i >= this.capacity - this.lockedRight;
+            const holder = createNode(this.node, `SlotHolder_${i}`, startX + i * step, 0, cellSize, cellSize);
+            if (isLocked) {
+                drawRect(holder, cellSize, cellSize, colorFromHex('#000000', 140), colorFromHex('#FFB3B3', 220), 3, 17);
+                createLabel(holder, 'lock', '🔒', 0, 0, Math.floor(cellSize * 0.5), colorFromHex('#FFFFFF'), cellSize, cellSize);
+            } else {
+                drawRect(holder, cellSize, cellSize, colorFromHex('#FFFFFF', 55), colorFromHex('#CFE2FF', 150), 2, 17);
+            }
         }
+
         this.tiles.forEach((tile, index) => {
             const node = new Node(`SlotItem_${tile.id}`);
             node.layer = this.node.layer;
             this.node.addChild(node);
-            node.setPosition(new Vec3(startX + index * 126, 0, 0));
+            node.setPosition(new Vec3(startX + index * step, 0, 0));
             node.setScale(new Vec3(0.2, 0.2, 1));
-            node.addComponent(SlotItemView).setup(tile);
+            node.addComponent(SlotItemView).setup(tile, cellSize);
             tween(node).to(0.14, { scale: new Vec3(1.08, 1.08, 1) }).to(0.08, { scale: new Vec3(1, 1, 1) }).start();
         });
     }

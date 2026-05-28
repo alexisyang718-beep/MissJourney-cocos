@@ -1,0 +1,472 @@
+{
+  "id": 12,
+  "name": "Level 12 · 佩里托莫雷诺冰川",
+  "difficulty": 3,
+  "chapterId": "argentina",
+  "rows": 6,
+  "cols": 6,
+  "layers": 3,
+  "background": "art/bg/levelbg_argentina",
+  "tileBase": "art/tile_base/base_marble",
+  "slotCapacity": 7,
+  "masked": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      5,
+      0
+    ],
+    [
+      5,
+      5
+    ]
+  ],
+  "allowedBoosters": [
+    "hint",
+    "shuffle",
+    "undo"
+  ],
+  "boosters": {
+    "unlocked": [
+      "hint",
+      "shuffle",
+      "undo"
+    ],
+    "grantTo": {
+      "hint": 2,
+      "shuffle": 1,
+      "undo": 2
+    }
+  },
+  "goal": {
+    "type": "clearAll"
+  },
+  "tiles": [
+    {
+      "id": "L012_T001",
+      "type": "kiwi",
+      "row": 2,
+      "col": 2,
+      "layer": 0
+    },
+    {
+      "id": "L012_T002",
+      "type": "kiwi",
+      "row": 2,
+      "col": 3,
+      "layer": 0
+    },
+    {
+      "id": "L012_T003",
+      "type": "mango",
+      "row": 3,
+      "col": 2,
+      "layer": 0
+    },
+    {
+      "id": "L012_T004",
+      "type": "snowflake",
+      "row": 3,
+      "col": 3,
+      "layer": 0
+    },
+    {
+      "id": "L012_T005",
+      "type": "ice",
+      "row": 1,
+      "col": 2,
+      "layer": 0
+    },
+    {
+      "id": "L012_T006",
+      "type": "snowflake",
+      "row": 1,
+      "col": 3,
+      "layer": 0
+    },
+    {
+      "id": "L012_T007",
+      "type": "chili",
+      "row": 4,
+      "col": 2,
+      "layer": 0
+    },
+    {
+      "id": "L012_T008",
+      "type": "flower_yellow",
+      "row": 4,
+      "col": 3,
+      "layer": 0
+    },
+    {
+      "id": "L012_T009",
+      "type": "flower_orange",
+      "row": 0,
+      "col": 2,
+      "layer": 0
+    },
+    {
+      "id": "L012_T010",
+      "type": "kiwi",
+      "row": 0,
+      "col": 3,
+      "layer": 0
+    },
+    {
+      "id": "L012_T011",
+      "type": "ice",
+      "row": 2,
+      "col": 1,
+      "layer": 0
+    },
+    {
+      "id": "L012_T012",
+      "type": "chili",
+      "row": 2,
+      "col": 4,
+      "layer": 0
+    },
+    {
+      "id": "L012_T013",
+      "type": "flower_yellow",
+      "row": 3,
+      "col": 1,
+      "layer": 0
+    },
+    {
+      "id": "L012_T014",
+      "type": "flower_yellow",
+      "row": 3,
+      "col": 4,
+      "layer": 0
+    },
+    {
+      "id": "L012_T015",
+      "type": "mango",
+      "row": 5,
+      "col": 2,
+      "layer": 0
+    },
+    {
+      "id": "L012_T016",
+      "type": "mango",
+      "row": 5,
+      "col": 3,
+      "layer": 0
+    },
+    {
+      "id": "L012_T017",
+      "type": "mango",
+      "row": 1,
+      "col": 1,
+      "layer": 0
+    },
+    {
+      "id": "L012_T018",
+      "type": "flower_orange",
+      "row": 1,
+      "col": 4,
+      "layer": 0
+    },
+    {
+      "id": "L012_T019",
+      "type": "fire",
+      "row": 4,
+      "col": 1,
+      "layer": 0
+    },
+    {
+      "id": "L012_T020",
+      "type": "flower_yellow",
+      "row": 4,
+      "col": 4,
+      "layer": 0
+    },
+    {
+      "id": "L012_T021",
+      "type": "snowflake",
+      "row": 2,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L012_T022",
+      "type": "leaf_green",
+      "row": 3,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L012_T023",
+      "type": "flower_yellow",
+      "row": 2,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L012_T024",
+      "type": "kiwi",
+      "row": 3,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L012_T025",
+      "type": "flower_orange",
+      "row": 1,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L012_T026",
+      "type": "kiwi",
+      "row": 4,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L012_T027",
+      "type": "flower_orange",
+      "row": 1,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L012_T028",
+      "type": "snowflake",
+      "row": 4,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L012_T029",
+      "type": "ice",
+      "row": 2,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L012_T030",
+      "type": "flower_yellow",
+      "row": 3,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L012_T031",
+      "type": "flower_orange",
+      "row": 2,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L012_T032",
+      "type": "leaf_green",
+      "row": 3,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L012_T033",
+      "type": "fire",
+      "row": 0,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L012_T034",
+      "type": "leaf_green",
+      "row": 5,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L012_T035",
+      "type": "fire",
+      "row": 0,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L012_T036",
+      "type": "kiwi",
+      "row": 5,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L012_T037",
+      "type": "fire",
+      "row": 4,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L012_T038",
+      "type": "snowflake",
+      "row": 4,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L012_T039",
+      "type": "ice",
+      "row": 1,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L012_T040",
+      "type": "snowflake",
+      "row": 1,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L012_T041",
+      "type": "chili",
+      "row": 5,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L012_T042",
+      "type": "fire",
+      "row": 5,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L012_T043",
+      "type": "chili",
+      "row": 1,
+      "col": 5,
+      "layer": 1
+    },
+    {
+      "id": "L012_T044",
+      "type": "flower_yellow",
+      "row": 4,
+      "col": 0,
+      "layer": 1
+    },
+    {
+      "id": "L012_T045",
+      "type": "flower_orange",
+      "row": 0,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L012_T046",
+      "type": "flower_yellow",
+      "row": 2,
+      "col": 0,
+      "layer": 1
+    },
+    {
+      "id": "L012_T047",
+      "type": "leaf_green",
+      "row": 2,
+      "col": 5,
+      "layer": 1
+    },
+    {
+      "id": "L012_T048",
+      "type": "mango",
+      "row": 1,
+      "col": 0,
+      "layer": 1
+    },
+    {
+      "id": "L012_T049",
+      "type": "mango",
+      "row": 0,
+      "col": 4,
+      "layer": 1
+    },
+    {
+      "id": "L012_T050",
+      "type": "fire",
+      "row": 3,
+      "col": 5,
+      "layer": 1
+    },
+    {
+      "id": "L012_T051",
+      "type": "ice",
+      "row": 3,
+      "col": 0,
+      "layer": 1
+    },
+    {
+      "id": "L012_T052",
+      "type": "leaf_green",
+      "row": 4,
+      "col": 5,
+      "layer": 1
+    },
+    {
+      "id": "L012_T053",
+      "type": "flower_yellow",
+      "row": 2,
+      "col": 2,
+      "layer": 2
+    },
+    {
+      "id": "L012_T054",
+      "type": "chili",
+      "row": 3,
+      "col": 3,
+      "layer": 2
+    },
+    {
+      "id": "L012_T055",
+      "type": "chili",
+      "row": 3,
+      "col": 2,
+      "layer": 2
+    },
+    {
+      "id": "L012_T056",
+      "type": "chili",
+      "row": 2,
+      "col": 3,
+      "layer": 2
+    },
+    {
+      "id": "L012_T057",
+      "type": "chili",
+      "row": 4,
+      "col": 3,
+      "layer": 2
+    },
+    {
+      "id": "L012_T058",
+      "type": "ice",
+      "row": 1,
+      "col": 3,
+      "layer": 2
+    },
+    {
+      "id": "L012_T059",
+      "type": "chili",
+      "row": 4,
+      "col": 2,
+      "layer": 2
+    },
+    {
+      "id": "L012_T060",
+      "type": "leaf_green",
+      "row": 1,
+      "col": 2,
+      "layer": 2
+    }
+  ]
+}

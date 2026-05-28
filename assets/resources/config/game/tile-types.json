@@ -28,5 +28,7 @@
   { "id": "leaf_green",    "name": "绿叶",       "icon": "🍀", "iconAsset": "art/tile/leaf_green",    "color": "#5BAE5B" },
   { "id": "mango",         "name": "芒果",       "icon": "🥭", "iconAsset": "art/tile/mango",         "color": "#FFB833" },
   { "id": "mangosteen",    "name": "山竹",       "icon": "🟣", "iconAsset": "art/tile/mangosteen",    "color": "#6B3FA0" },
-  { "id": "snowflake",     "name": "雪花",       "icon": "❄️", "iconAsset": "art/tile/snowflake",     "color": "#A0E4FF" }
+  { "id": "snowflake",     "name": "雪花",       "icon": "❄️", "iconAsset": "art/tile/snowflake",     "color": "#A0E4FF" },
+
+  { "id": "golden",        "name": "金色",       "icon": "⭐", "color": "#FFD54F" }
 ]

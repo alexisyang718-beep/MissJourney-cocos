@@ -111,12 +111,14 @@ export class AppFlowController extends Component {
     }
 
     /**
-     * v1.5：调试模式 — 首页关卡按钮永远显示「关卡 1」。
+     * 调试模式 — 首页关卡按钮永远显示「关卡 1」。
      * 上线前置 false，让玩家从已通关的下一关开始。
-     * 当前 v1.5 关卡仅 1-5，避免错乱用户存档导致显示「关卡 4」等情况。
      */
-    private static readonly HOME_DEBUG_FORCE_LEVEL_1 = true;
-    private static readonly HOME_LEVEL_MAX = 5;
+    private static readonly HOME_DEBUG_FORCE_LEVEL_1 = false;
+    /** v1.5.3：同事 D 关卡已扩到 1-20，首页/进度封顶同步改为 20。 */
+    private static readonly HOME_LEVEL_MAX = 20;
+    /** v1.5.3：地图章节按 chapters.json 的 unlockAfterLevel 正常解锁。 */
+    private static readonly DEBUG_UNLOCK_ALL_CHAPTERS = false;
 
     private async goHome(): Promise<void> {
         this.currentScene = 'home';
@@ -148,8 +150,10 @@ export class AppFlowController extends Component {
         const progress = ProgressRepository.load();
         const cleared = progress.maxClearedLevelId;
         const display = chapters.map((chapter: ChapterModel) => {
-            // 章节锁定规则：unlockAfterLevel 配置时，需通关该关后才解锁；为 null 即首章节，常解锁。
-            const locked = chapter.unlockAfterLevel != null && cleared < chapter.unlockAfterLevel;
+            // 章节锁定规则：unlockAfterLevel 配置时，需通关该关后才解锁；开发预览时临时全解锁。
+            const locked = !AppFlowController.DEBUG_UNLOCK_ALL_CHAPTERS
+                && chapter.unlockAfterLevel != null
+                && cleared < chapter.unlockAfterLevel;
             const inChapterCleared = Math.min(chapter.levelRange[1], Math.max(chapter.levelRange[0] - 1, cleared));
             return { chapter, locked, clearedMaxLevel: inChapterCleared };
         });
