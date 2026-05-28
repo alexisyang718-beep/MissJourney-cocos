@@ -1,4 +1,4 @@
-import { _decorator, Component, Sprite, director, Vec3 } from 'cc';
+import { _decorator, Component, Node, Sprite, UITransform, Vec3, director } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { GameState } from '../../core/GameState';
@@ -7,18 +7,31 @@ import { ChapterRepository } from '../../data/repositories/ChapterRepository';
 import { ConfigRepository } from '../../data/repositories/ConfigRepository';
 import { LevelRepository } from '../../data/repositories/LevelRepository';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
-import { ChapterModel, ChapterTransitionContext } from '../../data/models/ChapterModel';
+import { ChapterTransitionContext } from '../../data/models/ChapterModel';
 import { BoardManager } from '../board/BoardManager';
 import { SlotManager } from '../slot/SlotManager';
 import { HudView } from '../../ui/hud/HudView';
 import { ResultView } from '../../ui/result/ResultView';
 import { AudioFeedback } from '../feedback/AudioFeedback';
-import { colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
+import { colorFromHex, createNode, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { MatchEffect } from '../../ui/effects/MatchEffect';
+import { ComboFeedback } from '../../ui/effects/ComboFeedback';
 import { GameSession, GameSnapshot } from './GameSession';
 
 const { ccclass } = _decorator;
 
+/**
+ * LevelFlowController — 关卡内核心流程控制器
+ *
+ * 历史脉络：
+ * - v1.5.0：碎片瀑布特效初版（自家实现，270 粒子）
+ * - v1.5.1：拆出 AppFlow 顶层接管（autoBoot/teardown/onReturnHome）
+ * - v1.5.2：合并同事 feat/ui 的瀑布特效 v6.3 + 飞入动画 + 复活 + Combo 文字
+ *
+ * 接管模式：
+ * - 旧用法（直接挂 Main.scene）→ start() 触发 installAppFlowOnSelf 自动让 AppFlow 接管
+ * - 新用法（AppFlow 子节点）→ AppFlow 调 setAutoBoot(false) + boot(levelId)
+ */
 @ccclass('LevelFlowController')
 export class LevelFlowController extends Component {
     private readonly session = new GameSession();
@@ -27,11 +40,12 @@ export class LevelFlowController extends Component {
     private hud!: HudView;
     private result!: ResultView;
     private audio!: AudioFeedback;
-    /** v1.5：消除碎片特效专用层（介于 Board 和 HUD 之间） */
-    private effectLayer!: import('cc').Node;
+    /** 顶层特效层（碎片爆裂 + Combo 文字） */
+    private effectLayer!: Node;
 
     /** v1.5：外层 AppFlowController 提供的"返回首页"回调；不存在时执行内置兜底 */
     private onReturnHome: (() => void) | null = null;
+    private autoBoot = true;
 
     protected start(): void {
         // v1.5：当 Main.scene 直接挂 LevelFlowController（旧用法）时，
@@ -60,6 +74,12 @@ export class LevelFlowController extends Component {
         return this.startLevel(levelId);
     }
 
+    /** v1.5：清理 runtime 子节点，便于 AppFlow 切换到首页/地图后释放资源 */
+    teardown(): void {
+        this.node.removeAllChildren();
+        this.session.state = GameState.Home;
+    }
+
     /**
      * v1.5：在自身节点上挂载 AppFlowController 接管整个 App 流程。
      * 通过动态 require 避免 LevelFlowController <-> AppFlowController 互引导致循环依赖。
@@ -77,8 +97,6 @@ export class LevelFlowController extends Component {
         // 隐藏自身节点，让 AppFlow 完全接管渲染
         this.node.active = false;
     }
-
-    private autoBoot = true;
 
     getSnapshot(): GameSnapshot {
         return this.session.getSnapshot();
@@ -188,7 +206,19 @@ export class LevelFlowController extends Component {
             onNext: () => { void this.advanceAfterWin(); },
             onRetry: () => { void this.restartLevel(); },
             onHome: () => this.backToHome(),
+            onRevive: () => this.reviveAndContinue(),
+            stuckTypes: this.slot?.getCurrentTypes?.() ?? [],
         });
+        return this.getSnapshot();
+    }
+
+    /** 复活：清空槽位继续游戏，不重启关卡（v1.5.2 同事新增） */
+    private reviveAndContinue(): GameSnapshot {
+        this.slot.reset();
+        this.session.state = GameState.Playing;
+        this.session.message = 'Revived';
+        this.result.hide();
+        this.syncSnapshot('Revived: tray cleared, keep going!');
         return this.getSnapshot();
     }
 
@@ -227,7 +257,6 @@ export class LevelFlowController extends Component {
     /**
      * 触发章节切换：先广播事件让 UI（C）展示章节介绍页，
      * 当前 MVP 没有介绍页 UI，直接立即进入下一章第一关。
-     * 后续 C 接入后，将通过监听 ChapterTransitionEnd 来回调 startLevel。
      */
     private async runChapterTransition(ctx: ChapterTransitionContext): Promise<void> {
         this.session.state = GameState.ChapterTransition;
@@ -235,28 +264,12 @@ export class LevelFlowController extends Component {
         ProgressRepository.unlockChapter(ctx.toChapter.id);
         director.emit(EventKeys.ChapterUnlocked, ctx.toChapter.id);
 
-        // 占位：C 未接入 → 直接进入下一章第一关
-        // C 接入后，可在 UI 内监听 ChapterTransitionStart，并在用户点击「继续」后
-        // 通过 director.emit(EventKeys.ChapterTransitionEnd) 通知本控制器进入下一关。
         director.emit(EventKeys.ChapterTransitionEnd, ctx);
         try {
             await this.startLevel(ctx.toChapter.levelRange[0]);
         } catch (_error) {
             this.backToHome();
         }
-    }
-
-    private async bootstrap(): Promise<void> {
-        this.buildRuntimeView();
-        // 预加载章节配置，避免首次 startLevel 时一帧白屏
-        await ChapterRepository.loadAll();
-        await this.startLevel(GAME_CONFIG.defaultLevelId);
-    }
-
-    /** v1.5：清理 runtime 子节点，便于 AppFlow 切换到首页/地图后释放资源 */
-    teardown(): void {
-        this.node.removeAllChildren();
-        this.session.state = GameState.Home;
     }
 
     private buildRuntimeView(): void {
@@ -276,20 +289,9 @@ export class LevelFlowController extends Component {
         const boardNode = createNode(this.node, 'Board', 0, 50, 980, 1120);
         boardNode.setSiblingIndex(20);
         this.board = boardNode.addComponent(BoardManager);
-        // v5：把 Slot 实际底边 + Booster 实际顶边传给 BoardManager，让棋盘自动让位
-        // - Slot 槽位视觉底边 ≈ 583（节点底）- 20（内部 padding）= 563
-        // - Booster 按钮 radius 76，外发光+阴影约 100，中心 -792 → 顶约 -692
-        // - 两端各留 40px 安全缝（视觉感受比 30px 更舒适）
-        const SLOT_VISUAL_BOTTOM = SLOT_Y - SLOT_H / 2 - 20;  // = 563
-        const BOOSTER_VISUAL_TOP = -792 + 100;                 // = -692
-        const SAFETY_GAP = 40;
-        this.board.setSafeArea(SLOT_VISUAL_BOTTOM - SAFETY_GAP, BOOSTER_VISUAL_TOP + SAFETY_GAP);
+        // v1.5.2：同事的 BoardManager 用 1080x1920 自己的安全区算法，
+        // 不再调旧版 setSafeArea（同事新版无此方法）
         this.bindCanvasPointerFallback();
-        this.bindCanvasPointerFallback();
-
-        // v1.5：消除碎片特效层（介于 Board sibling=20 和 HUD sibling=30 之间）
-        this.effectLayer = createNode(this.node, 'EffectLayer', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
-        this.effectLayer.setSiblingIndex(25);
 
         const hudNode = createNode(this.node, 'HUD', 0, 0);
         hudNode.setSiblingIndex(30);
@@ -303,18 +305,24 @@ export class LevelFlowController extends Component {
             onSetting: () => director.emit(EventKeys.AppOpenSettings),
         });
 
-        const resultNode = createNode(this.node, 'Result', 0, 0, 800, 560);
+        const resultNode = createNode(this.node, 'Result', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
         resultNode.setSiblingIndex(40);
         this.result = resultNode.addComponent(ResultView);
         this.result.hide();
+
+        // v1.5.2：顶层特效层（碎片爆裂 + Combo 文字），全屏覆盖，最高 sibling
+        const effectLayer = createNode(this.node, 'EffectLayer', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        effectLayer.setSiblingIndex(50);
+        this.effectLayer = effectLayer;
+        // ComboFeedback 监听 EventKeys.TileMatched 自动弹文字
+        effectLayer.addComponent(ComboFeedback);
+        // 预加载碎片图（异步，第一次三消时基本已就绪）
+        MatchEffect.preload();
     }
 
     private fitDesignToCanvas(): void {
         // Canvas 已经按 ResolutionPolicy.SHOW_ALL 把 1080x1920 设计区
         // 自适应到 viewport, 所以 GameRoot 只需保持 scale=1。
-        // 历史上这里基于 parent.contentSize 又做了一次 scale 计算,
-        // 结果在 web preview 时把 GameRoot 放大约 2x, HUD 跑出屏幕外。
-        // 保留方法签名是为了将来若 Canvas 不在直接父节点,可以再启用。
         this.node.setScale(1, 1, 1);
     }
 
@@ -371,7 +379,6 @@ export class LevelFlowController extends Component {
         loadSpriteFrameFromResources(primaryPath, (frame) => {
             if (frame) { sprite.spriteFrame = frame; return; }
             if (!fallbackPath) {
-                // 最终兜底：旧 v2 文件
                 loadSpriteFrameFromResources('art/bg/levelbg_france_49_v2', (fb) => {
                     if (fb) sprite.spriteFrame = fb;
                 });
@@ -386,12 +393,6 @@ export class LevelFlowController extends Component {
                 }
             });
         });
-    }
-
-    /** @deprecated 保留旧函数签名，避免有外部调用；已合并进 loadBackgroundSpriteByPath */
-    private loadBackgroundSprite(sprite: Sprite): void {
-        this.bgSprite = sprite;
-        this.loadBackgroundSpriteByPath('art/bg/levelbg_france');
     }
 
     private bindCanvasPointerFallback(): void {
@@ -419,54 +420,68 @@ export class LevelFlowController extends Component {
         canvas.addEventListener('pointerup', handler);
     }
 
+    /**
+     * 处理玩家点击 tile：飞入动画 → 落槽 → 三消判定 → 特效 + Combo
+     * v1.5.2：合并同事的 playFlyToSlot 异步飞入流程
+     */
     private handleTilePicked(tileId: TileId): TileSelectionResult {
         const tile = this.board.collectTile(tileId);
         if (!tile) return this.rejectTile(tileId, 'Tile is blocked or missing');
 
         this.audio.play('click', 0.8);
         this.session.recordMove();
-        const slotResult = this.slot.addTile(tile);
-        if (slotResult.matched) {
-            this.audio.play('match', 0.9);
-            // v1.5：从槽内 3 张被消除 tile 的位置喷瀑布特效（不是棋盘上的位置）
-            this.playMatchEffect(slotResult.matchedSlotPositions);
-            this.board.markMatched(slotResult.matchedTileIds);
-        }
 
-        this.session.slotTileIds = this.slot.getTileIds();
-        this.session.remainingTiles = this.board.getRemainingCount();
+        // 飞入动画：计算目标槽位世界坐标后让 BoardManager 播贝塞尔，飞完才落到 slot
+        const targetIndex = this.slot.getCount();
+        const slotWorldPos = this.slot.getSlotWorldPosition(Math.min(targetIndex, GAME_CONFIG.slotCapacity - 1));
 
-        if (this.board.getRemainingCount() === 0) {
-            this.finishLevel(true);
-        } else if (slotResult.full) {
-            this.finishLevel(false);
-        } else {
-            this.syncSnapshot(slotResult.matched ? `Matched ${tile.icon}.` : `Picked ${tile.icon}.`);
-        }
+        this.board.playFlyToSlot(tileId, slotWorldPos, () => {
+            const slotResult = this.slot.addTile(tile);
+            if (slotResult.matched) {
+                this.audio.play('match', 0.9);
+                // ⭐ 碎片爆裂特效：在每张被消除的 slot tile 位置喷碎片
+                this.spawnMatchEffectsForSlotMatch(slotResult.matchedTileIds);
+                // ⭐ 派发事件让 ComboFeedback 收到
+                director.emit(EventKeys.TileMatched, slotResult.matchedTileIds);
+                this.board.markMatched(slotResult.matchedTileIds);
+            }
+            this.session.slotTileIds = this.slot.getTileIds();
+            this.session.remainingTiles = this.board.getRemainingCount();
+
+            if (this.board.getRemainingCount() === 0) {
+                this.finishLevel(true);
+            } else if (slotResult.full) {
+                this.finishLevel(false);
+            } else {
+                this.syncSnapshot(slotResult.matched ? `Matched ${tile.icon}.` : `Picked ${tile.icon}.`);
+            }
+        });
 
         return {
             tileId,
             tileType: tile.type,
             accepted: true,
-            matched: slotResult.matched,
-            matchedTileIds: slotResult.matchedTileIds,
-            slotFull: slotResult.full,
+            matched: false, // 异步飞入，立即返回 matched=false（实际匹配在回调里完成）
+            matchedTileIds: [],
+            slotFull: false,
         };
     }
 
     /**
-     * v1.5：从槽内 3 张被消除 tile 的位置喷瀑布特效。
-     * 每个发射点 30 个粒子，3 个点 = 90 粒子，向左/右随机方向瀑布扩散，0.8-1.4s 后消失。
+     * 三消瞬间，在 slot 中匹配掉的 N 张 tile 位置各喷一束碎片。
+     * 简化：用 slot 中心点 + 槽间距估算，让用户能看到从 slot 区域散开。
      */
-    private playMatchEffect(slotWorldPositions: Vec3[]): void {
+    private spawnMatchEffectsForSlotMatch(matchedTileIds: TileId[]): void {
         if (!this.effectLayer || !this.effectLayer.isValid) return;
-        if (!slotWorldPositions || slotWorldPositions.length === 0) return;
-        // 给 3 个发射点分配方向：左、中（随机）、右，更瀑布感
-        const dirs = [-1, 0, 1];
-        slotWorldPositions.forEach((pos, idx) => {
-            const dir = dirs[idx] ?? 0;
-            MatchEffect.playWaterfall(pos, this.effectLayer, dir);
-        });
+        if (!matchedTileIds || matchedTileIds.length === 0) return;
+        const count = matchedTileIds.length;
+        const slotCount = this.slot.getCount();
+        // 被消除的 N 张原本占据的位置：index = slotCount, slotCount+1, ..., slotCount+N-1
+        for (let i = 0; i < count; i += 1) {
+            const idx = Math.min(slotCount + i, GAME_CONFIG.slotCapacity - 1);
+            const worldPos = this.slot.getSlotWorldPosition(idx);
+            MatchEffect.playAt(worldPos, this.effectLayer);
+        }
     }
 
     private syncSnapshot(message: string): void {
