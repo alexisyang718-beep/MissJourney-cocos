@@ -26,6 +26,15 @@ const TILE_ICON_PATHS: Record<string, string> = {
     banana: 'art/tiles/banana',
 };
 
+/**
+ * 根据 TileTypeId 算出 tile 图标路径。
+ * 优先用 TILE_ICON_PATHS 里的精确映射 (art/tiles/*), 否则按约定走 art/tile/<type>
+ * (assets/resources/art/tile/ 下与 tile-types.json 的 id 同名). 对所有 30+ 种 tile 都生效.
+ */
+function getTileIconPath(type: string): string {
+    return TILE_ICON_PATHS[type] ?? `art/tile/${type}`;
+}
+
 @ccclass('ResultView')
 export class ResultView extends Component {
     show(win: boolean, handlers: ResultHandlers): void {
@@ -117,12 +126,10 @@ export class ResultView extends Component {
         });
 
         // === Spine 动画 (SPINE_ANIMATION_IDEAS.md 第二节 死亡画面) ===
-        // 1. ReviveSorrowBird/Cry - 画面下方,不能遮挡死亡拍照区(瓷砖预览在 y=130, 这里放 -700)
-        spawnSpineAnim(this.node, SpineAnims.LOSE_BIRD, 0, -700, 480, { loop: true });
-        // 2. Thorn_bottom/show - 死亡页外框左上方
-        spawnSpineAnim(this.node, SpineAnims.LOSE_THORN_BOTTOM, -380, 470, 360, { loop: true });
-        // 3. Thorn_top/show - 死亡页外框右下方
-        spawnSpineAnim(this.node, SpineAnims.LOSE_THORN_TOP, 380, -200, 360, { loop: true });
+        // 1. ReviveSorrowBird/Cry - 缩小到原 85% (480→408), 移到弹框正上方
+        //    panel center y=80, panelH=677 → 顶部 y≈418, 哭鸟半高 ≈204, 中心 y=620
+        spawnSpineAnim(this.node, SpineAnims.LOSE_BIRD, 0, 620, 408, { loop: true });
+        // 2. Thorn 上下两个荆棘动画 — 已按用户要求删除
     }
 
     private renderStuckTilesPreview(types: TileTypeId[], baseY: number = 180): void {
@@ -160,7 +167,7 @@ export class ResultView extends Component {
                 }
             });
             // 图标
-            const iconPath = TILE_ICON_PATHS[type] ?? 'art/tiles/cherry';
+            const iconPath = getTileIconPath(type);
             const iconNode = createNode(tileNode, 'Icon', 0, 4, 60, 60);
             const iconSprite = iconNode.addComponent(Sprite);
             iconSprite.sizeMode = Sprite.SizeMode.CUSTOM;

@@ -41,6 +41,12 @@ export class LevelFlowController extends Component {
     /** 顶层特效层（碎片爆裂 + Combo 文字） */
     private effectLayer!: Node;
 
+    /** v1.6: combo 计数 (用于 hub 槽抖动等级判定) */
+    private comboCount = 0;
+    private lastMatchTime = 0;
+    /** combo 时间窗口与 ComboFeedback 一致 */
+    private static readonly COMBO_WINDOW_SEC = 1.5;
+
     /** v1.5：外层 AppFlowController 提供的"返回首页"回调；不存在时执行内置兜底 */
     private onReturnHome: (() => void) | null = null;
     private autoBoot = true;
@@ -455,6 +461,10 @@ export class LevelFlowController extends Component {
                 director.emit(EventKeys.TileMatched, slotResult.matchedTileIds);
                 this.board.markMatched(slotResult.matchedTileIds);
             }
+            // === v1.6 hub 槽抖动 ===
+            // - 普通投入 (无 match): 4=小, 5=中, 6=大
+            // - 触发合并: combo 1 = 中波动; combo 2+ = 大波动
+            this.applyHubShake(slotResult);
             this.session.slotTileIds = this.slot.getTileIds();
             this.session.remainingTiles = this.board.getRemainingCount();
 
@@ -493,6 +503,34 @@ export class LevelFlowController extends Component {
         this.session.slotTileIds = this.slot?.getTileIds?.() ?? [];
         this.session.remainingTiles = this.board?.getRemainingCount?.() ?? this.session.remainingTiles;
         this.updateHud();
+    }
+
+    /**
+     * v1.6: 投入瓷砖后, 决定 hub 槽是否抖动以及抖动等级
+     * 规则:
+     *   - 若本次触发 match: combo 内第 1 次 = medium, combo 第 2+ 次 = large
+     *   - 若未 match: 槽内总数 4=small, 5=medium, 6=large, 其他不动
+     * @param slotResult addTile 返回结果
+     */
+    private applyHubShake(slotResult: { matched: boolean; countBeforeMatch: number }): void {
+        const now = director.getTotalTime() / 1000;
+        if (slotResult.matched) {
+            // combo 计数: 距上次匹配 < 1.5s 累加, 否则重置为 1
+            if (now - this.lastMatchTime > LevelFlowController.COMBO_WINDOW_SEC) {
+                this.comboCount = 1;
+            } else {
+                this.comboCount += 1;
+            }
+            this.lastMatchTime = now;
+            // combo 1 → medium, combo 2+ → large
+            this.slot.playShake(this.comboCount >= 2 ? 'large' : 'medium');
+            return;
+        }
+        // 未 match: 按槽内总数判定
+        const n = slotResult.countBeforeMatch;
+        if (n === 4) this.slot.playShake('small');
+        else if (n === 5) this.slot.playShake('medium');
+        else if (n === 6) this.slot.playShake('large');
     }
 
     /**

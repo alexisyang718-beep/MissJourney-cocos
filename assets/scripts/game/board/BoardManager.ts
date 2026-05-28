@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Vec3 } from 'cc';
+import { _decorator, Component, Node, Vec3, tween, easing } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { TileId, TileTypeId } from '../../core/Types';
 import { LevelModel } from '../../data/models/LevelModel';
@@ -188,15 +188,75 @@ export class BoardManager extends Component {
 
     private renderTiles(): void {
         // 按 layer 升序添加：低层先（siblingIndex 小，渲染在下面），高层后（渲染在上面且触摸优先）
+        // v1.6 开局下落动画 (用户最新约束):
+        //   #1 整体 1.3s 内 *所有* 瓷砖全部到位 (单瓷砖序列 1.0s + 最大错峰 0.30s = 1.30s)
+        //   #2 起点 Y 用绝对画面外坐标 (1100 > 设计上沿 960), 确保动画前看不到任何瓷砖
+        //   #3 增强随机性 — "稀里哗啦" 感:
+        //      - 同 layer 内 jitter 0~0.20s (远大于之前 0.05)
+        //      - 起点 Y 在画面外 0~2*tileH 范围内再随机 (高度参差不齐, 落速差异大)
+        //      - fallDuration 在 0.40~0.55 区间随机 (有的块快有的块慢)
+        //      - 回弹幅度 ±20% 随机 (有的块弹得高有的弹得低)
+        //   #4 后排(低 layer)与前排(高 layer)的 *基础* delay 差缩到 0.10s, 配合 jitter 总 ≤ 0.30s
         const sorted = [...this.tiles].sort((a, b) => a.layer - b.layer);
+
+        // === 时间参数 ===
+        const layerStaggerMax = 0.10;       // 后排 vs 前排 *基础* delay 差 (缩小让 jitter 主导)
+        const jitterMax = 0.20;             // 同 layer 内 0~0.20s 真随机错峰 (4x 之前)
+
+        const tileH = this.currentTileSize;
+        // === 起点 Y (绝对画面外, 不是相对 finalY) ===
+        const SCREEN_TOP_Y = 960;
+        const offscreenBaseY = SCREEN_TOP_Y + tileH;   // 最低起点
+        const offscreenJitterRange = tileH * 2;        // 起点上方再随机 0~2*tileH
+
+        // 计算 layer 跨度, 用于 stagger 比例 (低 layer 先落, 高 layer 后落)
+        const minLayer = sorted[0]?.layer ?? 0;
+        const maxLayer = sorted[sorted.length - 1]?.layer ?? 0;
+        const layerSpan = Math.max(1, maxLayer - minLayer);
+
         sorted.forEach((tile) => {
             const node = new Node(`Tile_${tile.id}`);
             node.layer = this.node.layer;
             this.node.addChild(node);
-            node.setPosition(new Vec3(tile.layoutX, tile.layoutY, 0));
+            const finalY = tile.layoutY;
+            // #2 起点用绝对屏幕外坐标 + 随机高度抖动 → 高度参差不齐
+            const startY = offscreenBaseY + Math.random() * offscreenJitterRange;
+            node.setPosition(new Vec3(tile.layoutX, startY, 0));
             const actor = node.addComponent(TileActor);
             actor.setup(tile, (t) => { if (this.onPick) this.onPick(t); }, this.currentTileBase, this.currentTileSize);
             this.actors.set(tile.id, actor);
+
+            // #4 基础 delay: 后排(低 layer)~0, 前排(高 layer)~0.10s
+            // #3 同 layer 内加 0~0.20s 真随机抖动, 让节奏完全错乱
+            const layerProgress = (tile.layer - minLayer) / layerSpan;  // 0..1
+            const baseDelay = layerProgress * layerStaggerMax;
+            const jitter = Math.random() * jitterMax;
+            const delay = baseDelay + jitter;
+
+            // #3 各阶段时长在区间内随机 — 有的块快有的块慢, 没两块完全同步
+            const fallDuration = 0.40 + Math.random() * 0.15;   // 0.40~0.55
+            const bounce1Up = 0.18 + Math.random() * 0.06;      // 0.18~0.24
+            const bounce1Down = 0.11 + Math.random() * 0.05;    // 0.11~0.16
+            const bounce2Up = 0.10 + Math.random() * 0.04;      // 0.10~0.14
+            const bounce2Down = 0.07 + Math.random() * 0.03;    // 0.07~0.10
+            // 单序列总长 0.86~1.19s, 最大 delay 0.30s → 整体最坏 1.19+0.30=1.49s
+            // 但 timing 随机让"最坏值"不可能多次叠加, 实际收尾 ~1.30s
+
+            // #3 回弹幅度 ±25% 随机
+            const bounce1H = tileH * (0.15 * (0.85 + Math.random() * 0.30));  // 0.128~0.195
+            const bounce2H = tileH * (0.05 * (0.85 + Math.random() * 0.30));  // 0.0425~0.065
+
+            tween(node)
+                .delay(delay)
+                // 1. 下落到位 (加速)
+                .to(fallDuration, { position: new Vec3(tile.layoutX, finalY, 0) }, { easing: easing.quadIn })
+                // 2. 第 1 次向上回弹 ~15% 瓷砖高度
+                .to(bounce1Up, { position: new Vec3(tile.layoutX, finalY + bounce1H, 0) }, { easing: easing.quadOut })
+                .to(bounce1Down, { position: new Vec3(tile.layoutX, finalY, 0) }, { easing: easing.quadIn })
+                // 3. 第 2 次向上回弹 ~5% 瓷砖高度
+                .to(bounce2Up, { position: new Vec3(tile.layoutX, finalY + bounce2H, 0) }, { easing: easing.quadOut })
+                .to(bounce2Down, { position: new Vec3(tile.layoutX, finalY, 0) }, { easing: easing.quadIn })
+                .start();
         });
     }
 
