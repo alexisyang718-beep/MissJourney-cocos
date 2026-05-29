@@ -403,8 +403,8 @@ export class LevelFlowController extends Component {
         this.fitDesignToCanvas();
         this.drawGameBackground();
 
-        // Slot：中心 y=650, 高 134 → 底边 y=583（视觉上槽位再低 20px）
-        const SLOT_Y = 650, SLOT_H = 134;
+        // Slot：v1.5.7 中心 y 650→610（下移 40，更接近棋盘上方留给刘海/HUD 的空间）
+        const SLOT_Y = 610, SLOT_H = 134;
         const slotNode = createNode(this.node, 'Slot', 0, SLOT_Y, 980, SLOT_H);
         slotNode.setSiblingIndex(10);
         this.slot = slotNode.addComponent(SlotManager);
@@ -417,8 +417,9 @@ export class LevelFlowController extends Component {
         // Slot/Booster 的坐标是 GameRoot 全局坐标，传给 BoardManager 前必须减去 BOARD_Y。
         // 注意：这里传"真实边界"，不要预先加 SAFETY_GAP；BoardManager 会按左右同款 margin
         // 自己内缩，保证棋盘到托盘/道具的上下距离和左右边距同理。
+        // v1.5.7：Booster 中心 -792 → -752（上移 40），顶边 = -752 + 100 = -652
         const SLOT_VISUAL_BOTTOM = SLOT_Y - SLOT_H / 2 - 20;
-        const BOOSTER_VISUAL_TOP = -792 + 100;
+        const BOOSTER_VISUAL_TOP = -752 + 100;
         this.board.setSafeArea(
             SLOT_VISUAL_BOTTOM - BOARD_Y,
             BOOSTER_VISUAL_TOP - BOARD_Y,

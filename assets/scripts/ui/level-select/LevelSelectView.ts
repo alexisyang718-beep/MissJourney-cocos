@@ -68,7 +68,7 @@ export class LevelSelectView extends Component {
         drawRect(bg, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight, colorFromHex('#3A6BB8'), undefined, 0, 0);
 
         // 顶部条：返回按钮 + LOGO
-        const topY = view.getVisibleSize().height / 2 - 120;   // v1.5.6：安全缝 60→120 适配刘海
+        const topY = view.getVisibleSize().height / 2 - 150;   // v1.5.7：安全缝 120→150 进一步避让刘海
         const edgeX = view.getVisibleSize().width / 2 - 70;   // 适配窄屏
         this.makeBackButton(-edgeX, topY);
         const logoNode = createNode(this.node, 'MapLogo', 0, topY, 380, 100);
