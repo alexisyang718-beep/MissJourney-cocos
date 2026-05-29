@@ -41,6 +41,7 @@ export class HomeView extends Component {
     private handlers: HomeHandlers | null = null;
     private currentLevelId: LevelId = 1;
     private playButtonLabel: import('cc').Label | null = null;
+    private firstClearTag: Node | null = null;
     private coinLabel: import('cc').Label | null = null;
 
     bind(handlers: HomeHandlers): void {
@@ -189,9 +190,32 @@ export class HomeView extends Component {
         // 文字 "关卡 N"
         this.playButtonLabel = createLabel(node, 'PlayText', `关卡 ${this.currentLevelId}`, 0, 4, 56, colorFromHex('#FFFFFF'), w, h);
 
+        // v1.5.4：右上角"$X2 首通"标签 — 仅未通关时显示，通关后隐藏
+        this.firstClearTag = this.buildFirstClearTag(node, w, h);
+
         node.on(Node.EventType.TOUCH_END, () => {
             this.handlers?.onPlay(this.currentLevelId);
         });
+    }
+
+    /**
+     * 右上角"$X2 首通"奖励标签节点。
+     * 位置：胶囊右上角悬挂，向外突出约 30%，向上突出约 25%
+     * 比例：原图 183x223 ≈ 0.82:1，按按钮高度 *0.95 缩放
+     */
+    private buildFirstClearTag(parent: Node, w: number, h: number): Node {
+        const tagH = h * 0.95;            // ~143
+        const tagW = tagH * (183 / 223);  // ~117
+        // 右上角：x = w/2 - tagW/2 + tagW * 0.3 ；y = h/2 - tagH/2 + tagH * 0.18
+        const tx = w / 2 - tagW / 2 + tagW * 0.32;
+        const ty = h / 2 - tagH / 2 + tagH * 0.20;
+        const node = createNode(parent, 'FirstClearTag', tx, ty, tagW, tagH);
+        const sp = node.addComponent(Sprite);
+        sp.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources('art/ui/home/tag_first_clear', (frame) => {
+            if (frame) sp.spriteFrame = frame;
+        });
+        return node;
     }
 
     // ----- 左下：玩家头像（默认鹦鹉，可在 Profile 弹窗切换）-----
