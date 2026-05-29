@@ -534,8 +534,11 @@ export class BoardManager extends Component {
         const safeRows = Math.max(1, rows);
         const layerExtra = Math.max(0, (layers ?? 1) - 1) / 2;  // 每层错半格，整体扩展 (layers-1)/2 个 tile
 
-        // 可用宽度：实际可视宽 - 左右各 50px 边距（适配 SHOW_ALL 下的窄屏）
-        const availableWidth = view.getVisibleSize().width - 100;
+        // v1.5.5：可用宽度 = min(设计宽 1080, 实际可视宽) - 100px 边距
+        // - 窄屏（visibleSize < 1080）：用 visibleSize → 适配窄屏
+        // - 宽屏/编辑器特殊比例（visibleSize > 1080）：用 1080 → 不超设计宽
+        const visibleW = view.getVisibleSize().width;
+        const availableWidth = Math.min(GAME_CONFIG.designWidth, visibleW) - 100;
         // 可用高度：safeAreaTop - safeAreaBottom
         const availableHeight = this.safeAreaTop - this.safeAreaBottom;
 
