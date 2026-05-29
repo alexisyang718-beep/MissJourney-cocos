@@ -462,22 +462,21 @@ export class BoardManager extends Component {
             return new Vec3(tile.x, tile.y, 0);
         }
 
-        // v4 自动布局：使用 currentTileSize 自适应间距
+        // v1.5.5 Step 1：固定区域中心 + 等效列/行布局
+        // 棋盘锚点 = (0, currentBoardOffsetY) = 区域中心
+        // 任何 cols/rows/layers 组合，棋盘几何中心都自然居中到锚点
         const colCount = Math.max(1, this.currentLevelCols);
         const rowCount = Math.max(1, this.currentLevelRows);
-        // v1.5.5：step 比 tileSize 略小，让 tile 视觉贴边
         const step = this.currentTileSize * BoardManager.TILE_STEP_RATIO;
-        const stagger = step / 2;  // 半格错位（和 step 同步缩，保持比例）
-        // v1.5.5：layer 错位都是正方向，棋盘整体会向右下偏。
-        // 反向减去 (layers-1)*stagger/2，让所有 layer 的几何中心还在 (0, 0)。
-        const layerCenterShiftX = ((this.currentTileLayers ?? 1) - 1) * stagger / 2;
-        const layerCenterShiftY = ((this.currentTileLayers ?? 1) - 1) * stagger / 2;
-        const offsetX = -(colCount - 1) * step / 2 - layerCenterShiftX;
-        const offsetY = (rowCount - 1) * step / 2 - layerCenterShiftY;
-        const staggerX = tile.layer * stagger;
-        const staggerY = tile.layer * stagger;
-        const px = offsetX + tile.col * step + staggerX;
-        const py = offsetY - tile.row * step + staggerY + this.currentBoardOffsetY;
+        const stagger = step / 2;
+        // 等效占用：cols + (layers-1)/2 个 tile（layer 错位等效于半格扩展）
+        const layerExtra = ((this.currentTileLayers ?? 1) - 1) * 0.5;
+        // 几何宽 = (colCount - 1 + layerExtra) × step（端到端）
+        // 第一个 tile（col=0, layer=0）的 x = -几何宽/2
+        const offsetX = -(colCount - 1 + layerExtra) * step / 2;
+        const offsetY = (rowCount - 1 + layerExtra) * step / 2;
+        const px = offsetX + tile.col * step + tile.layer * stagger;
+        const py = offsetY - tile.row * step + tile.layer * stagger + this.currentBoardOffsetY;
         return new Vec3(px, py, 0);
     }
 
@@ -487,35 +486,13 @@ export class BoardManager extends Component {
      * - 若超出顶/底边 → 再向内挤压
      */
     private computeBoardOffsetY(tiles: { row: number; col: number; layer: number }[]): number {
+        // v1.5.5 Step 1：getTilePosition 已经把棋盘几何中心放到 (0, 0)，
+        // 这里只需返回"区域中心 Y"，让锚点直接落到安全区中心。
+        // 边界保护已由 computeTileSize 通过 availableHeight 约束保证（tile 不会溢出）。
         const TOP_SAFE = this.safeAreaTop;
         const BOT_SAFE = this.safeAreaBottom;
-        // v1.5.5：与 renderTiles 中保持一致的 step 系数
-        const step = this.currentTileSize * BoardManager.TILE_STEP_RATIO;
-        const stagger = step / 2;
-        const half = step / 2;
-        const rowCount = Math.max(1, this.currentLevelRows);
-        const baseOffsetY = (rowCount - 1) * step / 2;
-
-        let maxY = -Infinity, minY = Infinity;
-        tiles.forEach((t) => {
-            const y = baseOffsetY - t.row * step + t.layer * stagger;
-            if (y > maxY) maxY = y;
-            if (y < minY) minY = y;
-        });
-        if (maxY === -Infinity) return 0;
-
-        const topY = maxY + half;
-        const botY = minY - half;
-        const boardCenter = (topY + botY) / 2;
-        const safeCenter = (TOP_SAFE + BOT_SAFE) / 2;
-
-        // 默认把棋盘中心对齐到安全区中心
-        let offset = safeCenter - boardCenter;
-
-        // 校正：避免超出边界
-        if (topY + offset > TOP_SAFE) offset = TOP_SAFE - topY;
-        if (botY + offset < BOT_SAFE) offset = BOT_SAFE - botY;
-        return offset;
+        if (!tiles || tiles.length === 0) return 0;
+        return (TOP_SAFE + BOT_SAFE) / 2;
     }
 
     /**
@@ -672,15 +649,14 @@ export class BoardManager extends Component {
     private renderPiggies(): void {
         this.piggies.forEach((piggy) => {
             const size = this.currentTileSize;
-            // v1.5.5：小猪的位置网格也要跟随 step 系数，保持和 tile 对齐
+            // v1.5.5 Step 1：与 getTilePosition 同公式
             const step = size * BoardManager.TILE_STEP_RATIO;
             const stagger = step / 2;
             const colCount = Math.max(1, this.currentLevelCols);
             const rowCount = Math.max(1, this.currentLevelRows);
-            // v1.5.5：layer 错位居中修正（和 getTilePosition 保持一致）
-            const layerCenterShift = ((this.currentTileLayers ?? 1) - 1) * stagger / 2;
-            const offsetX = -(colCount - 1) * step / 2 - layerCenterShift;
-            const offsetY = (rowCount - 1) * step / 2 - layerCenterShift;
+            const layerExtra = ((this.currentTileLayers ?? 1) - 1) * 0.5;
+            const offsetX = -(colCount - 1 + layerExtra) * step / 2;
+            const offsetY = (rowCount - 1 + layerExtra) * step / 2;
             const layer = piggy.coverLayer ?? 0;
             const centerCol = piggy.col + 0.5;
             const centerRow = piggy.row + 0.5;
