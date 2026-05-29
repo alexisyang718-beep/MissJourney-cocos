@@ -5,6 +5,8 @@ import { colorFromHex, createLabel, createNode, drawRect, ensureTransform, loadS
 
 const { ccclass } = _decorator;
 
+const TILE_TRAY_ASSET = 'art/ui/tray_5';
+
 @ccclass('TileActor')
 export class TileActor extends Component {
     private tile: TileRuntimeModel | null = null;
@@ -18,16 +20,25 @@ export class TileActor extends Component {
     private coverNode: Node | null = null;
     /** v1.5.3: 金色光晕节点 */
     private goldenAura: Node | null = null;
+    /**
+     * v1.5.5：是否处于飞行动效中。
+     * 飞行 0.35s 期间，BoardManager 可能因其他 tile 被点而调用 refreshActors，
+     * 进而调用本 actor 的 refreshView()，把 selected=true 的本 tile 节点 active 设为 false，
+     * 导致玩家看到"前一个 tile 没飞完就消失"。
+     * 飞行中跳过 refreshView 的状态切换，飞行结束后再统一刷一次。
+     */
+    private flying = false;
 
-    setup(tile: TileRuntimeModel, _onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number): void {
+    setup(tile: TileRuntimeModel, onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number): void {
         this.tile = tile;
         this.node.removeAllChildren();
         const size = tileSize ?? GAME_CONFIG.tileWidth;
         ensureTransform(this.node, size + 16, size + 16);
 
-        // 阴影
-        this.shadowNode = createNode(this.node, 'Shadow', 5, -7, size, size);
-        drawRect(this.shadowNode, size, size, colorFromHex('#31415F', 70), undefined, 0, Math.round(size * 0.2));
+        // v1.5.5：去掉砖块下方阴影（向右下偏移 5,-7 的灰色矩形），原版游戏没有这个阴影。
+        // 立体感由 layer 错位 + 描边自然形成，多余阴影会让视觉变脏。
+        // this.shadowNode = createNode(this.node, 'Shadow', 5, -7, size, size);
+        // drawRect(this.shadowNode, size, size, colorFromHex('#31415F', 70), undefined, 0, Math.round(size * 0.2));
 
         // faceNode 容器
         this.faceNode = createNode(this.node, 'Face', 0, 0, size, size);
@@ -76,6 +87,17 @@ export class TileActor extends Component {
         }
 
         this.refreshView();
+
+        // 关键: 注册 Cocos 原生 Touch 事件作为主输入源
+        // 之前 _onTap 参数被忽略导致从未注册, 玩家只能依赖 DOM canvas pointerup fallback,
+        // 后者在 preview iframe 中会因 focus/pointer-capture 偶尔丢失 → 表现为"点了几下卡死"
+        if (onTap) {
+            this.node.on(Node.EventType.TOUCH_END, () => {
+                if (this.tile && this.tile.clickable && !this.tile.removed && !this.tile.selected) {
+                    onTap(this.tile);
+                }
+            });
+        }
     }
 
     /** v1.5.3: 创建覆盖遮罩 —— 必须 100% 不透明，不能透出底下图标 */
@@ -144,6 +166,10 @@ export class TileActor extends Component {
             onDone();
             return;
         }
+        // v1.5.5：进入飞行态，期间不接受 refreshView 的 active/scale 状态切换
+        this.flying = true;
+        // v1.5.5：飞入过程置顶层级，避免被棋盘上其他 tile 遮挡
+        this.node.setSiblingIndex(99999);
         const startScale = this.node.scale.x;
         const targetScale = 0.78;
         const startRot = this.node.angle;
@@ -169,6 +195,7 @@ export class TileActor extends Component {
                 this.node.setWorldPosition(endWorld);
                 this.node.setScale(targetScale, targetScale, 1);
                 this.unschedule(updater);
+                this.flying = false;  // v1.5.5：退出飞行态，恢复 refreshView 控制
                 onDone();
             }
         };
@@ -177,6 +204,8 @@ export class TileActor extends Component {
 
     refreshView(): void {
         if (!this.tile) return;
+        // v1.5.5：飞行中跳过状态切换，避免在贝塞尔过程中被其他 tile 的 refreshActors 误切 active/scale
+        if (this.flying) return;
         this.node.active = !this.tile.removed && !this.tile.selected;
         if (!this.node.active) return;
         if (this.label) this.label.string = this.tile.icon;

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Spine 序列帧动画画廊 (61 资源 / 176 动画)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #1a1d23;
+    color: #e7eaf0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, #2a2f38, #1f232b);
+    border-radius: 10px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    position: sticky; top: 8px; z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  h1 {
+    font-size: 18px; font-weight: 600; color: #f4d35e;
+    margin-right: 12px;
+  }
+  .meta { font-size: 13px; color: #9aa3b2; }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
+  .chip {
+    cursor: pointer;
+    padding: 5px 11px; font-size: 12.5px;
+    border-radius: 14px;
+    background: #353b48; color: #c9d1d9;
+    border: 1px solid #4b5160;
+    transition: all .15s;
+    user-select: none;
+  }
+  .chip:hover { background: #444c5a; color: #fff; }
+  .chip.active { background: #f4d35e; color: #1a1d23; border-color: #f4d35e; font-weight: 600; }
+  .search {
+    padding: 6px 12px; font-size: 13px;
+    background: #2a2f38; color: #e7eaf0;
+    border: 1px solid #4b5160; border-radius: 14px;
+    width: 200px;
+    outline: none;
+  }
+  .search:focus { border-color: #f4d35e; }
+  .speed-bar {
+    display: flex; gap: 4px; align-items: center;
+    padding: 4px 8px; background: #2a2f38; border-radius: 14px;
+    font-size: 12px;
+  }
+  .speed-bar button {
+    background: #353b48; color: #c9d1d9; border: none;
+    padding: 3px 8px; cursor: pointer; border-radius: 8px; font-size: 12px;
+  }
+  .speed-bar button.active { background: #f4d35e; color: #1a1d23; font-weight: 600; }
+
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    background: #232831;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid #353b48;
+    transition: transform .15s, border-color .15s, box-shadow .2s;
+    display: flex; flex-direction: column;
+  }
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: #f4d35e;
+    box-shadow: 0 8px 24px rgba(244, 211, 94, 0.15);
+  }
+  .preview {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    background:
+      linear-gradient(45deg, #2a2f38 25%, transparent 25%, transparent 75%, #2a2f38 75%, #2a2f38),
+      linear-gradient(45deg, #2a2f38 25%, #1a1d23 25%, #1a1d23 75%, #2a2f38 75%, #2a2f38);
+    background-size: 16px 16px;
+    background-position: 0 0, 8px 8px;
+    overflow: hidden;
+  }
+  .preview img {
+    width: 100%; height: 100%; object-fit: contain;
+    image-rendering: -webkit-optimize-contrast;
+  }
+  .badge-cat {
+    position: absolute; top: 6px; left: 6px;
+    font-size: 11px; padding: 2px 8px;
+    border-radius: 8px;
+    background: rgba(0,0,0,0.6); color: #fff;
+    backdrop-filter: blur(4px);
+  }
+  .badge-frame {
+    position: absolute; bottom: 6px; right: 6px;
+    font-family: SFMono-Regular, Consolas, monospace;
+    font-size: 11px; padding: 2px 6px;
+    border-radius: 6px;
+    background: rgba(244, 211, 94, 0.85); color: #1a1d23;
+    font-weight: 600;
+  }
+  .info {
+    padding: 8px 10px;
+    border-top: 1px solid #2a2f38;
+  }
+  .name {
+    font-size: 13px; font-weight: 600; color: #fff;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .anim {
+    font-size: 11.5px; color: #f4d35e;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    margin-top: 1px;
+  }
+  .stats {
+    font-size: 10.5px; color: #7a8090;
+    margin-top: 3px;
+    font-family: SFMono-Regular, Consolas, monospace;
+  }
+  .actions {
+    display: flex; gap: 4px;
+    padding: 6px 8px 8px;
+    border-top: 1px solid #2a2f38;
+  }
+  .copy-btn {
+    flex: 1;
+    padding: 5px 4px;
+    font-size: 11px;
+    background: #353b48; color: #c9d1d9;
+    border: 1px solid #4b5160; border-radius: 6px;
+    cursor: pointer;
+    transition: all .12s;
+    font-family: inherit;
+    user-select: none;
+  }
+  .copy-btn:hover { background: #4b5360; color: #fff; border-color: #f4d35e; }
+  .copy-btn:active { transform: translateY(1px); }
+  .copy-btn.copied { background: #2a9d8f; color: #fff; border-color: #2a9d8f; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: rgba(42, 157, 143, 0.95); color: #fff;
+    padding: 10px 20px; border-radius: 8px;
+    font-size: 13px;
+    box-shadow: 0 6px 24px rgba(0,0,0,.4);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 2000;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+  .empty { text-align: center; color: #7a8090; padding: 60px; font-size: 14px; }
+  .footer {
+    margin-top: 24px; padding: 16px;
+    text-align: center; font-size: 11px; color: #555c69;
+  }
+
+  /* 用途分类色块 */
+  .cat-三消反馈 { background: #f4a261; }
+  .cat-胜利庆祝 { background: #2a9d8f; }
+  .cat-失败复活 { background: #e76f51; }
+  .cat-卡牌交互 { background: #4a90e2; }
+  .cat-关卡障碍 { background: #d6692d; }
+  .cat-动态tile { background: #9b59b6; }
+  .cat-道具特殊 { background: #e67e22; }
+  .cat-装饰 { background: #c47cb0; }
+  .cat-商城UI { background: #16a085; }
+  .cat-每日活动 { background: #f1c40f; color: #1a1d23 !important; }
+  .cat-其他 { background: #7f8c8d; }
+
+  /* 模态详情 */
+  .modal {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85); z-index: 1000;
+    justify-content: center; align-items: center;
+  }
+  .modal.show { display: flex; }
+  .modal-content {
+    max-width: 720px; width: 92%;
+    background: #232831; border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.6);
+  }
+  .modal-preview {
+    aspect-ratio: 1; max-height: 500px;
+    background:
+      linear-gradient(45deg, #2a2f38 25%, transparent 25%, transparent 75%, #2a2f38 75%, #2a2f38),
+      linear-gradient(45deg, #2a2f38 25%, #1a1d23 25%, #1a1d23 75%, #2a2f38 75%, #2a2f38);
+    background-size: 32px 32px; background-position: 0 0, 16px 16px;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .modal-preview img { max-width: 90%; max-height: 90%; object-fit: contain; }
+  .modal-info { padding: 16px 20px; border-top: 1px solid #2a2f38; }
+  .modal-info h2 { color: #fff; font-size: 18px; }
+  .modal-info .stat { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; font-size: 12px; }
+  .modal-info .stat span { background: #353b48; padding: 3px 10px; border-radius: 6px; color: #c9d1d9; }
+  .close-btn {
+    position: fixed; top: 18px; right: 22px; font-size: 24px;
+    color: #fff; background: rgba(0,0,0,0.5); border: none;
+    width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎬 Spine 序列帧画廊</h1>
+  <span class="meta">61 资源 / <span id="cnt">176</span> 动画 · 12fps · 循环播放</span>
+  <div class="filter-bar" id="filterBar"></div>
+  <input type="text" class="search" id="search" placeholder="搜索资源/动画名…">
+  <div class="speed-bar">
+    速度
+    <button data-speed="0.5">0.5×</button>
+    <button data-speed="1" class="active">1×</button>
+    <button data-speed="2">2×</button>
+  </div>
+</header>
+
+<div class="gallery" id="gallery"></div>
+<div class="empty" id="empty" style="display:none">没有匹配的动画</div>
+<div class="footer">画廊由 SequenceFrameRenderer 数据生成 · 双击卡片查看大图</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="modal">
+  <button class="close-btn" id="closeBtn">✕</button>
+  <div class="modal-content">
+    <div class="modal-preview"><img id="modalImg"></div>
+    <div class="modal-info">
+      <h2 id="modalTitle"></h2>
+      <div class="stat" id="modalStat"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ITEMS = [{"category": "三消反馈", "cat_order": 1, "resource": "ClebrateTrumpet", "animation": "Fire", "frames": 28, "fps": 12, "duration": 2.3, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 6}, {"category": "三消反馈", "cat_order": 1, "resource": "ClebrateTrumpet", "animation": "Loop_blue", "frames": 39, "fps": 12, "duration": 3.17, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 6}, {"category": "三消反馈", "cat_order": 1, "resource": "ClebrateTrumpet01", "animation": "Loop_blue", "frames": 39, "fps": 12, "duration": 3.17, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 7}, {"category": "三消反馈", "cat_order": 1, "resource": "ClebrateTrumpet2", "animation": "Fire", "frames": 28, "fps": 12, "duration": 2.3, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 8}, {"category": "三消反馈", "cat_order": 1, "resource": "ClebrateTrumpet2", "animation": "Loop_blue", "frames": 39, "fps": 12, "duration": 3.17, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 8}, {"category": "三消反馈", "cat_order": 1, "resource": "ToastChallenge", "animation": "Fly", "frames": 24, "fps": 12, "duration": 1.93, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 56}, {"category": "三消反馈", "cat_order": 1, "resource": "ToastWellDone", "animation": "PerfectClear", "frames": 19, "fps": 12, "duration": 1.5, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 57}, {"category": "三消反馈", "cat_order": 1, "resource": "ToastWellDone", "animation": "WellDone", "frames": 19, "fps": 12, "duration": 1.5, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 57}, {"category": "三消反馈", "cat_order": 1, "resource": "ToastWellDoneNew", "animation": "WellDone", "frames": 12, "fps": 12, "duration": 1, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 58}, {"category": "三消反馈", "cat_order": 1, "resource": "Trumpet", "animation": "Appear", "frames": 29, "fps": 12, "duration": 2.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 59}, {"category": "三消反馈", "cat_order": 1, "resource": "Trumpet", "animation": "Loop", "frames": 37, "fps": 12, "duration": 3.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 59}, {"category": "胜利庆祝", "cat_order": 2, "resource": "ClearCelebrateBottom", "animation": "Celebration", "frames": 28, "fps": 12, "duration": 2.3, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 5}, {"category": "胜利庆祝", "cat_order": 2, "resource": "FlowerInFullBloom", "animation": "Appera", "frames": 12, "fps": 12, "duration": 1, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 17}, {"category": "胜利庆祝", "cat_order": 2, "resource": "NewFinishedCountBirdCrowd", "animation": "IdleBirdCrowd", "frames": 29, "fps": 12, "duration": 2.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 27}, {"category": "胜利庆祝", "cat_order": 2, "resource": "NewFinishedCountTwoBirds", "animation": "IdleTwoBirds", "frames": 29, "fps": 12, "duration": 2.37, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 28}, {"category": "胜利庆祝", "cat_order": 2, "resource": "NewFinishedCountTwoBirds", "animation": "IdleTwoBirdsShortVer", "frames": 23, "fps": 12, "duration": 1.83, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 28}, {"category": "胜利庆祝", "cat_order": 2, "resource": "PassCelebrate1", "animation": "Celebration", "frames": 24, "fps": 12, "duration": 2, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 32}, {"category": "胜利庆祝", "cat_order": 2, "resource": "wellDone3Bird", "animation": "WellDone", "frames": 12, "fps": 12, "duration": 1, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 60}, {"category": "失败复活", "cat_order": 3, "resource": "PropRemindeBird", "animation": "Bird1Appear", "frames": 6, "fps": 12, "duration": 0.5, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 35}, {"category": "失败复活", "cat_order": 3, "resource": "PropRemindeBird", "animation": "Bird1Disappear", "frames": 4, "fps": 12, "duration": 0.3, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 35}, {"category": "失败复活", "cat_order": 3, "resource": "PropRemindeBird", "animation": "Bird1Idle", "frames": 113, "fps": 12, "duration": 9.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 35}, {"category": "失败复活", "cat_order": 3, "resource": "PropRemindeBird", "animation": "Bird2Appear", "frames": 6, "fps": 12, "duration": 0.5, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 35}, {"category": "失败复活", "cat_order": 3, "resource": "PropRemindeBird", "animation": "Bird2Disappear", "frames": 7, "fps": 12, "duration": 0.53, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 35}, {"category": "失败复活", "cat_order": 3, "resource": "PropRemindeBird", "animation": "Bird2Idle", "frames": 65, "fps": 12, "duration": 5.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 35}, {"category": "失败复活", "cat_order": 3, "resource": "ReviveSorrowBird", "animation": "Cry", "frames": 33, "fps": 12, "duration": 2.67, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 45}, {"category": "卡牌交互", "cat_order": 4, "resource": "AdjustPlayBird", "animation": "correct", "frames": 27, "fps": 12, "duration": 2.2, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 0}, {"category": "卡牌交互", "cat_order": 4, "resource": "AdjustPlayBird", "animation": "error", "frames": 31, "fps": 12, "duration": 2.5, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 0}, {"category": "卡牌交互", "cat_order": 4, "resource": "AdjustPlayBird", "animation": "idle", "frames": 65, "fps": 12, "duration": 5.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 0}, {"category": "卡牌交互", "cat_order": 4, "resource": "Hand", "animation": "Down", "frames": 5, "fps": 12, "duration": 0.4, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 20}, {"category": "卡牌交互", "cat_order": 4, "resource": "Hand", "animation": "Loop", "frames": 10, "fps": 12, "duration": 0.8, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 20}, {"category": "卡牌交互", "cat_order": 4, "resource": "Hand", "animation": "StillDown", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 20}, {"category": "卡牌交互", "cat_order": 4, "resource": "Hand", "animation": "StillUp", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 20}, {"category": "卡牌交互", "cat_order": 4, "resource": "Hand", "animation": "Up", "frames": 3, "fps": 12, "duration": 0.23, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 20}, {"category": "卡牌交互", "cat_order": 4, "resource": "OrderGoodsBird", "animation": "Appear", "frames": 12, "fps": 12, "duration": 1, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 31}, {"category": "卡牌交互", "cat_order": 4, "resource": "OrderGoodsBird", "animation": "Fail", "frames": 41, "fps": 12, "duration": 3.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 31}, {"category": "卡牌交互", "cat_order": 4, "resource": "OrderGoodsBird", "animation": "Hide", "frames": 9, "fps": 12, "duration": 0.67, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 31}, {"category": "卡牌交互", "cat_order": 4, "resource": "OrderGoodsBird", "animation": "Hide1", "frames": 9, "fps": 12, "duration": 0.67, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 31}, {"category": "卡牌交互", "cat_order": 4, "resource": "OrderGoodsBird", "animation": "Idle", "frames": 48, "fps": 12, "duration": 4, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 31}, {"category": "卡牌交互", "cat_order": 4, "resource": "TileItemCurtain", "animation": "close", "frames": 12, "fps": 12, "duration": 1, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 54}, {"category": "卡牌交互", "cat_order": 4, "resource": "TileItemCurtain", "animation": "open", "frames": 15, "fps": 12, "duration": 1.17, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 54}, {"category": "卡牌交互", "cat_order": 4, "resource": "TileViewReminder", "animation": "Loop", "frames": 33, "fps": 12, "duration": 2.67, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 55}, {"category": "卡牌交互", "cat_order": 4, "resource": "TileViewReminder", "animation": "LoopLuckyBet", "frames": 33, "fps": 12, "duration": 2.67, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 55}, {"category": "关卡障碍", "cat_order": 5, "resource": "JungleChallengeVine", "animation": "Grow", "frames": 21, "fps": 12, "duration": 1.67, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 22}, {"category": "关卡障碍", "cat_order": 5, "resource": "JunglePerfectCollectVine", "animation": "Appear", "frames": 10, "fps": 12, "duration": 0.8, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 23}, {"category": "关卡障碍", "cat_order": 5, "resource": "Obstacle", "animation": "Appear", "frames": 12, "fps": 12, "duration": 0.93, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 30}, {"category": "关卡障碍", "cat_order": 5, "resource": "Obstacle", "animation": "NotUnlocked", "frames": 12, "fps": 12, "duration": 1, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 30}, {"category": "关卡障碍", "cat_order": 5, "resource": "Obstacle", "animation": "Reset", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 30}, {"category": "关卡障碍", "cat_order": 5, "resource": "Obstacle", "animation": "State1", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 30}, {"category": "关卡障碍", "cat_order": 5, "resource": "Obstacle", "animation": "State1_0", "frames": 12, "fps": 12, "duration": 0.93, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 30}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers4", "animation": "Appear", "frames": 12, "fps": 12, "duration": 0.93, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 42}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers4", "animation": "State1", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 42}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers4", "animation": "State1_0", "frames": 13, "fps": 12, "duration": 1.07, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 42}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers4", "animation": "State2", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 42}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers4", "animation": "State2_1", "frames": 13, "fps": 12, "duration": 1.07, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 42}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers4", "animation": "State3", "frames": 1, "fps": 12, "duration": 0.07, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 42}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers4", "animation": "State3_2", "frames": 9, "fps": 12, "duration": 0.73, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 42}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers4", "animation": "State4", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 42}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers4", "animation": "State4_3", "frames": 9, "fps": 12, "duration": 0.73, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 42}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "Appear", "frames": 12, "fps": 12, "duration": 0.93, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State1", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State1_0", "frames": 23, "fps": 12, "duration": 1.83, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State2", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State2_1", "frames": 13, "fps": 12, "duration": 1.07, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State3", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State3_2", "frames": 13, "fps": 12, "duration": 1.07, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State4", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State4_3", "frames": 9, "fps": 12, "duration": 0.73, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State5", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State5_4", "frames": 9, "fps": 12, "duration": 0.73, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State6", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers6", "animation": "State6_5", "frames": 9, "fps": 12, "duration": 0.73, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 43}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "Appear", "frames": 12, "fps": 12, "duration": 0.93, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State1", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State1_0", "frames": 13, "fps": 12, "duration": 1.07, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State2", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State2_1", "frames": 13, "fps": 12, "duration": 1.07, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State3", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State3_2", "frames": 13, "fps": 12, "duration": 1.07, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State4", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State4_3", "frames": 13, "fps": 12, "duration": 1.07, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State5", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State5_4", "frames": 9, "fps": 12, "duration": 0.73, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State6", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State6_5", "frames": 9, "fps": 12, "duration": 0.73, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State7", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State7_6", "frames": 9, "fps": 12, "duration": 0.73, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State8", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "RemoveBarriers8", "animation": "State8_7", "frames": 9, "fps": 12, "duration": 0.73, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 44}, {"category": "关卡障碍", "cat_order": 5, "resource": "Thorn_bottom", "animation": "show", "frames": 24, "fps": 12, "duration": 2, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 51}, {"category": "关卡障碍", "cat_order": 5, "resource": "Thorn_top", "animation": "show", "frames": 17, "fps": 12, "duration": 1.4, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 52}, {"category": "动态tile", "cat_order": 6, "resource": "DynamicTilebaseMole", "animation": "Close", "frames": 4, "fps": 12, "duration": 0.27, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 13}, {"category": "动态tile", "cat_order": 6, "resource": "DynamicTilebaseMole", "animation": "Idle", "frames": 37, "fps": 12, "duration": 3.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 13}, {"category": "动态tile", "cat_order": 6, "resource": "DynamicTilebaseRabbit", "animation": "Close", "frames": 4, "fps": 12, "duration": 0.27, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 14}, {"category": "动态tile", "cat_order": 6, "resource": "DynamicTilebaseRabbit", "animation": "Idle", "frames": 37, "fps": 12, "duration": 3.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 14}, {"category": "动态tile", "cat_order": 6, "resource": "DynamicTilebaseRockingHorse", "animation": "Idle", "frames": 37, "fps": 12, "duration": 3.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 15}, {"category": "动态tile", "cat_order": 6, "resource": "DynamicTilebaseRockingHorse", "animation": "run", "frames": 17, "fps": 12, "duration": 1.4, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 15}, {"category": "动态tile", "cat_order": 6, "resource": "DynamicTilebaseTurtle", "animation": "Close", "frames": 5, "fps": 12, "duration": 0.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 16}, {"category": "动态tile", "cat_order": 6, "resource": "DynamicTilebaseTurtle", "animation": "Idle", "frames": 37, "fps": 12, "duration": 3.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 16}, {"category": "道具特殊", "cat_order": 7, "resource": "Biscuit", "animation": "FourthFloorRapid", "frames": 37, "fps": 12, "duration": 3.03, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 2}, {"category": "道具特殊", "cat_order": 7, "resource": "BonusOrder", "animation": "Broken", "frames": 3, "fps": 12, "duration": 0.17, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 3}, {"category": "道具特殊", "cat_order": 7, "resource": "Pinata", "animation": "Appear", "frames": 18, "fps": 12, "duration": 1.43, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 33}, {"category": "道具特殊", "cat_order": 7, "resource": "Pinata", "animation": "Claim", "frames": 11, "fps": 12, "duration": 0.9, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 33}, {"category": "道具特殊", "cat_order": 7, "resource": "Pinata", "animation": "Click", "frames": 4, "fps": 12, "duration": 0.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 33}, {"category": "道具特殊", "cat_order": 7, "resource": "Pinata", "animation": "Idle", "frames": 12, "fps": 12, "duration": 1, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 33}, {"category": "道具特殊", "cat_order": 7, "resource": "Pinata1", "animation": "Appear", "frames": 18, "fps": 12, "duration": 1.43, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 34}, {"category": "道具特殊", "cat_order": 7, "resource": "Pinata1", "animation": "Claim", "frames": 11, "fps": 12, "duration": 0.9, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 34}, {"category": "道具特殊", "cat_order": 7, "resource": "Pinata1", "animation": "Click", "frames": 4, "fps": 12, "duration": 0.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 34}, {"category": "道具特殊", "cat_order": 7, "resource": "Pinata1", "animation": "Idle", "frames": 12, "fps": 12, "duration": 1, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 34}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "Collect", "frames": 3, "fps": 12, "duration": 0.23, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "CollectIn", "frames": 19, "fps": 12, "duration": 1.57, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "EnergeFull", "frames": 11, "fps": 12, "duration": 0.87, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "Idle", "frames": 121, "fps": 12, "duration": 10.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "Idle2", "frames": 121, "fps": 12, "duration": 10.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "Idle3", "frames": 6, "fps": 12, "duration": 0.47, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "Idle3In", "frames": 19, "fps": 12, "duration": 1.57, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "In", "frames": 17, "fps": 12, "duration": 1.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "OutNoUsed", "frames": 16, "fps": 12, "duration": 1.3, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "OutUsed", "frames": 8, "fps": 12, "duration": 0.6, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "_FlyLoop", "frames": 5, "fps": 12, "duration": 0.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "_In", "frames": 37, "fps": 12, "duration": 3.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "_Out", "frames": 17, "fps": 12, "duration": 1.37, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "_OutUsed-bkp", "frames": 11, "fps": 12, "duration": 0.9, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBird", "animation": "_Setup", "frames": 24, "fps": 12, "duration": 2, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 40}, {"category": "道具特殊", "cat_order": 7, "resource": "RainbowGameBirdBack", "animation": "Fly", "frames": 5, "fps": 12, "duration": 0.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 41}, {"category": "道具特殊", "cat_order": 7, "resource": "SpecialChessRocket", "animation": "Idle", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 47}, {"category": "道具特殊", "cat_order": 7, "resource": "SpecialChessRocket", "animation": "IdleRotation", "frames": 15, "fps": 12, "duration": 1.17, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 47}, {"category": "道具特殊", "cat_order": 7, "resource": "SpecialChessRocket", "animation": "IdleRotation2X", "frames": 8, "fps": 12, "duration": 0.6, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 47}, {"category": "道具特殊", "cat_order": 7, "resource": "StealCardUFO", "animation": "Idle", "frames": 17, "fps": 12, "duration": 1.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 48}, {"category": "道具特殊", "cat_order": 7, "resource": "StealCardUFO", "animation": "IdleCarried", "frames": 17, "fps": 12, "duration": 1.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 48}, {"category": "装饰", "cat_order": 8, "resource": "BirdFlyForLoadingPage", "animation": "Idle", "frames": 149, "fps": 12, "duration": 12.37, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 1}, {"category": "装饰", "cat_order": 8, "resource": "BirdFlyForLoadingPage", "animation": "IdleNoMove", "frames": 9, "fps": 12, "duration": 0.67, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 1}, {"category": "装饰", "cat_order": 8, "resource": "BirdFlyForLoadingPage", "animation": "IdleNoMoveSlow", "frames": 17, "fps": 12, "duration": 1.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 1}, {"category": "装饰", "cat_order": 8, "resource": "BirdFlyForLoadingPage", "animation": "LevelSkipIdle", "frames": 10, "fps": 12, "duration": 0.8, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 1}, {"category": "装饰", "cat_order": 8, "resource": "BirdFlyForLoadingPage", "animation": "MagicWand", "frames": 41, "fps": 12, "duration": 3.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 1}, {"category": "装饰", "cat_order": 8, "resource": "GoldenPig", "animation": "WalkInto", "frames": 29, "fps": 12, "duration": 2.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 19}, {"category": "装饰", "cat_order": 8, "resource": "GoldenPig", "animation": "loop", "frames": 6, "fps": 12, "duration": 0.43, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 19}, {"category": "装饰", "cat_order": 8, "resource": "GoldenPig", "animation": "walkOut", "frames": 5, "fps": 12, "duration": 0.4, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 19}, {"category": "装饰", "cat_order": 8, "resource": "Icon01", "animation": "Loop", "frames": 145, "fps": 12, "duration": 12.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 21}, {"category": "装饰", "cat_order": 8, "resource": "Logo", "animation": "Appear", "frames": 22, "fps": 12, "duration": 1.8, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 24}, {"category": "装饰", "cat_order": 8, "resource": "Logo", "animation": "Loop", "frames": 244, "fps": 12, "duration": 20.27, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 24}, {"category": "装饰", "cat_order": 8, "resource": "Rabbit", "animation": "Eggloop", "frames": 24, "fps": 12, "duration": 2, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 36}, {"category": "装饰", "cat_order": 8, "resource": "Rabbit2", "animation": "Rabbit2UP", "frames": 7, "fps": 12, "duration": 0.53, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 37}, {"category": "装饰", "cat_order": 8, "resource": "Rabbit2", "animation": "Rabbit2loop", "frames": 24, "fps": 12, "duration": 2, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 37}, {"category": "装饰", "cat_order": 8, "resource": "Rabbit3", "animation": "Rabbit3Transition", "frames": 43, "fps": 12, "duration": 3.5, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 38}, {"category": "装饰", "cat_order": 8, "resource": "Rabbit3", "animation": "Rabbit3UP", "frames": 31, "fps": 12, "duration": 2.57, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 38}, {"category": "装饰", "cat_order": 8, "resource": "Rabbit3", "animation": "Rabbit3loop", "frames": 41, "fps": 12, "duration": 3.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 38}, {"category": "装饰", "cat_order": 8, "resource": "Rabbit4", "animation": "Rabbit4Transition", "frames": 43, "fps": 12, "duration": 3.5, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 39}, {"category": "装饰", "cat_order": 8, "resource": "Rabbit4", "animation": "Rabbit4UP", "frames": 13, "fps": 12, "duration": 1.07, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 39}, {"category": "装饰", "cat_order": 8, "resource": "Rabbit4", "animation": "Rabbit4loop", "frames": 41, "fps": 12, "duration": 3.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 39}, {"category": "装饰", "cat_order": 8, "resource": "SunsetIsland", "animation": "Appera", "frames": 17, "fps": 12, "duration": 1.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 49}, {"category": "装饰", "cat_order": 8, "resource": "TakePhoto", "animation": "Appera", "frames": 17, "fps": 12, "duration": 1.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 50}, {"category": "商城UI", "cat_order": 9, "resource": "CheckIn", "animation": "CheckIn_Appear", "frames": 39, "fps": 12, "duration": 3.2, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 4}, {"category": "商城UI", "cat_order": 9, "resource": "CheckIn", "animation": "CheckIn_Loop", "frames": 39, "fps": 12, "duration": 3.17, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 4}, {"category": "商城UI", "cat_order": 9, "resource": "DailyStreakButton", "animation": "complete", "frames": 10, "fps": 12, "duration": 0.77, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 11}, {"category": "商城UI", "cat_order": 9, "resource": "GoldButton", "animation": "Flip_ani", "frames": 8, "fps": 12, "duration": 0.6, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 18}, {"category": "商城UI", "cat_order": 9, "resource": "GoldButton", "animation": "Flip_loop", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 18}, {"category": "商城UI", "cat_order": 9, "resource": "LuckDrawStick", "animation": "Pull", "frames": 8, "fps": 12, "duration": 0.6, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 25}, {"category": "商城UI", "cat_order": 9, "resource": "LuckDrawStick", "animation": "Show", "frames": 9, "fps": 12, "duration": 0.73, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 25}, {"category": "商城UI", "cat_order": 9, "resource": "MergeBottonBubble", "animation": "Hide", "frames": 12, "fps": 12, "duration": 1, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 26}, {"category": "商城UI", "cat_order": 9, "resource": "MergeBottonBubble", "animation": "Idle", "frames": 37, "fps": 12, "duration": 3.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 26}, {"category": "商城UI", "cat_order": 9, "resource": "ShopAdsNewUI", "animation": "Idle", "frames": 96, "fps": 12, "duration": 8, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 46}, {"category": "商城UI", "cat_order": 9, "resource": "ShopAdsNewUI", "animation": "Idle2", "frames": 96, "fps": 12, "duration": 8, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 46}, {"category": "商城UI", "cat_order": 9, "resource": "ShopAdsNewUI", "animation": "Show", "frames": 33, "fps": 12, "duration": 2.67, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 46}, {"category": "商城UI", "cat_order": 9, "resource": "Tile2DailySpinHomeEntrance", "animation": "Idle", "frames": 31, "fps": 12, "duration": 2.53, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 53}, {"category": "每日活动", "cat_order": 10, "resource": "DailyProtectBird", "animation": "Loop", "frames": 37, "fps": 12, "duration": 3.0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 9}, {"category": "每日活动", "cat_order": 10, "resource": "DailyProtectBird", "animation": "Protect", "frames": 12, "fps": 12, "duration": 1, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 9}, {"category": "每日活动", "cat_order": 10, "resource": "DailyStreakBird", "animation": "Add", "frames": 6, "fps": 12, "duration": 0.5, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 10}, {"category": "每日活动", "cat_order": 10, "resource": "DailyStreakBird", "animation": "Appear", "frames": 48, "fps": 12, "duration": 3.93, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 10}, {"category": "每日活动", "cat_order": 10, "resource": "DailyStreakBird", "animation": "Initial", "frames": 1, "fps": 12, "duration": 0, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 10}, {"category": "每日活动", "cat_order": 10, "resource": "DailyStreakBird", "animation": "Loop", "frames": 63, "fps": 12, "duration": 5.17, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 10}, {"category": "每日活动", "cat_order": 10, "resource": "DailyStreakFire", "animation": "Idle", "frames": 65, "fps": 12, "duration": 5.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 12}, {"category": "每日活动", "cat_order": 10, "resource": "DailyStreakFire", "animation": "Idle-block", "frames": 65, "fps": 12, "duration": 5.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 12}, {"category": "每日活动", "cat_order": 10, "resource": "DailyStreakFire", "animation": "Idle-ofst", "frames": 65, "fps": 12, "duration": 5.33, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 12}, {"category": "每日活动", "cat_order": 10, "resource": "NewUserBird", "animation": "Bird1", "frames": 33, "fps": 12, "duration": 2.67, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 29}, {"category": "每日活动", "cat_order": 10, "resource": "NewUserBird", "animation": "Bird2", "frames": 24, "fps": 12, "duration": 2, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 29}, {"category": "每日活动", "cat_order": 10, "resource": "NewUserBird", "animation": "Bird3", "frames": 31, "fps": 12, "duration": 2.5, "frame_duration_ms": 83.33, "width": 600, "height": 600, "index": 29}];
+
+// 路径前缀: 用相对路径定位 spine_seq 资源
+const ASSET_BASE = "../assets/resources/spine_seq";
+// 本地绝对路径前缀: 用于"复制地址"按钮 (拷出后可在 Finder/编辑器打开)
+const ASSET_LOCAL_ABS = "/Users/ivan/Documents/GitHub/tile-explorer-cocos/assets/resources/spine_seq";
+
+let currentSpeed = 1;
+let activeCategory = "全部";
+let searchTerm = "";
+
+const allCategories = [...new Set(ITEMS.map(i => i.category))]
+  .sort((a, b) => {
+    const order = ITEMS.find(i => i.category === a)?.cat_order;
+    const order2 = ITEMS.find(i => i.category === b)?.cat_order;
+    return (order || 99) - (order2 || 99);
+  });
+
+const filterBar = document.getElementById("filterBar");
+const allChip = document.createElement("span");
+allChip.className = "chip active";
+allChip.textContent = "全部 (" + ITEMS.length + ")";
+allChip.dataset.cat = "全部";
+filterBar.appendChild(allChip);
+allCategories.forEach(c => {
+  const cnt = ITEMS.filter(i => i.category === c).length;
+  const chip = document.createElement("span");
+  chip.className = "chip";
+  chip.textContent = c + " (" + cnt + ")";
+  chip.dataset.cat = c;
+  filterBar.appendChild(chip);
+});
+filterBar.addEventListener("click", e => {
+  if (e.target.classList.contains("chip")) {
+    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    e.target.classList.add("active");
+    activeCategory = e.target.dataset.cat;
+    render();
+  }
+});
+
+document.getElementById("search").addEventListener("input", e => {
+  searchTerm = e.target.value.toLowerCase().trim();
+  render();
+});
+
+document.querySelectorAll(".speed-bar button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".speed-bar button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentSpeed = parseFloat(btn.dataset.speed);
+    document.querySelectorAll(".preview img").forEach(img => {
+      const card = img.closest(".card");
+      const data = JSON.parse(card.dataset.item);
+      restartAnim(img, data);
+    });
+  });
+});
+
+const animTimers = new Map();
+
+function restartAnim(img, item) {
+  // 清掉旧的 timer
+  if (animTimers.has(img)) {
+    clearInterval(animTimers.get(img));
+  }
+  let frame = 0;
+  const total = item.frames;
+  const interval = item.frame_duration_ms / currentSpeed;
+  const update = () => {
+    const f = String(frame).padStart(3, "0");
+    img.src = ASSET_BASE + "/" + item.resource + "/" + item.animation + "/" + item.animation + "_" + f + ".png";
+    frame = (frame + 1) % total;
+  };
+  update();
+  const timer = setInterval(update, interval);
+  animTimers.set(img, timer);
+}
+
+function render() {
+  const gallery = document.getElementById("gallery");
+  // 清掉旧 timer
+  animTimers.forEach((t) => clearInterval(t));
+  animTimers.clear();
+  gallery.innerHTML = "";
+
+  const filtered = ITEMS.filter(i => {
+    if (activeCategory !== "全部" && i.category !== activeCategory) return false;
+    if (searchTerm) {
+      const s = (i.resource + " " + i.animation).toLowerCase();
+      if (!s.includes(searchTerm)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById("cnt").textContent = filtered.length;
+  document.getElementById("empty").style.display = filtered.length === 0 ? "block" : "none";
+
+  filtered.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.item = JSON.stringify(item);
+    card.innerHTML =
+      '<div class="preview">' +
+        '<span class="badge-cat cat-' + item.category + '">' + item.category + '</span>' +
+        '<span class="badge-frame">' + item.frames + '帧 · ' + item.duration + 's</span>' +
+        '<img alt="' + item.animation + '" loading="lazy">' +
+      '</div>' +
+      '<div class="info">' +
+        '<div class="name" title="' + item.resource + '">' + item.resource + '</div>' +
+        '<div class="anim" title="' + item.animation + '">▶ ' + item.animation + '</div>' +
+        '<div class="stats">' + item.width + '×' + item.height + ' · ' + item.fps + 'fps</div>' +
+      '</div>' +
+      '<div class="actions">' +
+        '<button class="copy-btn" data-copy="name" title="只复制资源名">名称</button>' +
+        '<button class="copy-btn" data-copy="full" title="资源名 / 动画名">全名</button>' +
+        '<button class="copy-btn" data-copy="path" title="本地绝对路径(到动画目录)">地址</button>' +
+      '</div>';
+    gallery.appendChild(card);
+    const img = card.querySelector("img");
+    restartAnim(img, item);
+    card.addEventListener("dblclick", (e) => {
+      // 双击不要落到按钮上
+      if (e.target.classList && e.target.classList.contains("copy-btn")) return;
+      openModal(item);
+    });
+    // 三个复制按钮
+    card.querySelectorAll(".copy-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handleCopy(btn, item);
+      });
+    });
+  });
+}
+
+function openModal(item) {
+  const modal = document.getElementById("modal");
+  modal.classList.add("show");
+  const img = document.getElementById("modalImg");
+  document.getElementById("modalTitle").textContent = item.resource + " / " + item.animation;
+  document.getElementById("modalStat").innerHTML =
+    '<span>分类: ' + item.category + '</span>' +
+    '<span>帧数: ' + item.frames + '</span>' +
+    '<span>FPS: ' + item.fps + '</span>' +
+    '<span>时长: ' + item.duration + 's</span>' +
+    '<span>尺寸: ' + item.width + '×' + item.height + '</span>';
+  // 在模态里也跑动画
+  if (animTimers.has(img)) clearInterval(animTimers.get(img));
+  let frame = 0;
+  const update = () => {
+    const f = String(frame).padStart(3, "0");
+    img.src = ASSET_BASE + "/" + item.resource + "/" + item.animation + "/" + item.animation + "_" + f + ".png";
+    frame = (frame + 1) % item.frames;
+  };
+  update();
+  animTimers.set(img, setInterval(update, item.frame_duration_ms / currentSpeed));
+}
+
+document.getElementById("closeBtn").addEventListener("click", () => {
+  document.getElementById("modal").classList.remove("show");
+  const img = document.getElementById("modalImg");
+  if (animTimers.has(img)) { clearInterval(animTimers.get(img)); animTimers.delete(img); }
+});
+document.getElementById("modal").addEventListener("click", e => {
+  if (e.target.id === "modal") document.getElementById("closeBtn").click();
+});
+
+// ========== 复制按钮 ==========
+function handleCopy(btn, item) {
+  const mode = btn.dataset.copy;
+  let text = "";
+  let label = "";
+  if (mode === "name") {
+    text = item.resource;
+    label = "资源名";
+  } else if (mode === "full") {
+    text = item.resource + " / " + item.animation;
+    label = "全名";
+  } else if (mode === "path") {
+    text = ASSET_LOCAL_ABS + "/" + item.resource + "/" + item.animation;
+    label = "路径";
+  }
+  copyText(text).then(ok => {
+    if (ok) {
+      const oldText = btn.textContent;
+      btn.textContent = "✓ 已复制";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = oldText;
+        btn.classList.remove("copied");
+      }, 1100);
+      showToast(label + " 已复制: " + (text.length > 60 ? text.slice(0, 57) + "…" : text));
+    } else {
+      showToast("复制失败,请手动复制: " + text);
+    }
+  });
+}
+
+function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+  }
+  return Promise.resolve(fallbackCopy(text));
+}
+function fallbackCopy(text) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const toast = document.getElementById("toast");
+  toast.textContent = msg;
+  toast.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+}
+
+render();
+</script>
+</body>
+</html>

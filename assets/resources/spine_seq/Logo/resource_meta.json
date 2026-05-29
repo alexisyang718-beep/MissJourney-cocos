@@ -1,0 +1,40 @@
+{
+  "index": 24,
+  "name": "Logo",
+  "id": "Logo",
+  "skel": "Logo/Logo.skel",
+  "atlas": "Logo/Logo.atlas",
+  "bounds": {
+    "h": 508.6992673254777,
+    "w": 551.223560919111,
+    "x": -282.68770007682497,
+    "y": -242.20780944824196
+  },
+  "width": 600,
+  "height": 600,
+  "bones": 94,
+  "slots": 63,
+  "skins": 1,
+  "animations": [
+    {
+      "name": "Appear",
+      "duration": 1.8000000715255735,
+      "fps": 12,
+      "frames": 22,
+      "frameDuration": 0.08333333333333333,
+      "originalFrameTime": 0.08181818506934425,
+      "width": 600,
+      "height": 600
+    },
+    {
+      "name": "Loop",
+      "duration": 20.26666831970215,
+      "fps": 12,
+      "frames": 244,
+      "frameDuration": 0.08333333333333333,
+      "originalFrameTime": 0.08306011606435307,
+      "width": 600,
+      "height": 600
+    }
+  ]
+}

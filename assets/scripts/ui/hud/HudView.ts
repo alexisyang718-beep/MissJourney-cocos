@@ -1,4 +1,4 @@
-import { _decorator, Button, Component, Graphics, Label, Node, Sprite } from 'cc';
+import { _decorator, Button, Component, Graphics, Label, Node, Sprite, view } from 'cc';
 import { BoosterType, TileId } from '../../core/Types';
 import { GameSnapshot } from '../../game/flow/GameSession';
 import { bindPressScale, colorFromHex, createLabel, createNode, createRoundButton, drawCircle, drawRect, loadSpriteFrameFromResources, playComboLabel } from '../common/UiFactory';
@@ -16,8 +16,8 @@ const BOOSTER_ICON_PATHS: Record<BoosterType, string> = {
  * true 时，HUD 关卡文字两侧显示 ◀ ▶ 按钮，可快速切换关卡查看效果。
  */
 const DEBUG_LEVEL_SWITCHER = true;
-/** 调试跳关上界（MVP-2 当前有效关卡 1-5） */
-const DEBUG_LEVEL_MAX = 5;
+/** 调试跳关上界（v1.5.5 当前有效关卡 1-20） */
+const DEBUG_LEVEL_MAX = 20;
 
 export interface HudHandlers {
     onBack: () => void;
@@ -71,12 +71,11 @@ export class HudView extends Component {
     // ----------------- 顶部 HUD -----------------
 
     private createTopBar(handlers: HudHandlers): void {
-        const topY = 842;
+        const topY = view.getVisibleSize().height / 2 - 60;   // 适配刘海
+        const edgeX = view.getVisibleSize().width / 2 - 70;   // 适配窄屏
 
-        // v1.5：返回按钮（左上）+ 设置按钮（紧挨返回）
-        // 用反编译来的原版图标 hud_back / hud_setting
-        this.createHudIconButton('BackBtn', -440, topY, 'art/ui/hud_back', () => handlers.onBack());
-        this.createHudIconButton('SettingBtn', -340, topY, 'art/ui/hud_setting',
+        this.createHudIconButton('BackBtn', -edgeX, topY, 'art/ui/hud_back', () => handlers.onBack());
+        this.createHudIconButton('SettingBtn', -edgeX + 100, topY, 'art/ui/hud_setting',
             () => handlers.onSetting ? handlers.onSetting() : this.showToast('设置功能敬请期待'));
 
         // 中间关卡文字

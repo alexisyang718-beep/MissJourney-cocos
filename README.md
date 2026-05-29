@@ -1,6 +1,30 @@
 # tile-explorer-cocos
 
-Tile Explorer-like Cocos Creator playable MVP. 当前 `main` 是团队协作基线：一关可玩、竖屏、高保真临时素材、基础遮挡、三消、托盘、BGM/SFX、基础动效。
+Tile Explorer-like Cocos Creator playable MVP. 一关可玩、竖屏、高保真临时素材、基础遮挡、三消、托盘、BGM/SFX、基础动效。
+
+---
+
+## 📌 当前状态
+
+| 项 | 值 |
+|---|---|
+| **主干版本** | v1.5.3（已发线上 H5） |
+| **开发分支** | `merge/feat-ui-full-v1.5.5` |
+| **完整变更记录** | [CHANGELOG.md](./CHANGELOG.md) |
+| **AI 协作约定** | [AGENTS.md](./AGENTS.md) |
+| **架构文档** | [TileMatch_Developer_Handbook.md](../TileMatch_Developer_Handbook.md) |
+
+线上：https://allen615898416-droid.github.io/tile-explorer-pages/
+
+### 最近大版本
+
+- **v1.5.5**（开发中）— 合入 feat/ui 全量（序列帧动画 / 槽抖动 / 飞入动效 / Combo 飞字）+ 体验收敛（砖块阴影删除 / 间隙 0.96 / 多层关卡居中修正）
+- **v1.5.3** — 1-20 关 + 4 类玩法机制（cover / crow / golden / piggy）+ slotLockRight + 原版瓷砖音效
+- **v1.5.2** — 三消瀑布特效 v6.3 + 结算弹窗 + 复活逻辑
+- **v1.5.1** — 首页 / 设置 / 地图三场景 + 个人信息弹窗
+- **v1.5.0** — 三消碎片瀑布特效初版
+
+---
 
 ## Quick Start
 
@@ -43,3 +67,5 @@ git checkout -b feat/your-task-name
 2. 导入资源必须同时提交 `.meta` 文件。
 3. 不提交 `library/`、`temp/`、`build/`、`profiles/`、`node_modules/`。
 4. 禁止微信 zip 覆盖工程；只通过 Git 同步。
+5. 每次发版前必须更新 `CHANGELOG.md` + 打 git tag `v1.X.Y`。
+

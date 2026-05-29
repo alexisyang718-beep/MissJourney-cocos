@@ -1,4 +1,4 @@
-import { _decorator, Button, Component, Node, ScrollView, Sprite } from 'cc';
+import { _decorator, Button, Component, Node, ScrollView, Sprite, view } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { LevelId } from '../../core/Types';
 import { ChapterModel } from '../../data/models/ChapterModel';
@@ -68,8 +68,9 @@ export class LevelSelectView extends Component {
         drawRect(bg, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight, colorFromHex('#3A6BB8'), undefined, 0, 0);
 
         // 顶部条：返回按钮 + LOGO
-        const topY = 842;
-        this.makeBackButton(-440, topY);
+        const topY = view.getVisibleSize().height / 2 - 60;   // 适配刘海
+        const edgeX = view.getVisibleSize().width / 2 - 70;   // 适配窄屏
+        this.makeBackButton(-edgeX, topY);
         const logoNode = createNode(this.node, 'MapLogo', 0, topY, 380, 100);
         const logoSprite = logoNode.addComponent(Sprite);
         logoSprite.sizeMode = Sprite.SizeMode.CUSTOM;

@@ -1,0 +1,30 @@
+{
+  "index": 53,
+  "name": "Tile2DailySpinHomeEntrance",
+  "id": "Tile2DailySpinHomeEntrance",
+  "skel": "Tile2DailySpinHomeEntrance/Tile2DailySpinHomeEntrance.skel",
+  "atlas": "Tile2DailySpinHomeEntrance/Tile2DailySpinHomeEntrance.atlas",
+  "bounds": {
+    "h": 138.78930411019434,
+    "w": 137.00000617255748,
+    "x": -68.1635161564654,
+    "y": -68.94358062744138
+  },
+  "width": 600,
+  "height": 600,
+  "bones": 6,
+  "slots": 4,
+  "skins": 1,
+  "animations": [
+    {
+      "name": "Idle",
+      "duration": 2.533333539962769,
+      "fps": 12,
+      "frames": 31,
+      "frameDuration": 0.08333333333333333,
+      "originalFrameTime": 0.08172043677299255,
+      "width": 600,
+      "height": 600
+    }
+  ]
+}
