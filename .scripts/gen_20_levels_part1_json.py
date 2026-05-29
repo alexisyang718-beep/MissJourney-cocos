@@ -39,13 +39,36 @@ CHAPTERS_PATH = ROOT / 'assets' / 'resources' / 'config' / 'game' / 'chapters.js
 with open(TILE_TYPES_PATH, 'r', encoding='utf-8') as f:
     ALL_TYPES = [t['id'] for t in json.load(f)]
 
+# v7.4：视觉相似的 tile 组（同组内只允许选 1 个，避免玩家肉眼分不清）
+# 例如 flower_orange / flower_yellow 都是橙黄色万寿菊，几乎一模一样
+VISUALLY_SIMILAR_GROUPS = [
+    {'flower_orange', 'flower_yellow'},   # 两种都是橙黄色万寿菊
+]
+
 
 def chapter_tile_pool(country: str, n_types: int) -> list:
     seed = sum(ord(c) for c in country) * 7 + 11
     rng = random.Random(seed)
     pool = ALL_TYPES[:]
     rng.shuffle(pool)
-    return pool[:n_types]
+    # v7.4：保证 pool 前 n_types 不出现视觉相似冲突
+    chosen = []
+    used_groups = set()
+    for t in pool:
+        # 检查 t 是否属于已被使用的相似组
+        in_group = None
+        for i, group in enumerate(VISUALLY_SIMILAR_GROUPS):
+            if t in group:
+                in_group = i
+                break
+        if in_group is not None and in_group in used_groups:
+            continue  # 该相似组已有代表，跳过
+        chosen.append(t)
+        if in_group is not None:
+            used_groups.add(in_group)
+        if len(chosen) >= n_types:
+            break
+    return chosen
 
 
 # ---------------------------------------------------------------- 棋盘形状
@@ -69,29 +92,38 @@ def shape_mask(rows: int, cols: int, kind: str) -> set:
         return _heart_mask(rows, cols)
     if kind == 'diamond':
         return _diamond_mask(rows, cols)
+    if kind == 'butterfly':
+        return _butterfly_mask(rows, cols)
+    if kind == 'sun':            # 日字形（双框上下叠）
+        return _sun_mask(rows, cols)
+    if kind == 'flower':         # 花型（梅花五瓣）
+        return _flower_mask(rows, cols)
+    if kind == 'regular':        # 常规形（圆角矩形：去四角）
+        return _regular_mask(rows, cols)
     return masked
 
 
 def _heart_mask(rows: int, cols: int) -> set:
-    """心形棋盘：v6.3 更明显的心形轮廓
-
-    设计思路（6×7）：
-      0: ·■■·■■·   ← 左右两瓣顶（中间留 V 凹）
-      1: ■■■■■■■   ← 双瓣最宽
+    """爱心形（v7 严格照参考图重做）：
+    参考图: 顶部双瓣 + V凹中央 + 整体收尖到 1 格底
+    
+    设计 6×7（左右严格轴对称）：
+      0: ·■■·■■·   ← 双心瓣（中央 1 格 V 凹）
+      1: ■■■■■■■   ← 心瓣最宽
       2: ■■■■■■■   ← 中段
-      3: ·■■■■■·   ← 收紧
-      4: ··■■■··   ← 三角
-      5: ···■···   ← 心尖
-    可用格 = 5+7+7+5+3+1 = 28 格
+      3: ·■■■■■·   ← 收尖第 1 步
+      4: ··■■■··   ← 收尖第 2 步
+      5: ···■···   ← 心尖（1 格）
+    可用格 = 5+7+7+5+3+1 = 28
     """
     if rows == 6 and cols == 7:
         grid = [
-            "0110110",  # 心瓣顶 + V 凹
-            "1111111",  # 心瓣最宽
-            "1111111",  # 中段
-            "0111110",  # 收紧
-            "0011100",  # 三角
-            "0001000",  # 心尖
+            "0110110",
+            "1111111",
+            "1111111",
+            "0111110",
+            "0011100",
+            "0001000",
         ]
     elif rows == 7 and cols == 7:
         grid = [
@@ -104,7 +136,7 @@ def _heart_mask(rows: int, cols: int) -> set:
             "0001000",
         ]
     else:
-        # 通用降级：上半圆 + 下半三角
+        # 通用降级
         masked = set()
         cx = (cols - 1) / 2
         for r in range(rows):
@@ -129,9 +161,38 @@ def _heart_mask(rows: int, cols: int) -> set:
 
 
 def _diamond_mask(rows: int, cols: int) -> set:
-    """菱形：以中心点向外，曼哈顿距离 > radius 的格子屏蔽"""
+    """菱形/钻石（v7 照图修正）：
+    参考图: 上下对称的钻石，最宽中间 7 格，向上下各收 3 步到 1 格尖
+    
+    设计 7×7（左右严格轴对称）：
+      0: ···■···   ← 上尖
+      1: ··■■■··
+      2: ·■■■■■·
+      3: ■■■■■■■   ← 最宽（中央）
+      4: ·■■■■■·
+      5: ··■■■··
+      6: ···■···   ← 下尖
+    可用格 = 1+3+5+7+5+3+1 = 25
+    """
+    if rows == 7 and cols == 7:
+        grid = [
+            "0001000",
+            "0011100",
+            "0111110",
+            "1111111",
+            "0111110",
+            "0011100",
+            "0001000",
+        ]
+        masked = set()
+        for r, line in enumerate(grid):
+            for c, ch in enumerate(line):
+                if ch == '0':
+                    masked.add((r, c))
+        return masked
+    # 通用降级（曼哈顿距离）
     cy, cx = (rows - 1) / 2, (cols - 1) / 2
-    radius = min(rows, cols) / 2 + 0.6  # 略放宽
+    radius = min(rows, cols) / 2 + 0.6
     masked = set()
     for r in range(rows):
         for c in range(cols):
@@ -140,10 +201,177 @@ def _diamond_mask(rows: int, cols: int) -> set:
     return masked
 
 
+def _butterfly_mask(rows: int, cols: int) -> set:
+    """蝴蝶形/王冠形（v7 照图修正）：
+    参考图实际是 W 形 / 王冠形：4 根上凸柱 + 中央稍低柱 + 中段凹下连通
+    
+    设计 7×7（左右严格轴对称）：
+      0: ■·■·■·■   ← 王冠尖
+      1: ■■■·■■■
+      2: ■■■■■■■   ← 上半部相连
+      3: ·■■■■■·   ← 腰
+      4: ■■■■■■■
+      5: ■■■■■■■   ← 下半部稳定
+      6: ■·■·■·■   ← 下尖（对称）
+    可用格 = 4+6+7+5+7+7+4 = 40
+    """
+    if rows == 7 and cols == 7:
+        grid = [
+            "1010101",
+            "1110111",
+            "1111111",
+            "0111110",
+            "1111111",
+            "1110111",
+            "1010101",
+        ]
+        masked = set()
+        for r, line in enumerate(grid):
+            for c, ch in enumerate(line):
+                if ch == '0':
+                    masked.add((r, c))
+        return masked
+    # 通用降级
+    masked = set()
+    cy = (rows - 1) / 2
+    wing_r = min(rows, cols) / 3.2
+    for r in range(rows):
+        for c in range(cols):
+            lc = cols * 0.27
+            rc = cols * 0.73
+            d_left = abs(r - cy) + abs(c - lc)
+            d_right = abs(r - cy) + abs(c - rc)
+            in_body = abs(c - (cols - 1) / 2) <= 0.5 and 1 <= r <= rows - 2
+            if not in_body and min(d_left, d_right) > wing_r:
+                masked.add((r, c))
+    return masked
+
+
+def _sun_mask(rows: int, cols: int) -> set:
+    """日字形/工字形（v7 照图修正）：
+    参考图实际是工字形/哑铃形：上下两个粗矩形 + 中间细颈连接
+    
+    设计 7×7（左右严格轴对称）：
+      0: ■■■■■■■   ← 上盘
+      1: ■■■■■■■
+      2: ··■■■··   ← 颈部上
+      3: ··■■■··   ← 颈部
+      4: ··■■■··   ← 颈部下
+      5: ■■■■■■■
+      6: ■■■■■■■   ← 下盘
+    可用格 = 7+7+3+3+3+7+7 = 37
+    """
+    if rows == 7 and cols == 7:
+        grid = [
+            "1111111",
+            "1111111",
+            "0011100",
+            "0011100",
+            "0011100",
+            "1111111",
+            "1111111",
+        ]
+        masked = set()
+        for r, line in enumerate(grid):
+            for c, ch in enumerate(line):
+                if ch == '0':
+                    masked.add((r, c))
+        return masked
+    # 通用降级：上下盘 + 中颈
+    masked = set()
+    mid_top = rows // 2 - 1
+    mid_bot = rows // 2 + 1
+    pad = cols // 3
+    for r in range(rows):
+        for c in range(cols):
+            if mid_top <= r <= mid_bot:
+                # 颈部：只留中央 pad 范围
+                if c < pad or c >= cols - pad:
+                    masked.add((r, c))
+    return masked
+
+
+def _flower_mask(rows: int, cols: int) -> set:
+    """花型/方钻形（v7 照图修正）：
+    参考图实际是 45° 方钻 / 八边形（不是花瓣！）：
+    四角去掉，中央菱形扩展成八边形
+    
+    设计 7×7（左右严格轴对称）：
+      0: ··■■■··   ← 顶 3
+      1: ·■■■■■·
+      2: ■■■■■■■   ← 中央 7
+      3: ■■■■■■■
+      4: ■■■■■■■
+      5: ·■■■■■·
+      6: ··■■■··   ← 底 3
+    可用格 = 3+5+7+7+7+5+3 = 37（八边形）
+    """
+    if rows == 7 and cols == 7:
+        grid = [
+            "0011100",
+            "0111110",
+            "1111111",
+            "1111111",
+            "1111111",
+            "0111110",
+            "0011100",
+        ]
+        masked = set()
+        for r, line in enumerate(grid):
+            for c, ch in enumerate(line):
+                if ch == '0':
+                    masked.add((r, c))
+        return masked
+    # 通用降级：圆形
+    masked = set()
+    cy, cx = (rows - 1) / 2, (cols - 1) / 2
+    radius = min(rows, cols) / 2 + 0.3
+    for r in range(rows):
+        for c in range(cols):
+            if (r - cy) ** 2 + (c - cx) ** 2 > radius ** 2:
+                masked.add((r, c))
+    return masked
+
+
+def _regular_mask(rows: int, cols: int) -> set:
+    """常规形/不规则圆角块（v7 照图修正）：
+    参考图实际是接近满铺 + 边缘有几个凹凸（不规则但仍轴对称）
+    
+    设计 7×7（左右严格轴对称）：
+      0: ·■■■■■·   ← 顶部去左右角
+      1: ■■■■■■■
+      2: ■■■■■■■
+      3: ■■■■■■■   ← 中央满铺
+      4: ■■■■■■■
+      5: ■■■■■■■
+      6: ·■■■■■·   ← 底部去左右角
+    可用格 = 5+7+7+7+7+7+5 = 45
+    """
+    if rows == 7 and cols == 7:
+        return {
+            (0, 0), (0, cols - 1),
+            (rows - 1, 0), (rows - 1, cols - 1),
+        }
+    return {(0, 0), (0, cols - 1), (rows - 1, 0), (rows - 1, cols - 1)}
+
+
 # ---------------------------------------------------------------- 形状解析
 
 def parse_board_spec(text: str):
-    """解析 Excel 棋盘描述文字，返回 (rows, cols, shape_kind)"""
+    """解析 Excel 棋盘描述文字，返回 (rows, cols, shape_kind)
+
+    形状关键词识别 → 默认尺寸：
+      正方形5*5             → (5, 5, 'square')
+      正方形6*6 + 去掉四角   → (6, 6, 'square_no_corner')
+      正方形6*6             → (6, 6, 'square')
+      长方形6*7             → (6, 7, 'rect_no_corner_8')
+      爱心形                → (6, 7, 'heart')      ※ 兼容历史
+      菱形                 → (7, 7, 'diamond')
+      蝴蝶形                → (7, 7, 'butterfly')
+      日字形                → (7, 7, 'sun')
+      花型                 → (7, 7, 'flower')
+      常规形                → (7, 7, 'regular')   ※ 圆角矩形（去四角）
+    """
     if '正方形' in text and '5*5' in text:
         return (5, 5, 'square')
     if '正方形' in text and '6*6' in text and '去掉' in text:
@@ -153,9 +381,17 @@ def parse_board_spec(text: str):
     if '长方形' in text and ('6*7' in text or '6×7' in text):
         return (6, 7, 'rect_no_corner_8')
     if '爱心' in text:
-        return (6, 7, 'heart')
+        return (6, 7, 'heart')   # 6×7 心形（顶部双瓣 → 心尖）
     if '菱形' in text:
         return (7, 7, 'diamond')
+    if '蝴蝶' in text:
+        return (7, 7, 'butterfly')
+    if '日字' in text:
+        return (7, 7, 'sun')
+    if '花型' in text or '花形' in text:
+        return (7, 7, 'flower')
+    if '常规' in text:
+        return (7, 7, 'regular')
     raise ValueError(f'未识别的棋盘描述：{text}')
 
 
@@ -171,14 +407,49 @@ def parse_count(s):
 
 # ---------------------------------------------------------------- 国家 → 章节 / bg
 
-# 国家 → background path（占位，UI 后续替换）
+# v7.6：每关精细背景图（基于 main 引入的章节资源）
+#   - 阿根廷 5 张 argentina_01~05 完美对应关 4-8（5 关 5 图）
+#   - 法国 3 关：每关分配一张 france_*.png，通用兜底 levelbg_france
+#   - 瑞典/美国资源较少：循环 + 主题图（圣诞/印度/巴西/集市/中国新年）
+LEVEL_BG = {
+    # 法国 (关 1-3) ─ 凡尔赛宫 / 普罗旺斯薰衣草 / 埃菲尔铁塔
+    1:  'art/bg/levelbg_france',           # 普罗旺斯薰衣草 → 通用法国大图（薰衣草 + 城堡）
+    2:  'art/bg/levelbg_france_04',        # 埃菲尔铁塔 → france_04（按 main 命名习惯）
+    3:  'art/bg/levelbg_france_50',        # 凡尔赛宫 → france_50（宫殿风）
+    # 阿根廷 (关 4-8) ─ 5 张关卡专属图 1:1 对应 ⭐
+    4:  'art/bg/levelbg_argentina_01',     # 伊瓜苏瀑布
+    5:  'art/bg/levelbg_argentina_02',     # 佩里托莫雷诺冰川
+    6:  'art/bg/levelbg_argentina_03',     # 洛斯冰川国家公园
+    7:  'art/bg/levelbg_argentina_04',     # 塔兰帕雅国家公园
+    8:  'art/bg/levelbg_argentina_05',     # 蒙特莱昂国家公园
+    # 瑞典 (关 9-14) ─ 2 张专属 + 通用循环
+    9:  'art/bg/levelbg_sweden_01',
+    10: 'art/bg/levelbg_sweden_02',
+    11: 'art/bg/levelbg_sweden',           # 通用瑞典 jpg
+    12: 'art/bg/levelbg_sweden_01',
+    13: 'art/bg/levelbg_sweden_02',
+    14: 'art/bg/levelbg_sweden',
+    # 美国 (关 15-20) ─ 没有 usa 专属图，复用 main 引入的"世界主题"图
+    15: 'art/bg/levelbg_brazil',           # 巴西足球（暖色调）
+    16: 'art/bg/levelbg_india',            # 印度排灯节
+    17: 'art/bg/levelbg_china_ny',         # 中国新年
+    18: 'art/bg/levelbg_christmas',        # 圣诞节
+    19: 'art/bg/levelbg_bazaar',           # 中东大集市
+    20: 'art/bg/levelbg_brazil',           # 兜底
+}
+
+# 国家 → 通用兜底背景（兼容旧逻辑）
 COUNTRY_BG = {
     '法国': 'art/bg/levelbg_france',
     '阿根廷': 'art/bg/levelbg_argentina',
+    '瑞典': 'art/bg/levelbg_sweden',
+    '美国': 'art/bg/levelbg_brazil',  # 美国没有专属，用巴西兜底
 }
 COUNTRY_CHAPTER = {
-    '法国': ('fr', '法国', '欧洲风情'),
-    '阿根廷': ('ar', '阿根廷', '南美探索'),
+    '法国': ('france', '法国', '欧洲风情'),
+    '阿根廷': ('argentina', '阿根廷', '南美探索'),
+    '瑞典': ('sweden', '瑞典', '北欧之光'),
+    '美国': ('usa', '美国', '北美风采'),
 }
 
 
@@ -324,7 +595,9 @@ def gen_level(row: dict, idx: int) -> dict:
     # 玩法机制
     crow = parse_count(row['crow'])
     cover = parse_count(row['cover'])
-    piggy = parse_count(row['piggy'])
+    # v7.11：取消「难度3-范围遮挡」（小猪），所有关卡均不再生成 piggies
+    #        Excel 的 piggy 列保留以便日后回溯，但生成器忽略它。
+    piggy = 0
     lock = parse_count(row['lock'])
     golden = parse_count(row['golden'])
 
@@ -373,7 +646,8 @@ def gen_level(row: dict, idx: int) -> dict:
     # 国家 → 章节 / 背景
     country = str(row['country'])
     chapter_id = COUNTRY_CHAPTER.get(country, ('unknown', country, country))[0]
-    background = COUNTRY_BG.get(country, 'art/bg/levelbg_france')
+    # v7.6：优先用按关 ID 的精细背景，兜底用国家通用 bg
+    background = LEVEL_BG.get(level_id, COUNTRY_BG.get(country, 'art/bg/levelbg_france'))
 
     mechanics = {}
     if crow > 0:
@@ -391,7 +665,7 @@ def gen_level(row: dict, idx: int) -> dict:
 
     level = {
         'id': level_id,
-        'name': f'Level {level_id} · {row["bg_name"]}',
+        'name': f'第{level_id}关 · {country}',
         'difficulty': min(5, max(1, math.ceil(level_id / 4))),
         'chapterId': chapter_id,
         'rows': rows,
@@ -535,26 +809,38 @@ def place_tiles_by_layer_v2(available, piggy_quads, piggy_blocked_layer,
             continue
 
         # ---- v6.3 关键：压小猪层 = 4 张 tile 完全重叠到小猪正中心 ----
+        # v7.10：改为 4 张分散到 piggy 2×2 quad 的 4 个整数格
+        #   旧版：4 张全 (piggy.row+0.5, piggy.col+0.5) 重叠 → 视觉堆叠（用户截图问题）
+        #   新版：4 张分别放在 (r,c)(r,c+1)(r+1,c)(r+1,c+1)，正好覆盖小猪 2×2 区域
         if (piggy_blocked_layer is not None
                 and code_layer == piggy_blocked_layer + 1
                 and piggies_data):
-            chosen_special = []  # (row, col) 可为小数
+            chosen_special = []  # (row, col)
             for piggy in piggies_data:
-                # 4 张 tile 全部位于小猪正中心（小数坐标 piggy.row+0.5, piggy.col+0.5）
-                cr = piggy['row'] + 0.5
-                cc = piggy['col'] + 0.5
-                for _ in range(4):
-                    chosen_special.append((cr, cc))
-            # 总数应该 = piggies * 4，余下名额从普通格子取（少见情况）
+                pr, pc = piggy['row'], piggy['col']
+                # 4 张 tile 分散到 2×2 quad 的 4 个整数格
+                for dr, dc in ((0, 0), (0, 1), (1, 0), (1, 1)):
+                    chosen_special.append((pr + dr, pc + dc))
+            # 总数应该 = piggies * 4，余下名额从普通格子取
             remaining = n - len(chosen_special)
             if remaining > 0:
-                # 候选：上一层用过的格子（向中心收拢）
-                below = layer_cells.get(code_layer - 1, [])
-                base_pool = [rc for rc in below if rc not in piggy_quads]
-                base_pool.sort(key=lambda rc: (
-                    abs(rc[1] - cx_avg) + abs(rc[0] - cy_avg) * 0.5,
-                ))
-                used = set()
+                # v7.10：当压小猪层同时是最表面层时，余下名额改为「全 available 中央紧凑取」
+                #         排除 piggy_quads（4 个 quad 格已被 chosen_special 占用，避免重复 stack）
+                is_also_top = (code_layer == total_layers - 1)
+                already_used = set(chosen_special)
+                if is_also_top:
+                    base_pool = [rc for rc in available if rc not in already_used]
+                    base_pool.sort(key=lambda rc: (
+                        abs(rc[1] - cx_avg) + abs(rc[0] - cy_avg),
+                    ))
+                else:
+                    # 候选：上一层用过的格子（向中心收拢）
+                    below = layer_cells.get(code_layer - 1, [])
+                    base_pool = [rc for rc in below if rc not in already_used]
+                    base_pool.sort(key=lambda rc: (
+                        abs(rc[1] - cx_avg) + abs(rc[0] - cy_avg) * 0.5,
+                    ))
+                used = set(already_used)
                 for rc in base_pool:
                     if remaining <= 0:
                         break
@@ -564,7 +850,7 @@ def place_tiles_by_layer_v2(available, piggy_quads, piggy_blocked_layer,
                     used.add(rc)
                     remaining -= 1
                 if remaining > 0:
-                    rest = [rc for rc in available if rc not in piggy_quads and rc not in used]
+                    rest = [rc for rc in available if rc not in used]
                     rng.shuffle(rest)
                     for rc in rest[:remaining]:
                         chosen_special.append(rc)
@@ -575,7 +861,12 @@ def place_tiles_by_layer_v2(available, piggy_quads, piggy_blocked_layer,
             continue
 
         # 普通 layer 处理
+        is_top_layer = (code_layer == total_layers - 1)
         if code_layer == 0:
+            base_pool = available[:]
+        elif is_top_layer:
+            # v7.4：最表面层不继承下层位置，直接从全部 available 挑中央紧凑区
+            #        让玩家最先看到的那层集中在棋盘中央，可点性强
             base_pool = available[:]
         else:
             below = layer_cells.get(code_layer - 1, [])
@@ -587,9 +878,33 @@ def place_tiles_by_layer_v2(available, piggy_quads, piggy_blocked_layer,
         if piggy_blocked_layer == code_layer and piggy_quads:
             base_pool = [rc for rc in base_pool if rc not in piggy_quads]
 
-        base_pool.sort(key=lambda rc: (
-            abs(rc[1] - cx_avg) + abs(rc[0] - cy_avg) * 0.5,
-        ))
+        # v7.4 排序策略分两类：
+        #   - 最表面层（code_layer = total_layers - 1）：按距棋盘几何中心 紧凑排序
+        #     让玩家最先看到的那层 tile 集中在中央，可点性更强
+        #   - 其他中间/底层：按"形状保持式排序"——优先选 mask 边缘格子，撑起整体轮廓
+        available_set = set(available)
+        if is_top_layer:
+            # 表面层：曼哈顿距离最小者优先（紧凑围中心）
+            base_pool.sort(key=lambda rc: (
+                abs(rc[1] - cx_avg) + abs(rc[0] - cy_avg),
+            ))
+        else:
+            # 中间/底层：形状保持式（边缘格优先），排序规则（升序，越前越优先）：
+            #   1) 是否是 mask 边缘格子（边缘=0 优先, 内部=1）
+            #   2) 离棋盘几何中心的距离（次要：内部时向中心收拢）
+            def _shape_score(rc):
+                r, c = rc
+                is_edge = 0
+                for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    nr, nc = r + dr, c + dc
+                    if (nr, nc) not in available_set:
+                        is_edge = 1
+                        break
+                return (
+                    -is_edge,  # 边缘格优先（值越小越前）
+                    abs(c - cx_avg) + abs(r - cy_avg) * 0.5,
+                )
+            base_pool.sort(key=_shape_score)
 
         chosen = []
         for rc in base_pool:
@@ -665,18 +980,39 @@ def write_meta(json_path: Path, level_id: int):
 # ---------------------------------------------------------------- chapters.json
 
 def write_chapters_json():
+    # v7.6：按 main 版字段结构（id 用国名英文 + flagEmoji + mapThumbnail）
     chapters = [
         {
-            'id': 'fr', 'name': '法国', 'landmarkName': '欧洲风情',
-            'description': '法国 · 关 1-6',
+            'id': 'france', 'name': '法国', 'landmarkName': '埃菲尔铁塔',
+            'description': '巴黎，浪漫之都的薰衣草与铁塔黄昏。',
             'backgroundImage': 'art/bg/levelbg_france',
-            'levelRange': [1, 6], 'unlockAfterLevel': None, 'order': 1,
+            'mapThumbnail': 'art/bg/levelbg_france',
+            'flagEmoji': '🇫🇷',
+            'levelRange': [1, 3], 'unlockAfterLevel': None, 'order': 1,
         },
         {
-            'id': 'ar', 'name': '阿根廷', 'landmarkName': '南美探索',
-            'description': '阿根廷 · 关 7-20',
+            'id': 'argentina', 'name': '阿根廷', 'landmarkName': '巴塔哥尼亚',
+            'description': '南美草原与冰川的交响。',
             'backgroundImage': 'art/bg/levelbg_argentina',
-            'levelRange': [7, 20], 'unlockAfterLevel': 6, 'order': 2,
+            'mapThumbnail': 'art/bg/levelbg_argentina',
+            'flagEmoji': '🇦🇷',
+            'levelRange': [4, 8], 'unlockAfterLevel': 3, 'order': 2,
+        },
+        {
+            'id': 'sweden', 'name': '瑞典', 'landmarkName': '斯德哥尔摩',
+            'description': '北欧极光与中世纪城堡。',
+            'backgroundImage': 'art/bg/levelbg_sweden',
+            'mapThumbnail': 'art/bg/levelbg_sweden',
+            'flagEmoji': '🇸🇪',
+            'levelRange': [9, 14], 'unlockAfterLevel': 8, 'order': 3,
+        },
+        {
+            'id': 'usa', 'name': '美国', 'landmarkName': '自由女神像',
+            'description': '北美都会与自然奇景的对话。',
+            'backgroundImage': 'art/bg/levelbg_usa',
+            'mapThumbnail': 'art/bg/levelbg_usa',
+            'flagEmoji': '🇺🇸',
+            'levelRange': [15, 20], 'unlockAfterLevel': 14, 'order': 4,
         },
     ]
     if CHAPTERS_PATH.exists():
@@ -710,7 +1046,7 @@ def main():
     # 3) 读 Excel
     df = pd.read_excel(XLSX_PATH)
     df.columns = ['lvl', 'country', 'bg_name', 'bg_png', 'slot', 'board',
-                  'total', 'types', 'layers', 'l0', 'l1', 'l2', 'l3',
+                  'board_img', 'total', 'types', 'layers', 'l0', 'l1', 'l2', 'l3',
                   'crow', 'cover', 'piggy', 'lock', 'golden']
     df = df.iloc[1:].reset_index(drop=True)
     df = df[df['lvl'].notna()].copy()

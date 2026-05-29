@@ -1,12 +1,12 @@
 {
   "id": 15,
-  "name": "Level 15 · 洛斯冰川国家公园",
+  "name": "第15关 · 美国",
   "difficulty": 4,
-  "chapterId": "argentina",
-  "rows": 6,
+  "chapterId": "usa",
+  "rows": 7,
   "cols": 7,
   "layers": 3,
-  "background": "art/bg/levelbg_argentina",
+  "background": "art/bg/levelbg_brazil",
   "tileBase": "art/tile_base/base_fluff",
   "slotCapacity": 7,
   "masked": [
@@ -16,30 +16,14 @@
     ],
     [
       0,
-      1
-    ],
-    [
-      0,
-      5
-    ],
-    [
-      0,
       6
     ],
     [
-      5,
+      6,
       0
     ],
     [
-      5,
-      1
-    ],
-    [
-      5,
-      5
-    ],
-    [
-      5,
+      6,
       6
     ]
   ],
@@ -66,462 +50,462 @@
   "tiles": [
     {
       "id": "L015_T001",
-      "type": "flower_yellow",
-      "row": 2,
+      "type": "flower_orange",
+      "row": 0,
       "col": 3,
       "layer": 0
     },
     {
       "id": "L015_T002",
-      "type": "snowflake",
-      "row": 3,
+      "type": "golden",
+      "row": 6,
       "col": 3,
       "layer": 0
     },
     {
       "id": "L015_T003",
-      "type": "chili",
-      "row": 1,
-      "col": 3,
+      "type": "peach",
+      "row": 0,
+      "col": 2,
       "layer": 0
     },
     {
       "id": "L015_T004",
-      "type": "flower_yellow",
-      "row": 4,
-      "col": 3,
+      "type": "flower_orange",
+      "row": 0,
+      "col": 4,
       "layer": 0
     },
     {
       "id": "L015_T005",
-      "type": "mango",
-      "row": 0,
-      "col": 3,
+      "type": "snowflake",
+      "row": 6,
+      "col": 2,
       "layer": 0
     },
     {
       "id": "L015_T006",
-      "type": "ice",
-      "row": 2,
-      "col": 2,
+      "type": "leaf",
+      "row": 6,
+      "col": 4,
       "layer": 0
     },
     {
       "id": "L015_T007",
-      "type": "flower_orange",
-      "row": 2,
-      "col": 4,
+      "type": "ginkgo",
+      "row": 3,
+      "col": 0,
       "layer": 0
     },
     {
       "id": "L015_T008",
-      "type": "fire",
+      "type": "peach",
       "row": 3,
-      "col": 2,
+      "col": 6,
       "layer": 0
     },
     {
       "id": "L015_T009",
-      "type": "kiwi",
-      "row": 3,
-      "col": 4,
+      "type": "fire",
+      "row": 0,
+      "col": 1,
       "layer": 0
     },
     {
       "id": "L015_T010",
-      "type": "flower_orange",
-      "row": 5,
-      "col": 3,
+      "type": "ginkgo",
+      "row": 0,
+      "col": 5,
       "layer": 0
     },
     {
       "id": "L015_T011",
-      "type": "battery_blue",
-      "row": 1,
-      "col": 2,
+      "type": "flower_purple",
+      "row": 2,
+      "col": 0,
       "layer": 0
     },
     {
       "id": "L015_T012",
-      "type": "battery_blue",
-      "row": 1,
-      "col": 4,
+      "type": "flower_purple",
+      "row": 2,
+      "col": 6,
       "layer": 0
     },
     {
       "id": "L015_T013",
-      "type": "leaf_green",
+      "type": "lemon",
       "row": 4,
-      "col": 2,
+      "col": 0,
       "layer": 0
     },
     {
       "id": "L015_T014",
-      "type": "leaf_green",
+      "type": "lemon",
       "row": 4,
-      "col": 4,
+      "col": 6,
       "layer": 0
     },
     {
       "id": "L015_T015",
-      "type": "battery_blue",
-      "row": 0,
-      "col": 2,
+      "type": "flower_purple",
+      "row": 6,
+      "col": 1,
       "layer": 0
     },
     {
       "id": "L015_T016",
-      "type": "kiwi",
-      "row": 0,
-      "col": 4,
+      "type": "fire",
+      "row": 6,
+      "col": 5,
       "layer": 0
     },
     {
       "id": "L015_T017",
-      "type": "chili",
-      "row": 2,
-      "col": 1,
+      "type": "peach",
+      "row": 1,
+      "col": 0,
       "layer": 0
     },
     {
       "id": "L015_T018",
-      "type": "ice",
-      "row": 2,
-      "col": 5,
+      "type": "leaf",
+      "row": 1,
+      "col": 6,
       "layer": 0
     },
     {
       "id": "L015_T019",
-      "type": "flower_orange",
-      "row": 3,
-      "col": 1,
+      "type": "ginkgo",
+      "row": 5,
+      "col": 0,
       "layer": 0
     },
     {
       "id": "L015_T020",
-      "type": "snowflake",
-      "row": 3,
-      "col": 5,
+      "type": "golden",
+      "row": 5,
+      "col": 6,
       "layer": 0
     },
     {
       "id": "L015_T021",
-      "type": "ice",
-      "row": 5,
-      "col": 2,
+      "type": "leaf",
+      "row": 3,
+      "col": 3,
       "layer": 0
     },
     {
       "id": "L015_T022",
-      "type": "leaf_green",
-      "row": 5,
-      "col": 4,
+      "type": "lemon",
+      "row": 2,
+      "col": 3,
       "layer": 0
     },
     {
       "id": "L015_T023",
-      "type": "flower_orange",
-      "row": 1,
-      "col": 1,
+      "type": "ginkgo",
+      "row": 4,
+      "col": 3,
       "layer": 0
     },
     {
       "id": "L015_T024",
-      "type": "leaf_green",
+      "type": "lemon",
       "row": 1,
-      "col": 5,
+      "col": 3,
       "layer": 0
     },
     {
       "id": "L015_T025",
-      "type": "kiwi",
-      "row": 2,
+      "type": "fire",
+      "row": 0,
       "col": 3,
       "layer": 1
     },
     {
       "id": "L015_T026",
-      "type": "snowflake",
-      "row": 3,
+      "type": "golden",
+      "row": 6,
       "col": 3,
       "layer": 1
     },
     {
       "id": "L015_T027",
-      "type": "fire",
-      "row": 4,
-      "col": 3,
+      "type": "gem_purple",
+      "row": 0,
+      "col": 4,
       "layer": 1
     },
     {
       "id": "L015_T028",
-      "type": "battery_blue",
-      "row": 1,
-      "col": 3,
+      "type": "flower_purple",
+      "row": 6,
+      "col": 4,
       "layer": 1
     },
     {
       "id": "L015_T029",
-      "type": "flower_yellow",
-      "row": 2,
-      "col": 4,
+      "type": "flower_orange",
+      "row": 0,
+      "col": 2,
       "layer": 1
     },
     {
       "id": "L015_T030",
-      "type": "battery_blue",
-      "row": 3,
-      "col": 4,
+      "type": "flower_purple",
+      "row": 6,
+      "col": 2,
       "layer": 1
     },
     {
       "id": "L015_T031",
-      "type": "chili",
-      "row": 2,
-      "col": 2,
+      "type": "peach",
+      "row": 3,
+      "col": 0,
       "layer": 1
     },
     {
       "id": "L015_T032",
-      "type": "mango",
+      "type": "snowflake",
       "row": 3,
-      "col": 2,
+      "col": 6,
       "layer": 1
     },
     {
       "id": "L015_T033",
-      "type": "snowflake",
+      "type": "golden",
       "row": 0,
-      "col": 3,
+      "col": 1,
       "layer": 1
     },
     {
       "id": "L015_T034",
-      "type": "flower_orange",
-      "row": 5,
-      "col": 3,
+      "type": "ginkgo",
+      "row": 4,
+      "col": 0,
       "layer": 1
     },
     {
       "id": "L015_T035",
-      "type": "chili",
-      "row": 1,
-      "col": 2,
+      "type": "peach",
+      "row": 6,
+      "col": 1,
       "layer": 1
     },
     {
       "id": "L015_T036",
-      "type": "chili",
+      "type": "peach",
       "row": 4,
-      "col": 4,
+      "col": 6,
       "layer": 1
     },
     {
       "id": "L015_T037",
-      "type": "mango",
-      "row": 4,
-      "col": 2,
+      "type": "gem_purple",
+      "row": 0,
+      "col": 5,
       "layer": 1
     },
     {
       "id": "L015_T038",
-      "type": "kiwi",
-      "row": 1,
-      "col": 4,
+      "type": "fire",
+      "row": 6,
+      "col": 5,
       "layer": 1
     },
     {
       "id": "L015_T039",
-      "type": "snowflake",
-      "row": 0,
-      "col": 4,
+      "type": "golden",
+      "row": 2,
+      "col": 0,
       "layer": 1
     },
     {
       "id": "L015_T040",
-      "type": "flower_orange",
+      "type": "gem_purple",
       "row": 2,
-      "col": 1,
+      "col": 6,
       "layer": 1
     },
     {
       "id": "L015_T041",
-      "type": "flower_yellow",
-      "row": 3,
-      "col": 1,
+      "type": "flower_orange",
+      "row": 1,
+      "col": 0,
       "layer": 1
     },
     {
       "id": "L015_T042",
-      "type": "flower_yellow",
-      "row": 5,
-      "col": 4,
+      "type": "flower_orange",
+      "row": 1,
+      "col": 6,
       "layer": 1
     },
     {
       "id": "L015_T043",
-      "type": "flower_yellow",
-      "row": 0,
-      "col": 2,
+      "type": "flower_orange",
+      "row": 5,
+      "col": 0,
       "layer": 1
     },
     {
       "id": "L015_T044",
-      "type": "ice",
-      "row": 2,
-      "col": 5,
+      "type": "leaf",
+      "row": 5,
+      "col": 6,
       "layer": 1
     },
     {
       "id": "L015_T045",
-      "type": "mango",
+      "type": "snowflake",
       "row": 3,
-      "col": 5,
+      "col": 3,
       "layer": 1
     },
     {
       "id": "L015_T046",
-      "type": "snowflake",
-      "row": 5,
-      "col": 2,
+      "type": "golden",
+      "row": 4,
+      "col": 3,
       "layer": 1
     },
     {
       "id": "L015_T047",
-      "type": "mango",
-      "row": 1,
-      "col": 5,
+      "type": "snowflake",
+      "row": 2,
+      "col": 3,
       "layer": 1
     },
     {
       "id": "L015_T048",
-      "type": "chili",
+      "type": "gem_purple",
       "row": 1,
-      "col": 1,
+      "col": 3,
       "layer": 1
     },
     {
       "id": "L015_T049",
-      "type": "fire",
-      "row": 4,
-      "col": 1,
+      "type": "gem_purple",
+      "row": 3,
+      "col": 5,
       "layer": 1
     },
     {
       "id": "L015_T050",
-      "type": "battery_blue",
-      "row": 3,
-      "col": 6,
+      "type": "flower_purple",
+      "row": 1,
+      "col": 1,
       "layer": 1
     },
     {
       "id": "L015_T051",
-      "type": "kiwi",
+      "type": "fire",
       "row": 4,
-      "col": 0,
+      "col": 4,
       "layer": 1
     },
     {
       "id": "L015_T052",
-      "type": "ice",
-      "row": 4,
-      "col": 6,
+      "type": "leaf",
+      "row": 3,
+      "col": 1,
       "layer": 1
     },
     {
       "id": "L015_T053",
-      "type": "fire",
-      "row": 2,
-      "col": 0,
-      "layer": 1
-    },
-    {
-      "id": "L015_T054",
-      "type": "battery_blue",
-      "row": 1,
-      "col": 0,
-      "layer": 1
-    },
-    {
-      "id": "L015_T055",
-      "type": "leaf_green",
-      "row": 1,
-      "col": 6,
-      "layer": 1
-    },
-    {
-      "id": "L015_T056",
-      "type": "ice",
+      "type": "gem_purple",
       "row": 4,
       "col": 5,
       "layer": 1
     },
     {
+      "id": "L015_T054",
+      "type": "flower_purple",
+      "row": 4,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L015_T055",
+      "type": "lemon",
+      "row": 2,
+      "col": 5,
+      "layer": 1
+    },
+    {
+      "id": "L015_T056",
+      "type": "leaf",
+      "row": 4,
+      "col": 1,
+      "layer": 1
+    },
+    {
       "id": "L015_T057",
-      "type": "battery_blue",
-      "row": 3,
-      "col": 0,
+      "type": "flower_purple",
+      "row": 2,
+      "col": 2,
       "layer": 1
     },
     {
       "id": "L015_T058",
-      "type": "battery_blue",
-      "row": 2,
-      "col": 6,
+      "type": "flower_purple",
+      "row": 1,
+      "col": 4,
       "layer": 1
     },
     {
       "id": "L015_T059",
-      "type": "fire",
+      "type": "gem_purple",
       "row": 3,
       "col": 3,
       "layer": 2
     },
     {
       "id": "L015_T060",
-      "type": "leaf_green",
+      "type": "lemon",
       "row": 2,
       "col": 3,
       "layer": 2
     },
     {
       "id": "L015_T061",
+      "type": "gem_purple",
+      "row": 3,
+      "col": 2,
+      "layer": 2
+    },
+    {
+      "id": "L015_T062",
+      "type": "snowflake",
+      "row": 3,
+      "col": 4,
+      "layer": 2
+    },
+    {
+      "id": "L015_T063",
       "type": "fire",
       "row": 4,
       "col": 3,
       "layer": 2
     },
     {
-      "id": "L015_T062",
-      "type": "mango",
+      "id": "L015_T064",
+      "type": "snowflake",
       "row": 1,
       "col": 3,
       "layer": 2
     },
     {
-      "id": "L015_T063",
-      "type": "kiwi",
-      "row": 3,
-      "col": 4,
-      "layer": 2
-    },
-    {
-      "id": "L015_T064",
-      "type": "fire",
+      "id": "L015_T065",
+      "type": "gem_purple",
       "row": 2,
       "col": 2,
       "layer": 2
     },
     {
-      "id": "L015_T065",
-      "type": "fire",
-      "row": 5,
-      "col": 3,
-      "layer": 2
-    },
-    {
       "id": "L015_T066",
-      "type": "fire",
+      "type": "ginkgo",
       "row": 2,
       "col": 4,
       "layer": 2

@@ -27,3 +27,9 @@ todo.md
 # 工具临时输出（图集切图临时目录，不入仓）
 assets/scripts/tools/_atlas_out/
 backup/
+
+# v7.11: 大体积参考图，本地分析用，不入仓
+docs/board_refs/
+
+# Cocos 服务配置（本地生成，每个开发者不同）
+settings/v2/packages/cocos-service.json
