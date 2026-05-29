@@ -71,7 +71,7 @@ export class HudView extends Component {
     // ----------------- 顶部 HUD -----------------
 
     private createTopBar(handlers: HudHandlers): void {
-        const topY = view.getVisibleSize().height / 2 - 120;   // v1.5.6：安全缝 60→120 适配刘海
+        const topY = view.getVisibleSize().height / 2 - 150;   // v1.5.7：安全缝 120→150 进一步避让刘海
         const edgeX = view.getVisibleSize().width / 2 - 70;   // 适配窄屏
 
         this.createHudIconButton('BackBtn', -edgeX, topY, 'art/ui/hud_back', () => handlers.onBack());
@@ -163,10 +163,10 @@ export class HudView extends Component {
     // ----------------- 底部 Booster -----------------
 
     private createBottomBoosters(onBooster: (type: BoosterType) => void): void {
-        // 3 个道具等距分布
-        this.createBoosterButton('undo', -300, -792, onBooster);
-        this.createBoosterButton('hint', 0, -792, onBooster);
-        this.createBoosterButton('shuffle', 300, -792, onBooster);
+        // 3 个道具等距分布；v1.5.7：y -792 → -752 上移 40，与棋盘留出更大间距
+        this.createBoosterButton('undo', -300, -752, onBooster);
+        this.createBoosterButton('hint', 0, -752, onBooster);
+        this.createBoosterButton('shuffle', 300, -752, onBooster);
     }
 
     private createBoosterButton(type: BoosterType, x: number, y: number, onBooster: (type: BoosterType) => void): void {

@@ -159,7 +159,7 @@ export class LevelFlowController extends Component {
 
     /**
      * v1.5.3：在 BoardManager.setup 之前给 level.tiles 注入机制：
-     * - covered：只在最顶层随机标 N 张
+     * - covered：v7.9 改为在「所有 tile」中随机标 N 张（不再限定最顶层）
      * - golden：随机选一张已有 tile，在其位置叠一层金色 tile
      */
     private applyLevelMechanicsBeforeBoard(level: LevelModel): void {
@@ -169,11 +169,13 @@ export class LevelFlowController extends Component {
         level.tiles = level.tiles.filter((tile) => !tile.id.startsWith('GOLDEN_'));
 
         const maxLayer = Math.max(...level.tiles.map((tile) => tile.layer));
-        const topLayerTiles = level.tiles.filter((tile) => tile.layer === maxLayer);
 
         const coverCount = m.coverTileCount ?? 0;
         if (coverCount > 0) {
-            const picked = this.pickRandomTrue(topLayerTiles, coverCount);
+            // v7.9：从全部 tile 里随机抽 N 张做遮挡（之前仅 layer === maxLayer 的最顶层）
+            //   被压在下层的 covered tile 会等到上层被消除才有机会被点击/揭开，
+            //   形成「随机出现的遮挡 tile」体验。
+            const picked = this.pickRandomTrue(level.tiles, coverCount);
             picked.forEach((tile) => { tile.covered = true; });
         }
 
@@ -403,8 +405,8 @@ export class LevelFlowController extends Component {
         this.fitDesignToCanvas();
         this.drawGameBackground();
 
-        // Slot：中心 y=650, 高 134 → 底边 y=583（视觉上槽位再低 20px）
-        const SLOT_Y = 650, SLOT_H = 134;
+        // Slot：v1.5.7 中心 y 650→610（下移 40，更接近棋盘上方留给刘海/HUD 的空间）
+        const SLOT_Y = 610, SLOT_H = 134;
         const slotNode = createNode(this.node, 'Slot', 0, SLOT_Y, 980, SLOT_H);
         slotNode.setSiblingIndex(10);
         this.slot = slotNode.addComponent(SlotManager);
@@ -417,8 +419,9 @@ export class LevelFlowController extends Component {
         // Slot/Booster 的坐标是 GameRoot 全局坐标，传给 BoardManager 前必须减去 BOARD_Y。
         // 注意：这里传"真实边界"，不要预先加 SAFETY_GAP；BoardManager 会按左右同款 margin
         // 自己内缩，保证棋盘到托盘/道具的上下距离和左右边距同理。
+        // v1.5.7：Booster 中心 -792 → -752（上移 40），顶边 = -752 + 100 = -652
         const SLOT_VISUAL_BOTTOM = SLOT_Y - SLOT_H / 2 - 20;
-        const BOOSTER_VISUAL_TOP = -792 + 100;
+        const BOOSTER_VISUAL_TOP = -752 + 100;
         this.board.setSafeArea(
             SLOT_VISUAL_BOTTOM - BOARD_Y,
             BOOSTER_VISUAL_TOP - BOARD_Y,
@@ -577,17 +580,33 @@ export class LevelFlowController extends Component {
             const slotResult = this.slot.addTile(tile);
 
             if (isGolden) {
-                // v1.5.3：金色星星固定消除它覆盖的原 tile 类型；若旧关卡未记录，再兜底用槽内邻居类型。
-                const targetType = this.board.getGoldenTargetType(tileId) ?? this.slot.getNeighborTypeOfTile(tile.id);
+                // v7.11：金色 tile 消除规则
+                //   ① 取槽内紧邻金色的相邻 type 作为目标 type；若无邻居则兜底 goldenTargetType
+                //   ② 棋盘上找离金色 tile 物理坐标最近的 *2 张* 该 type tile，移除
+                //   ③ 槽内清掉「金色自己 + 紧邻金色那 1 张同 type tile」
+                //   总效果：1 张槽内邻居 + 2 张棋盘最近同 type + 金色自己 = 4 个对象消失
+                const targetType = this.slot.getNeighborTypeOfTile(tile.id) ?? this.board.getGoldenTargetType(tileId);
                 if (targetType && targetType !== 'golden') {
-                    const ids = this.board.getAllTilesOfType(targetType);
-                    if (ids.length > 0) {
-                        this.board.forceRemoveTiles(ids);
+                    // 棋盘上离金色 tile 最近的 2 张同 type
+                    const nearestIds = this.board.getNearestTilesOfType(targetType, tileId, 2);
+                    if (nearestIds.length > 0) {
+                        this.board.forceRemoveTiles(nearestIds);
                     }
-                    this.slot.removeTilesByPredicate((slotTile) => slotTile.type === targetType || slotTile.id === tile.id);
+                    // 槽内只清掉金色自己 + 「紧邻金色的 1 张同 type tile」
+                    const slotIds = this.slot.getTileIds();
+                    const slotTypes = this.slot.getCurrentTypes();
+                    const goldenIdx = slotIds.indexOf(tile.id);
+                    let neighborSlotId: TileId | null = null;
+                    if (goldenIdx >= 0) {
+                        if (slotTypes[goldenIdx + 1] === targetType) neighborSlotId = slotIds[goldenIdx + 1];
+                        else if (slotTypes[goldenIdx - 1] === targetType) neighborSlotId = slotIds[goldenIdx - 1];
+                    }
+                    this.slot.removeTilesByPredicate((slotTile) =>
+                        slotTile.id === tile.id || slotTile.id === neighborSlotId,
+                    );
                     this.audio.play('match', 1.0);
                     this.playMatchEffect([this.slot.getSlotWorldPosition(Math.max(0, this.slot.getCount()))]);
-                    this.syncSnapshot(`Golden cleared all ${targetType}.`);
+                    this.syncSnapshot(`Golden cleared 2 nearest ${targetType}.`);
                 } else {
                     this.slot.removeTilesByPredicate((slotTile) => slotTile.id === tile.id);
                     this.syncSnapshot('Golden vanished (no target).');

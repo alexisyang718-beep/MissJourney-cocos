@@ -7,7 +7,10 @@
     "backgroundImage": "art/bg/levelbg_france",
     "mapThumbnail": "art/bg/levelbg_france",
     "flagEmoji": "🇫🇷",
-    "levelRange": [1, 6],
+    "levelRange": [
+      1,
+      3
+    ],
     "unlockAfterLevel": null,
     "order": 1
   },
@@ -19,8 +22,11 @@
     "backgroundImage": "art/bg/levelbg_argentina",
     "mapThumbnail": "art/bg/levelbg_argentina",
     "flagEmoji": "🇦🇷",
-    "levelRange": [7, 20],
-    "unlockAfterLevel": 6,
+    "levelRange": [
+      4,
+      8
+    ],
+    "unlockAfterLevel": 3,
     "order": 2
   },
   {
@@ -31,8 +37,26 @@
     "backgroundImage": "art/bg/levelbg_sweden",
     "mapThumbnail": "art/bg/levelbg_sweden",
     "flagEmoji": "🇸🇪",
-    "levelRange": [21, 80],
-    "unlockAfterLevel": 20,
+    "levelRange": [
+      9,
+      14
+    ],
+    "unlockAfterLevel": 8,
     "order": 3
+  },
+  {
+    "id": "usa",
+    "name": "美国",
+    "landmarkName": "自由女神像",
+    "description": "北美都会与自然奇景的对话。",
+    "backgroundImage": "art/bg/levelbg_usa",
+    "mapThumbnail": "art/bg/levelbg_usa",
+    "flagEmoji": "🇺🇸",
+    "levelRange": [
+      15,
+      20
+    ],
+    "unlockAfterLevel": 14,
+    "order": 4
   }
 ]

@@ -624,6 +624,28 @@ export class BoardManager extends Component {
             .map((t) => t.id);
     }
 
+    /**
+     * v7.10：取离指定 tile 物理坐标最近的 N 张同 type tile id（按欧式距离升序）
+     * 用于金色 tile 触发"消除最近 N 张"机制：
+     *   以 fromTileId 的 layoutX/Y 为参考点，输出 count 张距离最小的同 type tile。
+     *   排除自己 + 已消除 / 已选中的 tile。
+     */
+    getNearestTilesOfType(type: TileTypeId, fromTileId: TileId, count: number): TileId[] {
+        const fromTile = this.findTile(fromTileId);
+        if (!fromTile) return [];
+        const candidates = this.tiles.filter((t) =>
+            !t.removed && !t.selected
+            && t.type === type
+            && t.id !== fromTileId,
+        );
+        candidates.sort((a, b) => {
+            const da = (a.layoutX - fromTile.layoutX) ** 2 + (a.layoutY - fromTile.layoutY) ** 2;
+            const db = (b.layoutX - fromTile.layoutX) ** 2 + (b.layoutY - fromTile.layoutY) ** 2;
+            return da - db;
+        });
+        return candidates.slice(0, count).map((t) => t.id);
+    }
+
     /** v1.5.3 直接强行标记移除（用于金色 tile 全消，不走 selected → matched 流程） */
     forceRemoveTiles(tileIds: TileId[]): void {
         tileIds.forEach((id) => {
@@ -676,20 +698,38 @@ export class BoardManager extends Component {
             createLabel(node, 'pigFace', '🐷', 0, 0, Math.round(size * 1.2),
                 colorFromHex('#FFFFFF'), size * 2, size * 2);
 
-            // v1.5.5：小猪 sibling 应该 > 同 layer 的 tile，< layer+1 的 tile（让上层 cover tile 真正盖住小猪）
-            // 旧实现 findLastSiblingIndexOfLayer 返回的是 sortedTiles 数组索引，不等于 this.node.children 的实际 sibling 顺序，
-            // 导致小猪反而盖住了 cover tile。这里改成在 this.node.children 中找 layer=coverLayer 的最后一个 tile node。
+            // v7.10：修复小猪被外圈 tile 视觉盖住（stagger 偏移导致非 quad 区的高层 tile 越界压到小猪粉框）
+            //   旧方案：小猪 sibling 紧跟 layer === coverLayer 的最后一张 → 上一层 (coverLayer+1) 全部 tile 都在小猪之上，
+            //          包括「外圈非 quad 区」的那些 tile，stagger 偏移后视觉上盖住小猪粉框。
+            //   新方案：① 把小猪 sibling 提到 *所有 tile* 之上（确保不被任何外圈 tile 视觉压住）
+            //          ② 再把「真正覆盖小猪的 4 张 cover tile」（layer === coverLayer+1 且
+            //             row/col 命中中心点 / 2×2 quad 整数格）显式抬到小猪 sibling 之上
+            //   语义结果：小猪正好夹在「层 coverLayer 与覆盖区 4 张 cover tile」之间。
             const myLayer = piggy.coverLayer ?? 0;
-            let insertSiblingIndex = -1;
+            const centerCol = piggy.col + 0.5;
+            const centerRow = piggy.row + 0.5;
+            // ① 小猪先到顶
+            let topSibling = -1;
+            this.actors.forEach((actor) => {
+                const idx = actor.node.getSiblingIndex();
+                if (idx > topSibling) topSibling = idx;
+            });
+            node.setSiblingIndex(topSibling + 1);
+            // ② 把覆盖小猪的 cover tile 抬到小猪之上
+            //   v7.10 兼容两种布局：
+            //   - 旧（4 张完全重叠）：t.row=centerRow 且 t.col=centerCol
+            //   - 新（4 张分散到 2×2 quad 4 格）：t.row ∈ [piggy.row, piggy.row+1] 且 t.col ∈ [piggy.col, piggy.col+1]
+            const piggySibling = node.getSiblingIndex();
             this.actors.forEach((actor, tileId) => {
                 const t = this.tiles.find((tt) => tt.id === tileId);
-                if (!t || t.layer !== myLayer) return;
-                const idx = actor.node.getSiblingIndex();
-                if (idx > insertSiblingIndex) insertSiblingIndex = idx;
+                if (!t) return;
+                if (t.layer !== myLayer + 1) return;
+                const isCenterOverlap = Math.abs(t.row - centerRow) < 0.01 && Math.abs(t.col - centerCol) < 0.01;
+                const isInQuad = t.row >= piggy.row && t.row <= piggy.row + 1
+                    && t.col >= piggy.col && t.col <= piggy.col + 1;
+                if (!isCenterOverlap && !isInQuad) return;
+                actor.node.setSiblingIndex(piggySibling + 1);
             });
-            if (insertSiblingIndex >= 0) {
-                node.setSiblingIndex(insertSiblingIndex + 1);
-            }
             this.piggyNodes.set(piggy.id, node);
         });
     }
@@ -705,8 +745,10 @@ export class BoardManager extends Component {
     }
 
     /**
-     * v1.5.3 检查每只小猪：当其上一层（coverLayer+1）4 张完全重叠在中心的
+     * v1.5.3 检查每只小猪：当其上一层（coverLayer+1）覆盖 piggy 2×2 区域的
      *  tile 全部消除后，移除小猪
+     * v7.10：判定从「中心点重合 (row+0.5, col+0.5)」改为「2×2 区域内任意整数格 (row..row+1, col..col+1)」，
+     *        以兼容新版 4 张分散到 4 个格子的小猪覆盖布局。
      */
     private checkAndRemovePiggies(): void {
         if (this.piggies.length === 0) return;
@@ -715,12 +757,16 @@ export class BoardManager extends Component {
             const layer = piggy.coverLayer ?? 0;
             const centerRow = piggy.row + 0.5;
             const centerCol = piggy.col + 0.5;
-            // 找 layer == (coverLayer+1) 且 (row, col) ≈ (centerRow, centerCol) 的 tile
-            const stillCovered = this.tiles.some((t) =>
-                !t.removed && t.layer > layer
-                && Math.abs(t.row - centerRow) < 0.01
-                && Math.abs(t.col - centerCol) < 0.01,
-            );
+            // v7.10：兼容两种 cover 布局
+            //   - 旧布局：4 张完全重叠在中心 (row+0.5, col+0.5)
+            //   - 新布局：4 张分散到 quad 4 格 (row, col), (row, col+1), (row+1, col), (row+1, col+1)
+            const stillCovered = this.tiles.some((t) => {
+                if (t.removed || t.layer <= layer) return false;
+                if (Math.abs(t.row - centerRow) < 0.01 && Math.abs(t.col - centerCol) < 0.01) return true;
+                if (t.row >= piggy.row && t.row <= piggy.row + 1
+                    && t.col >= piggy.col && t.col <= piggy.col + 1) return true;
+                return false;
+            });
             if (stillCovered) {
                 remaining.push(piggy);
             } else {
