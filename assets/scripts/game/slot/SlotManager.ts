@@ -108,9 +108,15 @@ export class SlotManager extends Component {
     private computeLayout(): { cellSize: number; step: number; startX: number; slotWidth: number } {
         const cap = this.capacity;
         const slotWidth = 980;
-        const cellSize = Math.min(98, Math.floor((slotWidth - (cap - 1) * 8) / cap));
-        const step = cellSize + 8;
-        const startX = -((cap - 1) * step) / 2;
+        // v1.5.5：N 个格子均匀分布，左右边距 = 格子间距
+        // 总宽 = N*cellSize + (N+1)*gap，gap 即两格中心距 - cellSize
+        // 设 cellSize=Math.min(98, ...)，自动算 gap 让左右边距 = gap
+        const minGap = 8;
+        const cellSize = Math.min(98, Math.floor((slotWidth - (cap + 1) * minGap) / cap));
+        const gap = (slotWidth - cap * cellSize) / (cap + 1);
+        const step = cellSize + gap;
+        // 第 1 格中心 = -slotWidth/2 + gap + cellSize/2
+        const startX = -slotWidth / 2 + gap + cellSize / 2;
         return { cellSize, step, startX, slotWidth };
     }
 
@@ -187,23 +193,24 @@ export class SlotManager extends Component {
 
     /**
      * v1.6: 整条 hub 槽抖动 (放大→缩小→恢复, 1s 完成)
-     * - small : 放大 5%, 缩小 5%
-     * - medium: 放大 10%, 缩小 5%
-     * - large : 放大 15%, 缩小 10%
+     * v1.5.5：幅度大幅收敛（旧版最大 +15%/-10% 会让 980 宽槽在窄屏出屏）
+     * - small : ±2%
+     * - medium: ±3%
+     * - large : ±5%
      */
     public playShake(level: ShakeLevel): void {
         const params: Record<ShakeLevel, { up: number; down: number }> = {
-            small:  { up: 0.05, down: 0.05 },
-            medium: { up: 0.10, down: 0.05 },
-            large:  { up: 0.15, down: 0.10 },
+            small:  { up: 0.02, down: 0.02 },
+            medium: { up: 0.03, down: 0.02 },
+            large:  { up: 0.05, down: 0.03 },
         };
         const { up, down } = params[level];
         const target = this.node;
         target.setScale(new Vec3(1, 1, 1));
         tween(target)
-            .to(0.25, { scale: new Vec3(1 + up, 1 + up, 1) })
-            .to(0.50, { scale: new Vec3(1 - down, 1 - down, 1) })
-            .to(0.25, { scale: new Vec3(1, 1, 1) })
+            .to(0.18, { scale: new Vec3(1 + up, 1 + up, 1) })
+            .to(0.40, { scale: new Vec3(1 - down, 1 - down, 1) })
+            .to(0.22, { scale: new Vec3(1, 1, 1) })
             .start();
     }
 

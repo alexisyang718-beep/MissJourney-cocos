@@ -157,6 +157,8 @@ export class TileActor extends Component {
             onDone();
             return;
         }
+        // v1.5.5：飞入过程置顶层级，避免被棋盘上其他 tile 遮挡
+        this.node.setSiblingIndex(99999);
         const startScale = this.node.scale.x;
         const targetScale = 0.78;
         const startRot = this.node.angle;
