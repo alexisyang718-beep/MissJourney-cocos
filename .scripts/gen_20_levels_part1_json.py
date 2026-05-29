@@ -800,6 +800,19 @@ def place_tiles_by_layer_v2(available, piggy_quads, piggy_blocked_layer,
             if next_layer < total_layers:
                 code_layer_count[next_layer] = code_layer_count.get(next_layer, 0) + overflow
 
+    # v7.12：金字塔化—— 强制 code_layer_count 单调递减（底大顶小）
+    #   Excel 设计数字 l0..l3 物理意义"每层 tile 数"，但 Excel 经常给出
+    #   底层 < 中层（如 L11: 底10, 中32, 顶8），导致中层 tile 上方无下层支撑 → 悬空。
+    #   解决：保持各层数字总和不变，但**把数字降序重排**，让底层永远 ≥ 上层。
+    #   语义变化：Excel 原 [底, 中下, 中上, 顶] → 排序后变成 [max, ..., min]。
+    #   保留总 tile 数 = total，保留每层"具体数字"（只是分层归属换了）。
+    counts_pyramid = sorted(
+        [code_layer_count.get(i, 0) for i in range(total_layers)],
+        reverse=True,  # 大→小：code_layer 0(底) 拿最大数字
+    )
+    for code_layer in range(total_layers):
+        code_layer_count[code_layer] = counts_pyramid[code_layer]
+
     layer_cells = {}
 
     for code_layer in range(total_layers):
@@ -861,19 +874,30 @@ def place_tiles_by_layer_v2(available, piggy_quads, piggy_blocked_layer,
             continue
 
         # 普通 layer 处理
+        # v7.12：保证「上层 cells ⊆ 下层 cells」，杜绝悬空 tile。
+        #   旧逻辑 v7.4：最表面层和 code_layer 0 都直接从 available 取，
+        #     当 target[0] (Excel l3, 最底)  <  target[layers-1] (Excel l0, 最顶) 时，
+        #     上层位置可能落在下层未占用的格子 → tile 视觉悬空。
+        #   新逻辑：先推算每层「最少占位 cells 数」needed[i] = max(target[i:])，
+        #     这样自动保证「上层 cells ⊆ 下层 cells」(即每个上层格必有下层支撑)。
+        #     - 数量上仍按原 target 放 tile（设计意图保留）
+        #     - 占位上扩展到 needed，但只在该层 layer_cells 标记 "支撑可用"（不真放 tile）
+        #   注：layer_cells[code_layer] 现在表示「该层及以下的 cells 集合」（即"楼层地基"）
         is_top_layer = (code_layer == total_layers - 1)
         if code_layer == 0:
+            # 最底层：作为整栋楼的地基，cells 数 = max(所有层 target)
+            # 这样上方任何一层都不会落到地基外
+            max_target = max(code_layer_count.get(L, 0) for L in range(total_layers))
             base_pool = available[:]
-        elif is_top_layer:
-            # v7.4：最表面层不继承下层位置，直接从全部 available 挑中央紧凑区
-            #        让玩家最先看到的那层集中在棋盘中央，可点性强
-            base_pool = available[:]
+            target_cells = max_target
         else:
+            # 上层：从下层 cells 中取（保证 ⊆ 关系）
             below = layer_cells.get(code_layer - 1, [])
-            # 上层 base：取下层用过的格子（向中心收拢的 cover 关系）
             base_pool = list({rc for rc in below if isinstance(rc[0], int)} | piggy_quads)
             if not base_pool:
                 base_pool = available[:]
+            # 该层 cells 数 = max(本层及以上所有 target)，保证更上层也 ⊆ 本层
+            target_cells = max(code_layer_count.get(L, 0) for L in range(code_layer, total_layers))
 
         if piggy_blocked_layer == code_layer and piggy_quads:
             base_pool = [rc for rc in base_pool if rc not in piggy_quads]
@@ -906,29 +930,54 @@ def place_tiles_by_layer_v2(available, piggy_quads, piggy_blocked_layer,
                 )
             base_pool.sort(key=_shape_score)
 
-        chosen = []
+        # v7.12：先选 target_cells 个 "支撑用" cells（保证 ⊆ 关系），
+        #         再从中取 n 个放 tile（按对称性靠中心优先）
+        chosen_cells = []
         for rc in base_pool:
-            if len(chosen) >= n:
+            if len(chosen_cells) >= target_cells:
                 break
-            if rc in chosen:
+            if rc in chosen_cells:
                 continue
-            chosen.append(rc)
+            chosen_cells.append(rc)
 
-        if len(chosen) < n:
-            chosen_set = set(chosen)
+        # 如果 base_pool 不够 target_cells，从 available 兜底
+        if len(chosen_cells) < target_cells:
+            chosen_set = set(chosen_cells)
             rest = [rc for rc in available if rc not in chosen_set]
             if piggy_blocked_layer == code_layer and piggy_quads:
                 rest = [rc for rc in rest if rc not in piggy_quads]
-            rng.shuffle(rest)
+            # 兜底也按"形状保持 + 中心收拢"排序（与上方 base_pool 排序一致）
+            if is_top_layer:
+                rest.sort(key=lambda rc: (
+                    abs(rc[1] - cx_avg) + abs(rc[0] - cy_avg),
+                ))
+            else:
+                def _shape_score_rest(rc):
+                    r, c = rc
+                    is_edge = 0
+                    for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                        nr, nc = r + dr, c + dc
+                        if (nr, nc) not in available_set:
+                            is_edge = 1
+                            break
+                    return (-is_edge, abs(c - cx_avg) + abs(r - cy_avg) * 0.5)
+                rest.sort(key=_shape_score_rest)
             for rc in rest:
-                if len(chosen) >= n:
+                if len(chosen_cells) >= target_cells:
                     break
-                chosen.append(rc)
+                chosen_cells.append(rc)
 
-        chosen = chosen[:n]
+        chosen_cells = chosen_cells[:target_cells]
+        # 该层「楼层 cells 集合」记录下来（用于上层 ⊆ 检查）
+        layer_cells[code_layer] = chosen_cells
+
+        # 从 chosen_cells 中取 n 个放 tile（靠中心优先，保证对称美观）
+        tiles_pool = sorted(chosen_cells, key=lambda rc: (
+            abs(rc[1] - cx_avg) + abs(rc[0] - cy_avg),
+        ))
+        chosen = tiles_pool[:n]
         for r, c in chosen:
             placements.append((r, c, code_layer))
-        layer_cells[code_layer] = chosen
 
     return placements
 

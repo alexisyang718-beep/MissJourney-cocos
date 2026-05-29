@@ -33,3 +33,6 @@ docs/board_refs/
 
 # Cocos 服务配置（本地生成，每个开发者不同）
 settings/v2/packages/cocos-service.json
+
+# 关卡生成脚本的备份文件（脚本运行时自动生成）
+assets/resources/config/game/chapters.json.bak
