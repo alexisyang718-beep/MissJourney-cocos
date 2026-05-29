@@ -5,6 +5,8 @@ import { colorFromHex, createLabel, createNode, drawRect, ensureTransform, loadS
 
 const { ccclass } = _decorator;
 
+const TILE_TRAY_ASSET = 'art/ui/tray_5';
+
 @ccclass('TileActor')
 export class TileActor extends Component {
     private tile: TileRuntimeModel | null = null;
@@ -19,7 +21,7 @@ export class TileActor extends Component {
     /** v1.5.3: 金色光晕节点 */
     private goldenAura: Node | null = null;
 
-    setup(tile: TileRuntimeModel, _onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number): void {
+    setup(tile: TileRuntimeModel, onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number): void {
         this.tile = tile;
         this.node.removeAllChildren();
         const size = tileSize ?? GAME_CONFIG.tileWidth;
@@ -76,6 +78,17 @@ export class TileActor extends Component {
         }
 
         this.refreshView();
+
+        // 关键: 注册 Cocos 原生 Touch 事件作为主输入源
+        // 之前 _onTap 参数被忽略导致从未注册, 玩家只能依赖 DOM canvas pointerup fallback,
+        // 后者在 preview iframe 中会因 focus/pointer-capture 偶尔丢失 → 表现为"点了几下卡死"
+        if (onTap) {
+            this.node.on(Node.EventType.TOUCH_END, () => {
+                if (this.tile && this.tile.clickable && !this.tile.removed && !this.tile.selected) {
+                    onTap(this.tile);
+                }
+            });
+        }
     }
 
     /** v1.5.3: 创建覆盖遮罩 —— 必须 100% 不透明，不能透出底下图标 */

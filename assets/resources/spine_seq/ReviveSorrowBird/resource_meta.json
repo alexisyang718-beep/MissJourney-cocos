@@ -1,0 +1,30 @@
+{
+  "index": 45,
+  "name": "ReviveSorrowBird",
+  "id": "ReviveSorrowBird",
+  "skel": "ReviveSorrowBird/ReviveSorrowBird.skel",
+  "atlas": "ReviveSorrowBird/ReviveSorrowBird.atlas",
+  "bounds": {
+    "h": 399.3451193212299,
+    "w": 533.0000053991537,
+    "x": -264.5840109734402,
+    "y": -186.01382827758775
+  },
+  "width": 600,
+  "height": 600,
+  "bones": 78,
+  "slots": 50,
+  "skins": 1,
+  "animations": [
+    {
+      "name": "Cry",
+      "duration": 2.6666667461395264,
+      "fps": 12,
+      "frames": 33,
+      "frameDuration": 0.08333333333333333,
+      "originalFrameTime": 0.08080808321634929,
+      "width": 600,
+      "height": 600
+    }
+  ]
+}

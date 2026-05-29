@@ -1,6 +1,7 @@
 import { _decorator, Button, Component, Node, Sprite, tween, Vec3 } from 'cc';
 import { TileTypeId } from '../../core/Types';
 import { bindPressScale, colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../common/UiFactory';
+import { SpineAnims, spawnSpineAnim } from '../effects/SpineAnimRegistry';
 
 const { ccclass } = _decorator;
 
@@ -24,6 +25,15 @@ const TILE_ICON_PATHS: Record<string, string> = {
     bolt: 'art/tiles/bolt',
     banana: 'art/tiles/banana',
 };
+
+/**
+ * 根据 TileTypeId 算出 tile 图标路径。
+ * 优先用 TILE_ICON_PATHS 里的精确映射 (art/tiles/*), 否则按约定走 art/tile/<type>
+ * (assets/resources/art/tile/ 下与 tile-types.json 的 id 同名). 对所有 30+ 种 tile 都生效.
+ */
+function getTileIconPath(type: string): string {
+    return TILE_ICON_PATHS[type] ?? `art/tile/${type}`;
+}
 
 @ccclass('ResultView')
 export class ResultView extends Component {
@@ -114,6 +124,12 @@ export class ResultView extends Component {
             textHex: '#3A3A3A',
             onClick: handlers.onRetry,
         });
+
+        // === Spine 动画 (SPINE_ANIMATION_IDEAS.md 第二节 死亡画面) ===
+        // 1. ReviveSorrowBird/Cry - 缩小到原 85% (480→408), 移到弹框正上方
+        //    panel center y=80, panelH=677 → 顶部 y≈418, 哭鸟半高 ≈204, 中心 y=620
+        spawnSpineAnim(this.node, SpineAnims.LOSE_BIRD, 0, 620, 408, { loop: true });
+        // 2. Thorn 上下两个荆棘动画 — 已按用户要求删除
     }
 
     private renderStuckTilesPreview(types: TileTypeId[], baseY: number = 180): void {
@@ -151,7 +167,7 @@ export class ResultView extends Component {
                 }
             });
             // 图标
-            const iconPath = TILE_ICON_PATHS[type] ?? 'art/tiles/cherry';
+            const iconPath = getTileIconPath(type);
             const iconNode = createNode(tileNode, 'Icon', 0, 4, 60, 60);
             const iconSprite = iconNode.addComponent(Sprite);
             iconSprite.sizeMode = Sprite.SizeMode.CUSTOM;
@@ -265,6 +281,20 @@ export class ResultView extends Component {
             fillHex: '#4CD96A', strokeHex: '#2C7B3D', textHex: '#FFFFFF',
             onClick: handlers.onNext,
         });
+
+        // === Spine 动画 (SPINE_ANIMATION_IDEAS.md 第三节 胜利画面) ===
+        // 1. Trumpet/Appear - 胜利对话框头上 (panel center y=100, panelH=569 → top y≈385)
+        spawnSpineAnim(this.node, SpineAnims.WIN_TRUMPET, 0, 480, 360, { loop: true });
+        // 2. FlowerInFullBloom/Appera - 屏幕 3-5 处随机位置
+        const flowerCount = 3 + Math.floor(Math.random() * 3);  // 3-5
+        for (let i = 0; i < flowerCount; i++) {
+            const fx = -480 + Math.random() * 960;
+            const fy = -800 + Math.random() * 1500;
+            spawnSpineAnim(this.node, SpineAnims.WIN_FLOWER, fx, fy, 280, { autoDestroy: true });
+        }
+        // 3. ClearCelebrateBottom/Celebration - 画面左侧 + 右侧镜像
+        spawnSpineAnim(this.node, SpineAnims.WIN_CELEBRATE, -380, -300, 480, { loop: true });
+        spawnSpineAnim(this.node, SpineAnims.WIN_CELEBRATE, 380, -300, 480, { loop: true, flipX: true });
     }
 
     private createRewardIcon(parent: Node, x: number, y: number, iconPath: string): void {

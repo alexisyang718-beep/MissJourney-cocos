@@ -2,6 +2,8 @@ import { _decorator, Button, Component, Node, Sprite, tween, Vec3 } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { LevelId } from '../../core/Types';
 import { ProfileStore } from '../common/ProfileModal';
+import { SequenceFrameRenderer } from '../effects/SequenceFrameRenderer';
+import { SpineAnims, spawnSpineAnim } from '../effects/SpineAnimRegistry';
 import {
     bindPressScale,
     colorFromHex,
@@ -149,14 +151,27 @@ export class HomeView extends Component {
         this.coinLabel = createLabel(cap, 'CoinValue', '257', 24, 0, 32, colorFromHex('#FFD93D'), 120, h);
     }
 
-    // ----- 中上：TILE EXPLORER 大 LOGO（带鹦鹉吉祥物，按原版比例 382:272 ≈ 1.4:1）-----
+    // ----- 中上：TILE EXPLORER 大 LOGO（用 Logo/Appear 序列帧动画播放,Loop 循环）-----
     private buildLogo(): void {
-        // 节点尺寸按 logo 实际比例 335:238 ≈ 1.408:1，避免 SizeMode.CUSTOM 拉伸
+        // SPINE_ANIMATION_IDEAS.md 第四节: Logo/Appear 序列帧动画
+        // 节点尺寸保持原版比例 564x400, 由 SequenceFrameRenderer 自动按 resource_meta 设 size
         const node = createNode(this.node, 'HomeLogo', 0, 360, 564, 400);
-        const sprite = node.addComponent(Sprite);
-        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/logo', (frame) => {
-            if (frame) sprite.spriteFrame = frame;
+        const renderer = node.addComponent(SequenceFrameRenderer);
+        renderer.autoPlay = false;
+        renderer.load(SpineAnims.HOME_LOGO.resource, () => {
+            // 只播 Appear, 每 5 秒重新播一次 (不切 Loop)
+            const REPLAY_INTERVAL = 5; // 秒
+            const playOnce = (): void => {
+                renderer.play(SpineAnims.HOME_LOGO.animation, {
+                    loop: false,
+                    onComplete: () => {
+                        // 节点存活时, REPLAY_INTERVAL 秒后再播一次
+                        if (!node.isValid) return;
+                        this.scheduleOnce(playOnce, REPLAY_INTERVAL);
+                    },
+                });
+            };
+            playOnce();
         });
         // 入场缓动
         node.setScale(new Vec3(0.85, 0.85, 1));
@@ -219,18 +234,25 @@ export class HomeView extends Component {
     // - 小猪在 LOGO 左侧偏下（约 LOGO 底部）
     // - 转盘在 LOGO 右侧偏下（约 LOGO 底部）
     private buildSideCards(): void {
-        // 左上：限时特卖（火箭横幅 + 80% 标签 + 倒计时）
-        this.buildCornerCard('SaleCard', -440, 440, 'art/ui/home/banner_rocket', '80% OFF', '03:45:06', () => this.toast('限时特卖功能敬请期待'));
-        // 左下：小猪储钱罐（已有金币 50）
-        this.buildCornerCard('PiggyCard', -440, 220, 'art/ui/home/icon_piggy', '', '50 💰', () => this.toast('小猪储钱罐敬请期待'));
-        // 右下：转盘抽奖
-        this.buildCornerCard('WheelCard', 440, 220, 'art/ui/home/icon_wheel', '#7', '03:43:31', () => this.toast('转盘抽奖敬请期待'));
+        // 三张卡片重新布局 (用户反馈: 金猪/转盘原位置序列帧太大溢出画面外, 改右侧 + 缩 20%)
+        // 设计宽度 1080 → 右边界 +540, 卡片宽 130 → 居中位置最右 x ≤ +475
+        // 金猪 (GoldenPig 序列帧) → 右上, 序列帧内部尺寸 600x600, 缩到 0.2 = 120x120
+        this.buildCornerCard('SaleCard', 440, 440, '', '80% OFF', '03:45:06', () => this.toast('限时特卖功能敬请期待'),
+            { name: 'GoldenPig', animation: 'loop' }, 0.2);
+        // 转盘 (Tile2DailySpinHomeEntrance 序列帧) → 右下, 同样缩 0.2
+        this.buildCornerCard('PiggyCard', 440, 220, '', '', '50 💰', () => this.toast('小猪储钱罐敬请期待'),
+            { name: 'Tile2DailySpinHomeEntrance', animation: 'Idle' }, 0.2);
+        // 金币堆 (静态 PNG 90x90) → 左下, 让开右侧给序列帧
+        this.buildCornerCard('WheelCard', -440, 220, 'art/ui/home/icon_coin_stack', '#7', '03:43:31', () => this.toast('转盘抽奖敬请期待'));
     }
 
     /**
      * 通用角落卡片：圆形 icon + 标签角标 + 底部小字（倒计时/数量）
+     * @param iconPath 静态 PNG 路径 (传空字符串 + 第 8 参数 seqAnim 用序列帧动画代替)
+     * @param seqAnim 可选: 用 SequenceFrameRenderer 播放序列帧动画 {name: 资源目录名, animation: 动画名}
+     * @param iconScale 可选: 给 iconNode 加缩放 (序列帧资源原始 UITransform 600x600 太大时压缩用)
      */
-    private buildCornerCard(name: string, x: number, y: number, iconPath: string, badge: string, footer: string, onClick: () => void): Node {
+    private buildCornerCard(name: string, x: number, y: number, iconPath: string, badge: string, footer: string, onClick: () => void, seqAnim?: { name: string; animation: string }, iconScale?: number): Node {
         const card = createNode(this.node, name, x, y, 130, 160);
         card.addComponent(Button);
         bindPressScale(card, 0.95);
@@ -240,13 +262,27 @@ export class HomeView extends Component {
         drawCircle(createNode(card, 'CardShadow', 0, -6), 56, colorFromHex('#1F2A50', 130));
         drawCircle(card, 56, colorFromHex('#FFFFFF', 240), colorFromHex('#A6B4D6'), 3);
 
-        // 中央 icon
+        // 中央 icon (序列帧 vs 静态 PNG 二选一)
         const iconNode = createNode(card, 'CardIcon', 0, 4, 90, 90);
-        const sp = iconNode.addComponent(Sprite);
-        sp.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources(iconPath, (frame) => {
-            if (frame) sp.spriteFrame = frame;
-        });
+        if (seqAnim) {
+            // 序列帧动画 (资源 UITransform 通常 600x600, 用 iconScale 压缩适配卡片)
+            const renderer = iconNode.addComponent(SequenceFrameRenderer);
+            renderer.autoPlay = true;
+            renderer.autoLoop = true;
+            renderer.load(seqAnim.name, () => {
+                renderer.play(seqAnim.animation, { loop: true });
+            });
+            if (iconScale && iconScale > 0) {
+                iconNode.setScale(new Vec3(iconScale, iconScale, 1));
+            }
+        } else if (iconPath) {
+            // 静态 PNG
+            const sp = iconNode.addComponent(Sprite);
+            sp.sizeMode = Sprite.SizeMode.CUSTOM;
+            loadSpriteFrameFromResources(iconPath, (frame) => {
+                if (frame) sp.spriteFrame = frame;
+            });
+        }
 
         // 顶部红色角标（如 80% / #7）
         if (badge) {

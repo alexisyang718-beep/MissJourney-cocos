@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Sprite, Vec3, director, tween } from 'cc';
+import { _decorator, Component, Node, Sprite, UITransform, Vec3, director, tween } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { GameState } from '../../core/GameState';
@@ -16,6 +16,7 @@ import { ResultView } from '../../ui/result/ResultView';
 import { AudioFeedback } from '../feedback/AudioFeedback';
 import { colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { MatchEffect } from '../../ui/effects/MatchEffect';
+import { ComboFeedback } from '../../ui/effects/ComboFeedback';
 import { GameSession, GameSnapshot } from './GameSession';
 
 const { ccclass } = _decorator;
@@ -40,6 +41,12 @@ export class LevelFlowController extends Component {
     private audio!: AudioFeedback;
     /** 顶层特效层（碎片爆裂 + Combo 文字） */
     private effectLayer!: Node;
+
+    /** v1.6: combo 计数 (用于 hub 槽抖动等级判定) */
+    private comboCount = 0;
+    private lastMatchTime = 0;
+    /** combo 时间窗口与 ComboFeedback 一致 */
+    private static readonly COMBO_WINDOW_SEC = 1.5;
 
     /** v1.5：外层 AppFlowController 提供的"返回首页"回调；不存在时执行内置兜底 */
     private onReturnHome: (() => void) | null = null;
@@ -423,10 +430,12 @@ export class LevelFlowController extends Component {
         this.result = resultNode.addComponent(ResultView);
         this.result.hide();
 
-        // v1.5.2：顶层特效层（碎片爆裂），全屏覆盖，最高 sibling
+        // 顶层特效层（碎片爆裂 + Combo 文字 + 序列帧动画），全屏覆盖，最高 sibling
         const effectLayer = createNode(this.node, 'EffectLayer', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
         effectLayer.setSiblingIndex(50);
         this.effectLayer = effectLayer;
+        // ComboFeedback 监听 EventKeys.TileMatched 自动弹文字
+        effectLayer.addComponent(ComboFeedback);
         // 预加载碎片图（异步，第一次三消时基本已就绪）
         MatchEffect.preload();
     }
@@ -555,52 +564,64 @@ export class LevelFlowController extends Component {
         this.audio.play('click', 0.8);
         this.session.recordMove();
 
-        const slotResult = this.slot.addTile(tile);
+        // 飞入动画：计算目标槽位世界坐标后让 BoardManager 播贝塞尔，飞完才落到 slot
+        const targetIndex = this.slot.getCount();
+        const slotWorldPos = this.slot.getSlotWorldPosition(Math.min(targetIndex, this.slot.getCapacity() - 1));
 
-        if (isGolden) {
-            // v1.5.3：金色星星固定消除它覆盖的原 tile 类型；若旧关卡未记录，再兜底用槽内邻居类型。
-            // 这样不是"点击时随机消除一个种类"，而是由星星生成时覆盖的 tile 决定。
-            const targetType = this.board.getGoldenTargetType(tileId) ?? this.slot.getNeighborTypeOfTile(tile.id);
-            if (targetType && targetType !== 'golden') {
-                const ids = this.board.getAllTilesOfType(targetType);
-                if (ids.length > 0) {
-                    this.board.forceRemoveTiles(ids);
+        this.board.playFlyToSlot(tileId, slotWorldPos, () => {
+            const slotResult = this.slot.addTile(tile);
+
+            if (isGolden) {
+                // v1.5.3：金色星星固定消除它覆盖的原 tile 类型；若旧关卡未记录，再兜底用槽内邻居类型。
+                const targetType = this.board.getGoldenTargetType(tileId) ?? this.slot.getNeighborTypeOfTile(tile.id);
+                if (targetType && targetType !== 'golden') {
+                    const ids = this.board.getAllTilesOfType(targetType);
+                    if (ids.length > 0) {
+                        this.board.forceRemoveTiles(ids);
+                    }
+                    this.slot.removeTilesByPredicate((slotTile) => slotTile.type === targetType || slotTile.id === tile.id);
+                    this.audio.play('match', 1.0);
+                    this.playMatchEffect([this.slot.getSlotWorldPosition(Math.max(0, this.slot.getCount()))]);
+                    this.syncSnapshot(`Golden cleared all ${targetType}.`);
+                } else {
+                    this.slot.removeTilesByPredicate((slotTile) => slotTile.id === tile.id);
+                    this.syncSnapshot('Golden vanished (no target).');
                 }
-                this.slot.removeTilesByPredicate((slotTile) => slotTile.type === targetType || slotTile.id === tile.id);
-                this.audio.play('match', 1.0);
-                this.playMatchEffect([this.slot.getSlotWorldPosition(Math.max(0, this.slot.getCount()))]);
-                this.syncSnapshot(`Golden cleared all ${targetType}.`);
-            } else {
-                this.slot.removeTilesByPredicate((slotTile) => slotTile.id === tile.id);
-                this.syncSnapshot('Golden vanished (no target).');
             }
-        }
 
-        if (slotResult.matched) {
-            this.audio.play('match', 0.9);
-            // ⭐ 瀑布特效：用 SlotManager 提供的 matchedSlotPositions
-            this.playMatchEffect(slotResult.matchedSlotPositions);
-            this.board.markMatched(slotResult.matchedTileIds);
-        }
-        this.session.slotTileIds = this.slot.getTileIds();
-        this.session.remainingTiles = this.board.getRemainingCount();
+            if (slotResult.matched) {
+                this.audio.play('match', 0.9);
+                // ⭐ 碎片爆裂特效: 在每张被消除的 slot tile 位置喷碎片
+                this.spawnMatchEffectsForSlotMatch(slotResult.matchedTileIds);
+                // ⭐ 派发事件让 ComboFeedback 收到
+                director.emit(EventKeys.TileMatched, slotResult.matchedTileIds);
+                this.board.markMatched(slotResult.matchedTileIds);
+            }
+            // === v1.6 hub 槽抖动 ===
+            // - 普通投入 (无 match): 4=小, 5=中, 6=大
+            // - 触发合并: combo 1 = 中波动; combo 2+ = 大波动
+            this.applyHubShake(slotResult);
+            this.session.slotTileIds = this.slot.getTileIds();
+            this.session.remainingTiles = this.board.getRemainingCount();
 
-        const slotFull = this.slot.getCount() >= this.slot.getEffectiveCapacity();
-        if (this.board.getRemainingCount() === 0 && !this.board.hasRemainingPiggies()) {
-            this.finishLevel(true);
-        } else if (slotFull) {
-            this.finishLevel(false);
-        } else {
-            this.syncSnapshot(slotResult.matched ? `Matched ${tile.icon}.` : `Picked ${tile.icon}.`);
-        }
+            const slotFull = this.slot.getCount() >= this.slot.getEffectiveCapacity();
+            if (this.board.getRemainingCount() === 0 && !this.board.hasRemainingPiggies()) {
+                this.finishLevel(true);
+            } else if (slotFull) {
+                this.finishLevel(false);
+            } else {
+                this.syncSnapshot(slotResult.matched ? `Matched ${tile.icon}.` : `Picked ${tile.icon}.`);
+            }
+        });
 
         return {
             tileId,
             tileType: tile.type,
             accepted: true,
-            matched: slotResult.matched,
-            matchedTileIds: slotResult.matchedTileIds,
-            slotFull,
+            // 飞入是异步的, 同步 return 时 match 结果还未产生; HUD 通过 syncSnapshot 异步刷新
+            matched: false,
+            matchedTileIds: [],
+            slotFull: false,
         };
     }
 
@@ -620,6 +641,54 @@ export class LevelFlowController extends Component {
         this.session.slotTileIds = this.slot?.getTileIds?.() ?? [];
         this.session.remainingTiles = this.board?.getRemainingCount?.() ?? this.session.remainingTiles;
         this.updateHud();
+    }
+
+    /**
+     * v1.6: 投入瓷砖后, 决定 hub 槽是否抖动以及抖动等级
+     * 规则:
+     *   - 若本次触发 match: combo 内第 1 次 = medium, combo 第 2+ 次 = large
+     *   - 若未 match: 槽内总数 4=small, 5=medium, 6=large, 其他不动
+     * @param slotResult addTile 返回结果
+     */
+    private applyHubShake(slotResult: { matched: boolean; countBeforeMatch: number }): void {
+        const now = director.getTotalTime() / 1000;
+        if (slotResult.matched) {
+            // combo 计数: 距上次匹配 < 1.5s 累加, 否则重置为 1
+            if (now - this.lastMatchTime > LevelFlowController.COMBO_WINDOW_SEC) {
+                this.comboCount = 1;
+            } else {
+                this.comboCount += 1;
+            }
+            this.lastMatchTime = now;
+            // combo 1 → medium, combo 2+ → large
+            this.slot.playShake(this.comboCount >= 2 ? 'large' : 'medium');
+            return;
+        }
+        // 未 match: 按槽内总数判定
+        const n = slotResult.countBeforeMatch;
+        if (n === 4) this.slot.playShake('small');
+        else if (n === 5) this.slot.playShake('medium');
+        else if (n === 6) this.slot.playShake('large');
+    }
+
+    /**
+     * 三消瞬间, 在 slot 中匹配掉的 N 张 tile 位置各喷一束碎片
+     * 注: addTile 后已经把 matchedTileIds 拼出来, 但此时 slot 里只有最后一张未消除前的状态
+     * 所以从 slot 现有 tile 数 + matched 数推回每张应在的槽位 index
+     */
+    private spawnMatchEffectsForSlotMatch(matchedTileIds: TileId[]): void {
+        if (!this.effectLayer || !this.effectLayer.isValid) return;
+        if (!matchedTileIds || matchedTileIds.length === 0) return;
+        const count = matchedTileIds.length;
+        // 三消时 slot 已经把 matched 三张移除, 取它们之前所在的最后 N 个槽位
+        // 简化: 直接用 slot 中心点 + 槽间距估算, 让用户能看到从 slot 区域散开
+        const slotCount = this.slot.getCount();
+        // 被消除的 N 张原本占据的位置: index = slotCount, slotCount+1, ..., slotCount+N-1
+        for (let i = 0; i < count; i += 1) {
+            const idx = Math.min(slotCount + i, GAME_CONFIG.slotCapacity - 1);
+            const worldPos = this.slot.getSlotWorldPosition(idx);
+            MatchEffect.playAt(worldPos, this.effectLayer);
+        }
     }
 
     private updateHud(): void {
