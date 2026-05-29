@@ -48,6 +48,14 @@ export class LevelFlowController extends Component {
     /** combo 时间窗口与 ComboFeedback 一致 */
     private static readonly COMBO_WINDOW_SEC = 1.5;
 
+    /**
+     * v1.5.5：飞行中尚未落槽的 tile 数量。
+     * 飞行 0.35s 期间用户可能继续点击，期间 slot.getCount() 还没更新，
+     * 多张 tile 会算出相同的 slotIndex 全部飞向同一格，落槽时撞在一起，
+     * 视觉上像"丢失"。这里给每张飞行中的 tile 预占一个槽位。
+     */
+    private pendingFlyCount = 0;
+
     /** v1.5：外层 AppFlowController 提供的"返回首页"回调；不存在时执行内置兜底 */
     private onReturnHome: (() => void) | null = null;
     private autoBoot = true;
@@ -110,6 +118,7 @@ export class LevelFlowController extends Component {
     async startLevel(levelId: LevelId = GAME_CONFIG.defaultLevelId): Promise<GameSnapshot> {
         this.session.state = GameState.Loading;
         this.session.message = 'Loading level...';
+        this.pendingFlyCount = 0;  // v1.5.5：重置飞行计数，避免 restart 时残留
         this.updateHud();
 
         const [level, boosters, tileTypes] = await Promise.all([
@@ -560,10 +569,13 @@ export class LevelFlowController extends Component {
         this.session.recordMove();
 
         // 飞入动画：计算目标槽位世界坐标后让 BoardManager 播贝塞尔，飞完才落到 slot
-        const targetIndex = this.slot.getCount();
+        // v1.5.5：用 pendingFlyCount 预占槽位，避免 0.35s 飞行期间多次点击撞同一格
+        const targetIndex = this.slot.getCount() + this.pendingFlyCount;
         const slotWorldPos = this.slot.getSlotWorldPosition(Math.min(targetIndex, this.slot.getCapacity() - 1));
+        this.pendingFlyCount += 1;
 
         this.board.playFlyToSlot(tileId, slotWorldPos, () => {
+            this.pendingFlyCount = Math.max(0, this.pendingFlyCount - 1);
             const slotResult = this.slot.addTile(tile);
 
             if (isGolden) {
