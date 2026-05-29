@@ -1,0 +1,40 @@
+{
+  "index": 59,
+  "name": "Trumpet",
+  "id": "Trumpet",
+  "skel": "Trumpet/Trumpet.skel",
+  "atlas": "Trumpet/Trumpet.atlas",
+  "bounds": {
+    "h": 382.11875323766463,
+    "w": 865.48506517595,
+    "x": -440.06112011397073,
+    "y": -214.40028981863793
+  },
+  "width": 600,
+  "height": 600,
+  "bones": 50,
+  "slots": 24,
+  "skins": 1,
+  "animations": [
+    {
+      "name": "Appear",
+      "duration": 2.3333334922790527,
+      "fps": 12,
+      "frames": 29,
+      "frameDuration": 0.08333333333333333,
+      "originalFrameTime": 0.08045977559582941,
+      "width": 600,
+      "height": 600
+    },
+    {
+      "name": "Loop",
+      "duration": 3.000000238418579,
+      "fps": 12,
+      "frames": 37,
+      "frameDuration": 0.08333333333333333,
+      "originalFrameTime": 0.08108108752482646,
+      "width": 600,
+      "height": 600
+    }
+  ]
+}

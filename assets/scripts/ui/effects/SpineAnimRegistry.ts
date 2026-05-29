@@ -31,8 +31,8 @@ export const SpineAnims = {
 
     // === 死亡画面 ===
     LOSE_BIRD: { resource: 'ReviveSorrowBird', animation: 'Cry' } as SpineAnimEntry,
-    LOSE_THORN_BOTTOM: { resource: 'Thorn_bottom', animation: 'show' } as SpineAnimEntry,
-    LOSE_THORN_TOP: { resource: 'Thorn_top', animation: 'show' } as SpineAnimEntry,
+    // LOSE_THORN_BOTTOM / LOSE_THORN_TOP 已废弃 (用户 2026-05-28 删除上下荆棘),
+    // 资源 Thorn_bottom / Thorn_top 已移到 backup/spine_seq_2026-05-29/, 不再入 git
 
     // === 胜利画面 ===
     WIN_TRUMPET: { resource: 'Trumpet', animation: 'Appear' } as SpineAnimEntry,

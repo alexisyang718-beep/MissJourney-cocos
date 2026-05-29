@@ -1,0 +1,2995 @@
+{
+  "source": "http://localhost:8765/index.html",
+  "fps": 12,
+  "canvas": {
+    "width": 600,
+    "height": 600
+  },
+  "resourcesExpected": 61,
+  "resources": [
+    {
+      "index": 0,
+      "name": "AdjustPlayBird",
+      "id": "AdjustPlayBird",
+      "skel": "AdjustPlayBird/AdjustPlayBird.skel",
+      "atlas": "AdjustPlayBird/AdjustPlayBird.atlas",
+      "bounds": {
+        "h": 200.00004093782783,
+        "w": 224.3597173889548,
+        "x": -121.28114901902327,
+        "y": -99.0195160607328
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 47,
+      "slots": 27,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "correct",
+          "duration": 2.200000047683716,
+          "fps": 12,
+          "frames": 27,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "error",
+          "duration": 2.500000238418579,
+          "fps": 12,
+          "frames": 31,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08064516898124449,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "idle",
+          "duration": 5.333333492279053,
+          "fps": 12,
+          "frames": 65,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128449660082,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "name": "BirdFlyForLoadingPage",
+      "id": "BirdFlyForLoadingPage",
+      "skel": "BirdFlyForLoadingPage/BirdFlyForLoadingPage.skel",
+      "atlas": "BirdFlyForLoadingPage/BirdFlyForLoadingPage.atlas",
+      "bounds": {
+        "h": 124.2108611816042,
+        "w": 138.0000297325665,
+        "x": -68.74998062158684,
+        "y": 49.48070873635072
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 44,
+      "slots": 32,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Idle",
+          "duration": 12.36666774749756,
+          "fps": 12,
+          "frames": 149,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.0829977701174333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "IdleNoMove",
+          "duration": 0.6666666865348816,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07407407628165351,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "IdleNoMoveSlow",
+          "duration": 1.3333333730697632,
+          "fps": 12,
+          "frames": 17,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07843137488645666,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "LevelSkipIdle",
+          "duration": 0.8000000715255737,
+          "fps": 12,
+          "frames": 10,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08000000715255737,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "MagicWand",
+          "duration": 3.3333334922790527,
+          "fps": 12,
+          "frames": 41,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08130081688485495,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "name": "Biscuit",
+      "id": "Biscuit",
+      "skel": "Biscuit/Biscuit.skel",
+      "atlas": "Biscuit/Biscuit.atlas",
+      "bounds": {
+        "h": 331.3012609898738,
+        "w": 407.4158863949275,
+        "x": -192.83105664895612,
+        "y": -98.99345016479484
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 21,
+      "slots": 11,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "FourthFloorRapid",
+          "duration": 3.033333539962769,
+          "fps": 12,
+          "frames": 37,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08198198756656132,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "name": "BonusOrder",
+      "id": "BonusOrder",
+      "skel": "BonusOrder/BonusOrder.skel",
+      "atlas": "BonusOrder/BonusOrder.atlas",
+      "bounds": {
+        "h": 137.06407165527338,
+        "w": 132.02077122159525,
+        "x": -66.01037806056152,
+        "y": -61.87221908569333
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 4,
+      "slots": 1,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Broken",
+          "duration": 0.1666666716337204,
+          "fps": 12,
+          "frames": 3,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.055555557211240135,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "name": "CheckIn",
+      "id": "CheckIn",
+      "skel": "CheckIn/CheckIn.skel",
+      "atlas": "CheckIn/CheckIn.atlas",
+      "bounds": {
+        "h": 216.94470479876085,
+        "w": 358.16317695174655,
+        "x": -215.86363572412444,
+        "y": -13.61013718517858
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 78,
+      "slots": 51,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "CheckIn_Appear",
+          "duration": 3.200000286102295,
+          "fps": 12,
+          "frames": 39,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128938723834,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "CheckIn_Loop",
+          "duration": 3.1666667461395264,
+          "fps": 12,
+          "frames": 39,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08119658323434684,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "name": "ClearCelebrateBottom",
+      "id": "ClearCelebrateBottom",
+      "skel": "ClearCelebrateBottom/ClearCelebrateBottom.skel",
+      "atlas": "ClearCelebrateBottom/ClearCelebrateBottom.atlas",
+      "bounds": {
+        "h": 593.2101377665803,
+        "w": 402.00000876992914,
+        "x": -120.34792114975102,
+        "y": -660.5068647506195
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 10,
+      "slots": 3,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Celebration",
+          "duration": 2.3000001907348633,
+          "fps": 12,
+          "frames": 28,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08214286395481654,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "name": "ClebrateTrumpet",
+      "id": "ClebrateTrumpet",
+      "skel": "ClebrateTrumpet/ClebrateTrumpet.skel",
+      "atlas": "ClebrateTrumpet/ClebrateTrumpet.atlas",
+      "bounds": {
+        "h": 198.32098029351073,
+        "w": 277.546547214878,
+        "x": -135.24700598725585,
+        "y": -9.487707437294905
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 48,
+      "slots": 28,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Fire",
+          "duration": 2.3000001907348633,
+          "fps": 12,
+          "frames": 28,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08214286395481654,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Loop_blue",
+          "duration": 3.1666667461395264,
+          "fps": 12,
+          "frames": 39,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08119658323434684,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "name": "ClebrateTrumpet01",
+      "id": "ClebrateTrumpet01",
+      "skel": "ClebrateTrumpet01/ClebrateTrumpet01.skel",
+      "atlas": "ClebrateTrumpet01/ClebrateTrumpet01.atlas",
+      "bounds": {
+        "h": 198.32098029351073,
+        "w": 277.546547214878,
+        "x": -135.24700598725585,
+        "y": -9.487707437294905
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 52,
+      "slots": 17,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Loop_blue",
+          "duration": 3.1666667461395264,
+          "fps": 12,
+          "frames": 39,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08119658323434684,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "name": "ClebrateTrumpet2",
+      "id": "ClebrateTrumpet2",
+      "skel": "ClebrateTrumpet2/ClebrateTrumpet2.skel",
+      "atlas": "ClebrateTrumpet2/ClebrateTrumpet2.atlas",
+      "bounds": {
+        "h": 59.904328257076344,
+        "w": 84.01338110752366,
+        "x": -119.498503730365,
+        "y": 10.623071488641273
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 48,
+      "slots": 29,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Fire",
+          "duration": 2.3000001907348633,
+          "fps": 12,
+          "frames": 28,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08214286395481654,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Loop_blue",
+          "duration": 3.1666667461395264,
+          "fps": 12,
+          "frames": 39,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08119658323434684,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "name": "DailyProtectBird",
+      "id": "DailyProtectBird",
+      "skel": "DailyProtectBird/DailyProtectBird.skel",
+      "atlas": "DailyProtectBird/DailyProtectBird.atlas",
+      "bounds": {
+        "h": 348.6856798095246,
+        "w": 506.5653548485798,
+        "x": -213.3698898128256,
+        "y": -51.722343444824205
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 89,
+      "slots": 52,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Loop",
+          "duration": 3.000000238418579,
+          "fps": 12,
+          "frames": 37,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08108108752482646,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Protect",
+          "duration": 1,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "name": "DailyStreakBird",
+      "id": "DailyStreakBird",
+      "skel": "DailyStreakBird/DailyStreakBird.skel",
+      "atlas": "DailyStreakBird/DailyStreakBird.atlas",
+      "bounds": {
+        "h": 297.0076729090438,
+        "w": 493.294162380163,
+        "x": -210.4226945794572,
+        "y": -48.92500706988688
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 74,
+      "slots": 35,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Add",
+          "duration": 0.5,
+          "fps": 12,
+          "frames": 6,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Appear",
+          "duration": 3.9333336353302,
+          "fps": 12,
+          "frames": 48,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08194445073604584,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Initial",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Loop",
+          "duration": 5.1666669845581055,
+          "fps": 12,
+          "frames": 63,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08201058705647786,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "name": "DailyStreakButton",
+      "id": "DailyStreakButton",
+      "skel": "DailyStreakButton/DailyStreakButton.skel",
+      "atlas": "DailyStreakButton/DailyStreakButton.atlas",
+      "bounds": {
+        "h": 165.20001215222467,
+        "w": 163.80002605265514,
+        "x": -81.40001302632757,
+        "y": -82.60000602970213
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 127,
+      "slots": 6,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "complete",
+          "duration": 0.7666667103767395,
+          "fps": 12,
+          "frames": 10,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07666667103767395,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "name": "DailyStreakFire",
+      "id": "DailyStreakFire",
+      "skel": "DailyStreakFire/DailyStreakFire.skel",
+      "atlas": "DailyStreakFire/DailyStreakFire.atlas",
+      "bounds": {
+        "h": 487.99993331324,
+        "w": 474.4956493609846,
+        "x": -236.74985461819364,
+        "y": -244.00006103515616
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 44,
+      "slots": 17,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Idle",
+          "duration": 5.333333492279053,
+          "fps": 12,
+          "frames": 65,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128449660082,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle-block",
+          "duration": 5.333333492279053,
+          "fps": 12,
+          "frames": 65,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128449660082,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle-ofst",
+          "duration": 5.333333492279053,
+          "fps": 12,
+          "frames": 65,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128449660082,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "name": "DynamicTilebaseMole",
+      "id": "DynamicTilebaseMole",
+      "skel": "DynamicTilebaseMole/DynamicTilebaseMole.skel",
+      "atlas": "DynamicTilebaseMole/DynamicTilebaseMole.atlas",
+      "bounds": {
+        "h": 102.9538132731185,
+        "w": 112.47600320191448,
+        "x": -56.238000593540136,
+        "y": -53.603880712579866
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 30,
+      "slots": 27,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Close",
+          "duration": 0.2666666805744171,
+          "fps": 12,
+          "frames": 4,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.06666667014360428,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle",
+          "duration": 3.000000238418579,
+          "fps": 12,
+          "frames": 37,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08108108752482646,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "name": "DynamicTilebaseRabbit",
+      "id": "DynamicTilebaseRabbit",
+      "skel": "DynamicTilebaseRabbit/DynamicTilebaseRabbit.skel",
+      "atlas": "DynamicTilebaseRabbit/DynamicTilebaseRabbit.atlas",
+      "bounds": {
+        "h": 109.35478835244945,
+        "w": 107.00000250615116,
+        "x": -54.00000122987048,
+        "y": -54.999999999999986
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 31,
+      "slots": 20,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Close",
+          "duration": 0.2666666805744171,
+          "fps": 12,
+          "frames": 4,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.06666667014360428,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle",
+          "duration": 3.000000238418579,
+          "fps": 12,
+          "frames": 37,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08108108752482646,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "name": "DynamicTilebaseRockingHorse",
+      "id": "DynamicTilebaseRockingHorse",
+      "skel": "DynamicTilebaseRockingHorse/DynamicTilebaseRockingHorse.skel",
+      "atlas": "DynamicTilebaseRockingHorse/DynamicTilebaseRockingHorse.atlas",
+      "bounds": {
+        "h": 111.55901353375438,
+        "w": 106.02999395194932,
+        "x": -49.336214235017394,
+        "y": -46.04368438079977
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 46,
+      "slots": 35,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Idle",
+          "duration": 3.000000238418579,
+          "fps": 12,
+          "frames": 37,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08108108752482646,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "run",
+          "duration": 1.4000000953674316,
+          "fps": 12,
+          "frames": 17,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.0823529467863195,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "name": "DynamicTilebaseTurtle",
+      "id": "DynamicTilebaseTurtle",
+      "skel": "DynamicTilebaseTurtle/DynamicTilebaseTurtle.skel",
+      "atlas": "DynamicTilebaseTurtle/DynamicTilebaseTurtle.atlas",
+      "bounds": {
+        "h": 86.40430884902719,
+        "w": 116.96440024572624,
+        "x": -60.7515637876331,
+        "y": -46.7874466884559
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 24,
+      "slots": 27,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Close",
+          "duration": 0.3333333432674408,
+          "fps": 12,
+          "frames": 5,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.06666666865348816,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle",
+          "duration": 3.000000238418579,
+          "fps": 12,
+          "frames": 37,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08108108752482646,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "name": "FlowerInFullBloom",
+      "id": "FlowerInFullBloom",
+      "skel": "FlowerInFullBloom/FlowerInFullBloom.skel",
+      "atlas": "FlowerInFullBloom/FlowerInFullBloom.atlas",
+      "bounds": {
+        "h": 597.1428527832027,
+        "w": 658.0334653015458,
+        "x": -321.7058282863593,
+        "y": -302.32125854492165
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 114,
+      "slots": 57,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Appera",
+          "duration": 1,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "name": "GoldButton",
+      "id": "GoldButton",
+      "skel": "GoldButton/GoldButton.skel",
+      "atlas": "GoldButton/GoldButton.atlas",
+      "bounds": {
+        "h": 144.84202207640368,
+        "w": 154.59291372465543,
+        "x": -77.06300485553761,
+        "y": -72.179304359373
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 126,
+      "slots": 4,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Flip_ani",
+          "duration": 0.6000000238418579,
+          "fps": 12,
+          "frames": 8,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07500000298023224,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Flip_loop",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "name": "GoldenPig",
+      "id": "GoldenPig",
+      "skel": "GoldenPig/GoldenPig.skel",
+      "atlas": "GoldenPig/GoldenPig.atlas",
+      "bounds": {
+        "h": 203.3478200556471,
+        "w": 216.44821870170105,
+        "x": -115.9515220470848,
+        "y": -8.434934556985183
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 15,
+      "slots": 9,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "loop",
+          "duration": 0.4333333671092987,
+          "fps": 12,
+          "frames": 6,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07222222785154979,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "WalkInto",
+          "duration": 2.3333334922790527,
+          "fps": 12,
+          "frames": 29,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08045977559582941,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "walkOut",
+          "duration": 0.40000003576278687,
+          "fps": 12,
+          "frames": 5,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08000000715255737,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 20,
+      "name": "Hand",
+      "id": "Hand",
+      "skel": "Hand/Hand.skel",
+      "atlas": "Hand/Hand.atlas",
+      "bounds": {
+        "h": 283.3889470288503,
+        "w": 176.9999595891283,
+        "x": -91.18159080803812,
+        "y": -118.75952002858368
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 17,
+      "slots": 4,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Down",
+          "duration": 0.40000003576278687,
+          "fps": 12,
+          "frames": 5,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08000000715255737,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Loop",
+          "duration": 0.8000000715255737,
+          "fps": 12,
+          "frames": 10,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08000000715255737,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "StillDown",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "StillUp",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Up",
+          "duration": 0.23330001533031464,
+          "fps": 12,
+          "frames": 3,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07776667177677155,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 21,
+      "name": "Icon01",
+      "id": "Icon01",
+      "skel": "Icon01/Icon01.skel",
+      "atlas": "Icon01/Icon01.atlas",
+      "bounds": {
+        "h": 182.9265670776367,
+        "w": 183.3535046110408,
+        "x": -90.31675932180164,
+        "y": -91.58229827880858
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 11,
+      "slots": 11,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Loop",
+          "duration": 12.000000953674316,
+          "fps": 12,
+          "frames": 145,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08275862726671943,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 22,
+      "name": "JungleChallengeVine",
+      "id": "JungleChallengeVine",
+      "skel": "JungleChallengeVine/JungleChallengeVine.skel",
+      "atlas": "JungleChallengeVine/JungleChallengeVine.atlas",
+      "bounds": {
+        "h": 760.6719280936373,
+        "w": 192.41227279075704,
+        "x": -96.40494025680992,
+        "y": -378.63130945088153
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 61,
+      "slots": 2,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Grow",
+          "duration": 1.6666667461395264,
+          "fps": 12,
+          "frames": 21,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07936508314950126,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 23,
+      "name": "JunglePerfectCollectVine",
+      "id": "JunglePerfectCollectVine",
+      "skel": "JunglePerfectCollectVine/JunglePerfectCollectVine.skel",
+      "atlas": "JunglePerfectCollectVine/JunglePerfectCollectVine.atlas",
+      "bounds": {
+        "h": 144.3942694177982,
+        "w": 667.6764065236357,
+        "x": -328.6055752432747,
+        "y": -32.03676361945841
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 133,
+      "slots": 25,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Appear",
+          "duration": 0.8000000715255737,
+          "fps": 12,
+          "frames": 10,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08000000715255737,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 24,
+      "name": "Logo",
+      "id": "Logo",
+      "skel": "Logo/Logo.skel",
+      "atlas": "Logo/Logo.atlas",
+      "bounds": {
+        "h": 508.6992673254777,
+        "w": 551.223560919111,
+        "x": -282.68770007682497,
+        "y": -242.20780944824196
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 94,
+      "slots": 63,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Appear",
+          "duration": 1.8000000715255735,
+          "fps": 12,
+          "frames": 22,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08181818506934425,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Loop",
+          "duration": 20.26666831970215,
+          "fps": 12,
+          "frames": 244,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08306011606435307,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 25,
+      "name": "LuckDrawStick",
+      "id": "LuckDrawStick",
+      "skel": "LuckDrawStick/LuckDrawStick.skel",
+      "atlas": "LuckDrawStick/LuckDrawStick.atlas",
+      "bounds": {
+        "h": 263.00000002802835,
+        "w": 162.0000054943071,
+        "x": -81.50000059696927,
+        "y": -131.49999999999991
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 6,
+      "slots": 3,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Pull",
+          "duration": 0.6000000238418579,
+          "fps": 12,
+          "frames": 8,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07500000298023224,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Show",
+          "duration": 0.7333333492279053,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 26,
+      "name": "MergeBottonBubble",
+      "id": "MergeBottonBubble",
+      "skel": "MergeBottonBubble/MergeBottonBubble.skel",
+      "atlas": "MergeBottonBubble/MergeBottonBubble.atlas",
+      "bounds": {
+        "h": 223.9999279210331,
+        "w": 223.99766964566987,
+        "x": -112.00001560580291,
+        "y": -112.00111920496502
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 14,
+      "slots": 3,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Hide",
+          "duration": 1,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle",
+          "duration": 3.000000238418579,
+          "fps": 12,
+          "frames": 37,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08108108752482646,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 27,
+      "name": "NewFinishedCountBirdCrowd",
+      "id": "NewFinishedCountBirdCrowd",
+      "skel": "NewFinishedCountBirdCrowd/NewFinishedCountBirdCrowd.skel",
+      "atlas": "NewFinishedCountBirdCrowd/NewFinishedCountBirdCrowd.atlas",
+      "bounds": {
+        "h": 598.9204710557967,
+        "w": 1828.910944312399,
+        "x": -926.1422290652306,
+        "y": -1146.9999999999989
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 24,
+      "slots": 33,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "IdleBirdCrowd",
+          "duration": 2.3333334922790527,
+          "fps": 12,
+          "frames": 29,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08045977559582941,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 28,
+      "name": "NewFinishedCountTwoBirds",
+      "id": "NewFinishedCountTwoBirds",
+      "skel": "NewFinishedCountTwoBirds/NewFinishedCountTwoBirds.skel",
+      "atlas": "NewFinishedCountTwoBirds/NewFinishedCountTwoBirds.atlas",
+      "bounds": {
+        "h": 632.0007580398276,
+        "w": 961.0017880658272,
+        "x": -475.00067072648585,
+        "y": -250.99972833659675
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 100,
+      "slots": 71,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "IdleTwoBirds",
+          "duration": 2.366666793823242,
+          "fps": 12,
+          "frames": 29,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08160919978700835,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "IdleTwoBirdsShortVer",
+          "duration": 1.8333333730697632,
+          "fps": 12,
+          "frames": 23,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07971014665520709,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 29,
+      "name": "NewUserBird",
+      "id": "NewUserBird",
+      "skel": "NewUserBird/NewUserBird.skel",
+      "atlas": "NewUserBird/NewUserBird.atlas",
+      "bounds": {
+        "h": 442.73204396803874,
+        "w": 504.0419226019249,
+        "x": -316.4357292715472,
+        "y": -62.575848000155965
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 49,
+      "slots": 28,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Bird1",
+          "duration": 2.6666667461395264,
+          "fps": 12,
+          "frames": 33,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08080808321634929,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Bird2",
+          "duration": 2,
+          "fps": 12,
+          "frames": 24,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Bird3",
+          "duration": 2.500000238418579,
+          "fps": 12,
+          "frames": 31,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08064516898124449,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 30,
+      "name": "Obstacle",
+      "id": "Obstacle",
+      "skel": "Obstacle/Obstacle.skel",
+      "atlas": "Obstacle/Obstacle.atlas",
+      "bounds": {
+        "h": 139.7337745817821,
+        "w": 97.77499793240516,
+        "x": -33.38394866700864,
+        "y": -69.61412350735344
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 119,
+      "slots": 15,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Appear",
+          "duration": 0.9333333969116212,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07777778307596843,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "NotUnlocked",
+          "duration": 1,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Reset",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State1",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State1_0",
+          "duration": 0.9333333969116212,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07777778307596843,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 31,
+      "name": "OrderGoodsBird",
+      "id": "OrderGoodsBird",
+      "skel": "OrderGoodsBird/OrderGoodsBird.skel",
+      "atlas": "OrderGoodsBird/OrderGoodsBird.atlas",
+      "bounds": {
+        "h": 200,
+        "w": 200,
+        "x": -100,
+        "y": -100
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 86,
+      "slots": 101,
+      "skins": 5,
+      "animations": [
+        {
+          "name": "Appear",
+          "duration": 1,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Fail",
+          "duration": 3.3333334922790527,
+          "fps": 12,
+          "frames": 41,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08130081688485495,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Hide",
+          "duration": 0.6666666865348816,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07407407628165351,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Hide1",
+          "duration": 0.6666666865348816,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07407407628165351,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle",
+          "duration": 4,
+          "fps": 12,
+          "frames": 48,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 32,
+      "name": "PassCelebrate1",
+      "id": "PassCelebrate1",
+      "skel": "PassCelebrate1/PassCelebrate1.skel",
+      "atlas": "PassCelebrate1/PassCelebrate1.atlas",
+      "bounds": {
+        "h": 878.1160469055169,
+        "w": 1014.355316891626,
+        "x": -517.396913459087,
+        "y": -399.2135086059568
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 86,
+      "slots": 28,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Celebration",
+          "duration": 2,
+          "fps": 12,
+          "frames": 24,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 33,
+      "name": "Pinata",
+      "id": "Pinata",
+      "skel": "Pinata/Pinata.skel",
+      "atlas": "Pinata/Pinata.atlas",
+      "bounds": {
+        "h": 821.9744603265999,
+        "w": 654.005885622965,
+        "x": -195.3225977627876,
+        "y": -183.7544838896563
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 100,
+      "slots": 31,
+      "skins": 4,
+      "animations": [
+        {
+          "name": "Appear",
+          "duration": 1.4333001375198364,
+          "fps": 12,
+          "frames": 18,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07962778541776869,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Claim",
+          "duration": 0.9000000357627869,
+          "fps": 12,
+          "frames": 11,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08181818506934425,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Click",
+          "duration": 0.33329999446868896,
+          "fps": 12,
+          "frames": 4,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08332499861717224,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle",
+          "duration": 1,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 34,
+      "name": "Pinata1",
+      "id": "Pinata1",
+      "skel": "Pinata1/Pinata1.skel",
+      "atlas": "Pinata1/Pinata1.atlas",
+      "bounds": {
+        "h": 950.1216211971227,
+        "w": 274.000033446831,
+        "x": -195.3225962106895,
+        "y": -150.19067038803027
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 109,
+      "slots": 45,
+      "skins": 5,
+      "animations": [
+        {
+          "name": "Appear",
+          "duration": 1.433333396911621,
+          "fps": 12,
+          "frames": 18,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07962963316175672,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Claim",
+          "duration": 0.9000000357627869,
+          "fps": 12,
+          "frames": 11,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08181818506934425,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Click",
+          "duration": 0.33329999446868896,
+          "fps": 12,
+          "frames": 4,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08332499861717224,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle",
+          "duration": 1,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 35,
+      "name": "PropRemindeBird",
+      "id": "PropRemindeBird",
+      "skel": "PropRemindeBird/PropRemindeBird.skel",
+      "atlas": "PropRemindeBird/PropRemindeBird.atlas",
+      "bounds": {
+        "h": 201.7308024382187,
+        "w": 174.84794497538087,
+        "x": -67.11075683754292,
+        "y": 17.600910186767585
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 48,
+      "slots": 26,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Bird1Appear",
+          "duration": 0.5,
+          "fps": 12,
+          "frames": 6,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Bird1Disappear",
+          "duration": 0.30000001192092896,
+          "fps": 12,
+          "frames": 4,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07500000298023224,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Bird1Idle",
+          "duration": 9.333333969116213,
+          "fps": 12,
+          "frames": 113,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08259587583288684,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Bird2Appear",
+          "duration": 0.5,
+          "fps": 12,
+          "frames": 6,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Bird2Disappear",
+          "duration": 0.5333333611488342,
+          "fps": 12,
+          "frames": 7,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07619048016411918,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Bird2Idle",
+          "duration": 5.333333492279053,
+          "fps": 12,
+          "frames": 65,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128449660082,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 36,
+      "name": "Rabbit",
+      "id": "Rabbit",
+      "skel": "Rabbit/Rabbit.skel",
+      "atlas": "Rabbit/Rabbit.atlas",
+      "bounds": {
+        "h": 501.8391904823473,
+        "w": 516.5999842234281,
+        "x": -253.1998871315515,
+        "y": -15.18912453220817
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 5,
+      "slots": 4,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Eggloop",
+          "duration": 2,
+          "fps": 12,
+          "frames": 24,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 37,
+      "name": "Rabbit2",
+      "id": "Rabbit2",
+      "skel": "Rabbit2/Rabbit2.skel",
+      "atlas": "Rabbit2/Rabbit2.atlas",
+      "bounds": {
+        "h": 497.2770352700654,
+        "w": 516.5999842234281,
+        "x": -253.1998871315515,
+        "y": -15.18912453220817
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 7,
+      "slots": 7,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Rabbit2loop",
+          "duration": 2,
+          "fps": 12,
+          "frames": 24,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Rabbit2UP",
+          "duration": 0.5333333611488342,
+          "fps": 12,
+          "frames": 7,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07619048016411918,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 38,
+      "name": "Rabbit3",
+      "id": "Rabbit3",
+      "skel": "Rabbit3/Rabbit3.skel",
+      "atlas": "Rabbit3/Rabbit3.atlas",
+      "bounds": {
+        "h": 505.7834028272266,
+        "w": 516.5999842234281,
+        "x": -253.1998871315515,
+        "y": -15.18912453220817
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 21,
+      "slots": 18,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Rabbit3loop",
+          "duration": 3.3333334922790527,
+          "fps": 12,
+          "frames": 41,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08130081688485495,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Rabbit3Transition",
+          "duration": 3.500000238418579,
+          "fps": 12,
+          "frames": 43,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08139535438182742,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Rabbit3UP",
+          "duration": 2.566666841506958,
+          "fps": 12,
+          "frames": 31,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08279570456474059,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 39,
+      "name": "Rabbit4",
+      "id": "Rabbit4",
+      "skel": "Rabbit4/Rabbit4.skel",
+      "atlas": "Rabbit4/Rabbit4.atlas",
+      "bounds": {
+        "h": 427.52100778845386,
+        "w": 407.2822052637897,
+        "x": -189.0132496418076,
+        "y": 69.66321200731053
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 31,
+      "slots": 27,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Rabbit4loop",
+          "duration": 3.3333334922790527,
+          "fps": 12,
+          "frames": 41,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08130081688485495,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Rabbit4Transition",
+          "duration": 3.500000238418579,
+          "fps": 12,
+          "frames": 43,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08139535438182742,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Rabbit4UP",
+          "duration": 1.0666667222976685,
+          "fps": 12,
+          "frames": 13,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128633058988,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 40,
+      "name": "RainbowGameBird",
+      "id": "RainbowGameBird",
+      "skel": "RainbowGameBird/RainbowGameBird.skel",
+      "atlas": "RainbowGameBird/RainbowGameBird.atlas",
+      "bounds": {
+        "h": 683.1990191951963,
+        "w": 692.2792952242661,
+        "x": -144.53175515579753,
+        "y": -146.49993552184412
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 73,
+      "slots": 37,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Collect",
+          "duration": 0.23333334922790527,
+          "fps": 12,
+          "frames": 3,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07777778307596843,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "CollectIn",
+          "duration": 1.5666667222976685,
+          "fps": 12,
+          "frames": 19,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08245614327882465,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "EnergeFull",
+          "duration": 0.8666667342185974,
+          "fps": 12,
+          "frames": 11,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.0787878849289634,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle",
+          "duration": 10.000000953674316,
+          "fps": 12,
+          "frames": 121,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08264463598077948,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle2",
+          "duration": 10.000000953674316,
+          "fps": 12,
+          "frames": 121,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08264463598077948,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle3",
+          "duration": 0.46666669845581055,
+          "fps": 12,
+          "frames": 6,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07777778307596843,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle3In",
+          "duration": 1.5666667222976685,
+          "fps": 12,
+          "frames": 19,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08245614327882465,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "In",
+          "duration": 1.3333333730697632,
+          "fps": 12,
+          "frames": 17,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07843137488645666,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "OutNoUsed",
+          "duration": 1.3000000715255735,
+          "fps": 12,
+          "frames": 16,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08125000447034834,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "OutUsed",
+          "duration": 0.6000000238418579,
+          "fps": 12,
+          "frames": 8,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07500000298023224,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "_FlyLoop",
+          "duration": 0.3333333432674408,
+          "fps": 12,
+          "frames": 5,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.06666666865348816,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "_In",
+          "duration": 3.000000238418579,
+          "fps": 12,
+          "frames": 37,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08108108752482646,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "_Out",
+          "duration": 1.3666667938232422,
+          "fps": 12,
+          "frames": 17,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08039216434254366,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "_OutUsed-bkp",
+          "duration": 0.9000000357627869,
+          "fps": 12,
+          "frames": 11,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08181818506934425,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "_Setup",
+          "duration": 2,
+          "fps": 12,
+          "frames": 24,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 41,
+      "name": "RainbowGameBirdBack",
+      "id": "RainbowGameBirdBack",
+      "skel": "RainbowGameBirdBack/RainbowGameBirdBack.skel",
+      "atlas": "RainbowGameBirdBack/RainbowGameBirdBack.atlas",
+      "bounds": {
+        "h": 414.00252736166186,
+        "w": 479.597999666486,
+        "x": -242.53363158015907,
+        "y": -181.67324983769976
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 18,
+      "slots": 7,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Fly",
+          "duration": 0.3333333432674408,
+          "fps": 12,
+          "frames": 5,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.06666666865348816,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 42,
+      "name": "RemoveBarriers4",
+      "id": "RemoveBarriers4",
+      "skel": "RemoveBarriers4/RemoveBarriers4.skel",
+      "atlas": "RemoveBarriers4/RemoveBarriers4.atlas",
+      "bounds": {
+        "h": 143.03407895857936,
+        "w": 136.48027905695187,
+        "x": -67.93442854350475,
+        "y": -70.99080324325064
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 180,
+      "slots": 33,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Appear",
+          "duration": 0.9333333969116212,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07777778307596843,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State1",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State1_0",
+          "duration": 1.0666667222976685,
+          "fps": 12,
+          "frames": 13,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128633058988,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State2",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State2_1",
+          "duration": 1.0666667222976685,
+          "fps": 12,
+          "frames": 13,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128633058988,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State3",
+          "duration": 0.06666667014360428,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.06666667014360428,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State3_2",
+          "duration": 0.7333333492279053,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State4",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State4_3",
+          "duration": 0.7333333492279053,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 43,
+      "name": "RemoveBarriers6",
+      "id": "RemoveBarriers6",
+      "skel": "RemoveBarriers6/RemoveBarriers6.skel",
+      "atlas": "RemoveBarriers6/RemoveBarriers6.atlas",
+      "bounds": {
+        "h": 163.62555897616363,
+        "w": 172.04585116480388,
+        "x": -84.35023324073791,
+        "y": -83.61662282979745
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 126,
+      "slots": 38,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Appear",
+          "duration": 0.9333333969116212,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07777778307596843,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State1",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State1_0",
+          "duration": 1.8333333730697632,
+          "fps": 12,
+          "frames": 23,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07971014665520709,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State2",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State2_1",
+          "duration": 1.0666667222976685,
+          "fps": 12,
+          "frames": 13,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128633058988,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State3",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State3_2",
+          "duration": 1.0666667222976685,
+          "fps": 12,
+          "frames": 13,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128633058988,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State4",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State4_3",
+          "duration": 0.7333333492279053,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State5",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State5_4",
+          "duration": 0.7333333492279053,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State6",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State6_5",
+          "duration": 0.7333333492279053,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 44,
+      "name": "RemoveBarriers8",
+      "id": "RemoveBarriers8",
+      "skel": "RemoveBarriers8/RemoveBarriers8.skel",
+      "atlas": "RemoveBarriers8/RemoveBarriers8.atlas",
+      "bounds": {
+        "h": 162.83433439261808,
+        "w": 164.44594278917333,
+        "x": -84.35023324073791,
+        "y": -78.63736284943838
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 130,
+      "slots": 40,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Appear",
+          "duration": 0.9333333969116212,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07777778307596843,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State1",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State1_0",
+          "duration": 1.0666667222976685,
+          "fps": 12,
+          "frames": 13,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128633058988,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State2",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State2_1",
+          "duration": 1.0666667222976685,
+          "fps": 12,
+          "frames": 13,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128633058988,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State3",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State3_2",
+          "duration": 1.0666667222976685,
+          "fps": 12,
+          "frames": 13,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128633058988,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State4",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State4_3",
+          "duration": 1.0666667222976685,
+          "fps": 12,
+          "frames": 13,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08205128633058988,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State5",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State5_4",
+          "duration": 0.7333333492279053,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State6",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State6_5",
+          "duration": 0.7333333492279053,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State7",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State7_6",
+          "duration": 0.7333333492279053,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State8",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "State8_7",
+          "duration": 0.7333333492279053,
+          "fps": 12,
+          "frames": 9,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08148148324754503,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 45,
+      "name": "ReviveSorrowBird",
+      "id": "ReviveSorrowBird",
+      "skel": "ReviveSorrowBird/ReviveSorrowBird.skel",
+      "atlas": "ReviveSorrowBird/ReviveSorrowBird.atlas",
+      "bounds": {
+        "h": 399.3451193212299,
+        "w": 533.0000053991537,
+        "x": -264.5840109734402,
+        "y": -186.01382827758775
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 78,
+      "slots": 50,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Cry",
+          "duration": 2.6666667461395264,
+          "fps": 12,
+          "frames": 33,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08080808321634929,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 46,
+      "name": "ShopAdsNewUI",
+      "id": "ShopAdsNewUI",
+      "skel": "ShopAdsNewUI/ShopAdsNewUI.skel",
+      "atlas": "ShopAdsNewUI/ShopAdsNewUI.atlas",
+      "bounds": {
+        "h": 777.864430818509,
+        "w": 778.2716955728515,
+        "x": -353.0291758263485,
+        "y": -172.53046020705406
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 15,
+      "slots": 11,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Idle",
+          "duration": 8,
+          "fps": 12,
+          "frames": 96,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Idle2",
+          "duration": 8,
+          "fps": 12,
+          "frames": 96,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Show",
+          "duration": 2.6666667461395264,
+          "fps": 12,
+          "frames": 33,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08080808321634929,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 47,
+      "name": "SpecialChessRocket",
+      "id": "SpecialChessRocket",
+      "skel": "SpecialChessRocket/SpecialChessRocket.skel",
+      "atlas": "SpecialChessRocket/SpecialChessRocket.atlas",
+      "bounds": {
+        "h": 146.99999999999991,
+        "w": 116.30664381925452,
+        "x": -51.00000515153294,
+        "y": -72.99999999999996
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 23,
+      "slots": 13,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Idle",
+          "duration": 0,
+          "fps": 12,
+          "frames": 1,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "IdleRotation",
+          "duration": 1.1666667461395264,
+          "fps": 12,
+          "frames": 15,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07777778307596843,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "IdleRotation2X",
+          "duration": 0.6000000238418579,
+          "fps": 12,
+          "frames": 8,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07500000298023224,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 48,
+      "name": "StealCardUFO",
+      "id": "StealCardUFO",
+      "skel": "StealCardUFO/StealCardUFO.skel",
+      "atlas": "StealCardUFO/StealCardUFO.atlas",
+      "bounds": {
+        "h": 143.99997920067756,
+        "w": 329.9998850407538,
+        "x": -164.9999985305817,
+        "y": -95.00000237854935
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 25,
+      "slots": 26,
+      "skins": 3,
+      "animations": [
+        {
+          "name": "Idle",
+          "duration": 1.3333333730697632,
+          "fps": 12,
+          "frames": 17,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07843137488645666,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "IdleCarried",
+          "duration": 1.3333333730697632,
+          "fps": 12,
+          "frames": 17,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07843137488645666,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 49,
+      "name": "SunsetIsland",
+      "id": "SunsetIsland",
+      "skel": "SunsetIsland/SunsetIsland.skel",
+      "atlas": "SunsetIsland/SunsetIsland.atlas",
+      "bounds": {
+        "h": 546.9154308734481,
+        "w": 580.0173463691458,
+        "x": -303.70637342550106,
+        "y": -187.3912914691516
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 35,
+      "slots": 23,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Appera",
+          "duration": 1.3333333730697632,
+          "fps": 12,
+          "frames": 17,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07843137488645666,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 50,
+      "name": "TakePhoto",
+      "id": "TakePhoto",
+      "skel": "TakePhoto/TakePhoto.skel",
+      "atlas": "TakePhoto/TakePhoto.atlas",
+      "bounds": {
+        "h": 472.9145507812498,
+        "w": 398.0000174966479,
+        "x": -199.00000874832395,
+        "y": -284.4145507812499
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 5,
+      "slots": 4,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Appera",
+          "duration": 1.3333333730697632,
+          "fps": 12,
+          "frames": 17,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07843137488645666,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 51,
+      "name": "Thorn_bottom",
+      "id": "Thorn_bottom",
+      "skel": "Thorn_bottom/Thorn_bottom.skel",
+      "atlas": "Thorn_bottom/Thorn_bottom.atlas",
+      "bounds": {
+        "h": 557.4112324252136,
+        "w": 1726.3694891034709,
+        "x": -904.7607817328987,
+        "y": -88.65341570161578
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 403,
+      "slots": 17,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "show",
+          "duration": 2,
+          "fps": 12,
+          "frames": 24,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 52,
+      "name": "Thorn_top",
+      "id": "Thorn_top",
+      "skel": "Thorn_top/Thorn_top.skel",
+      "atlas": "Thorn_top/Thorn_top.atlas",
+      "bounds": {
+        "h": 340.4717002452742,
+        "w": 2056.0024572690295,
+        "x": -1059.7614156912705,
+        "y": -267.243313906116
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 318,
+      "slots": 15,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "show",
+          "duration": 1.4000000953674316,
+          "fps": 12,
+          "frames": 17,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.0823529467863195,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 53,
+      "name": "Tile2DailySpinHomeEntrance",
+      "id": "Tile2DailySpinHomeEntrance",
+      "skel": "Tile2DailySpinHomeEntrance/Tile2DailySpinHomeEntrance.skel",
+      "atlas": "Tile2DailySpinHomeEntrance/Tile2DailySpinHomeEntrance.atlas",
+      "bounds": {
+        "h": 138.78930411019434,
+        "w": 137.00000617255748,
+        "x": -68.1635161564654,
+        "y": -68.94358062744138
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 6,
+      "slots": 4,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Idle",
+          "duration": 2.533333539962769,
+          "fps": 12,
+          "frames": 31,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08172043677299255,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 54,
+      "name": "TileItemCurtain",
+      "id": "TileItemCurtain",
+      "skel": "TileItemCurtain/TileItemCurtain.skel",
+      "atlas": "TileItemCurtain/TileItemCurtain.atlas",
+      "bounds": {
+        "h": 139.1895874539373,
+        "w": 163.1241397857666,
+        "x": -81.56206112622573,
+        "y": -55.898544311523416
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 64,
+      "slots": 3,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "close",
+          "duration": 1,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "open",
+          "duration": 1.1666667461395264,
+          "fps": 12,
+          "frames": 15,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07777778307596843,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 55,
+      "name": "TileViewReminder",
+      "id": "TileViewReminder",
+      "skel": "TileViewReminder/TileViewReminder.skel",
+      "atlas": "TileViewReminder/TileViewReminder.atlas",
+      "bounds": {
+        "h": 181.8062541723847,
+        "w": 156.60703894327202,
+        "x": -76.8424957383047,
+        "y": -88.34405754531052
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 363,
+      "slots": 310,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Loop",
+          "duration": 2.6667001247406006,
+          "fps": 12,
+          "frames": 33,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08080909468910911,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "LoopLuckyBet",
+          "duration": 2.6667001247406006,
+          "fps": 12,
+          "frames": 33,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08080909468910911,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 56,
+      "name": "ToastChallenge",
+      "id": "ToastChallenge",
+      "skel": "ToastChallenge/ToastChallenge.skel",
+      "atlas": "ToastChallenge/ToastChallenge.atlas",
+      "bounds": {
+        "h": 301.2543661301138,
+        "w": 900.2544491450824,
+        "x": -147.06116204093843,
+        "y": -130.23106527795758
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 33,
+      "slots": 14,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Fly",
+          "duration": 1.933333396911621,
+          "fps": 12,
+          "frames": 24,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08055555820465088,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 57,
+      "name": "ToastWellDone",
+      "id": "ToastWellDone",
+      "skel": "ToastWellDone/ToastWellDone.skel",
+      "atlas": "ToastWellDone/ToastWellDone.atlas",
+      "bounds": {
+        "h": 320.0000072608798,
+        "w": 315.5027271685664,
+        "x": -158.04782530973222,
+        "y": -140.0000001192092
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 26,
+      "slots": 14,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "PerfectClear",
+          "duration": 1.5000001192092896,
+          "fps": 12,
+          "frames": 19,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07894737469522577,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "WellDone",
+          "duration": 1.5000001192092896,
+          "fps": 12,
+          "frames": 19,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.07894737469522577,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 58,
+      "name": "ToastWellDoneNew",
+      "id": "ToastWellDoneNew",
+      "skel": "ToastWellDoneNew/ToastWellDoneNew.skel",
+      "atlas": "ToastWellDoneNew/ToastWellDoneNew.atlas",
+      "bounds": {
+        "h": 319.99665636250387,
+        "w": 315.50036219899584,
+        "x": -158.0367788530694,
+        "y": -140.0100045204162
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 24,
+      "slots": 14,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "WellDone",
+          "duration": 1,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 59,
+      "name": "Trumpet",
+      "id": "Trumpet",
+      "skel": "Trumpet/Trumpet.skel",
+      "atlas": "Trumpet/Trumpet.atlas",
+      "bounds": {
+        "h": 382.11875323766463,
+        "w": 865.48506517595,
+        "x": -440.06112011397073,
+        "y": -214.40028981863793
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 50,
+      "slots": 24,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "Appear",
+          "duration": 2.3333334922790527,
+          "fps": 12,
+          "frames": 29,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08045977559582941,
+          "width": 600,
+          "height": 600
+        },
+        {
+          "name": "Loop",
+          "duration": 3.000000238418579,
+          "fps": 12,
+          "frames": 37,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08108108752482646,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    },
+    {
+      "index": 60,
+      "name": "wellDone3Bird",
+      "id": "wellDone3Bird",
+      "skel": "wellDone3Bird/wellDone3Bird.skel",
+      "atlas": "wellDone3Bird/wellDone3Bird.atlas",
+      "bounds": {
+        "h": 151.00000351245808,
+        "w": 171.2684933819776,
+        "x": -85.11018465011637,
+        "y": -75.0001095775038
+      },
+      "width": 600,
+      "height": 600,
+      "bones": 11,
+      "slots": 8,
+      "skins": 1,
+      "animations": [
+        {
+          "name": "WellDone",
+          "duration": 1,
+          "fps": 12,
+          "frames": 12,
+          "frameDuration": 0.08333333333333333,
+          "originalFrameTime": 0.08333333333333333,
+          "width": 600,
+          "height": 600
+        }
+      ]
+    }
+  ],
+  "totalAnimations": 176,
+  "totalFrames": 4084,
+  "startedAt": "2026-05-28T11:48:16.782Z",
+  "finishedAt": "2026-05-28T11:49:30.228Z"
+}
