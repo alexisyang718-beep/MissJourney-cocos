@@ -409,17 +409,20 @@ export class LevelFlowController extends Component {
         slotNode.setSiblingIndex(10);
         this.slot = slotNode.addComponent(SlotManager);
 
-        const boardNode = createNode(this.node, 'Board', 0, 50, 980, 1120);
+        const BOARD_Y = 50;
+        const boardNode = createNode(this.node, 'Board', 0, BOARD_Y, 980, 1120);
         boardNode.setSiblingIndex(20);
         this.board = boardNode.addComponent(BoardManager);
-        // v5：把 Slot 实际底边 + Booster 实际顶边传给 BoardManager，让棋盘自动让位
-        // - Slot 槽位视觉底边 ≈ 583（节点底）- 20（内部 padding）= 563
-        // - Booster 按钮 radius 76，外发光+阴影约 100，中心 -792 → 顶约 -692
-        // - 两端各留 40px 安全缝
+        // v1.5.6：BoardManager 内部坐标系以 Board 节点为原点。
+        // Slot/Booster 的坐标是 GameRoot 全局坐标，传给 BoardManager 前必须减去 BOARD_Y。
+        // 注意：这里传"真实边界"，不要预先加 SAFETY_GAP；BoardManager 会按左右同款 margin
+        // 自己内缩，保证棋盘到托盘/道具的上下距离和左右边距同理。
         const SLOT_VISUAL_BOTTOM = SLOT_Y - SLOT_H / 2 - 20;
         const BOOSTER_VISUAL_TOP = -792 + 100;
-        const SAFETY_GAP = 40;
-        this.board.setSafeArea(SLOT_VISUAL_BOTTOM - SAFETY_GAP, BOOSTER_VISUAL_TOP + SAFETY_GAP);
+        this.board.setSafeArea(
+            SLOT_VISUAL_BOTTOM - BOARD_Y,
+            BOOSTER_VISUAL_TOP - BOARD_Y,
+        );
         this.bindCanvasPointerFallback();
 
         const hudNode = createNode(this.node, 'HUD', 0, 0);

@@ -71,7 +71,7 @@ export class HudView extends Component {
     // ----------------- 顶部 HUD -----------------
 
     private createTopBar(handlers: HudHandlers): void {
-        const topY = view.getVisibleSize().height / 2 - 60;   // 适配刘海
+        const topY = view.getVisibleSize().height / 2 - 120;   // v1.5.6：安全缝 60→120 适配刘海
         const edgeX = view.getVisibleSize().width / 2 - 70;   // 适配窄屏
 
         this.createHudIconButton('BackBtn', -edgeX, topY, 'art/ui/hud_back', () => handlers.onBack());
