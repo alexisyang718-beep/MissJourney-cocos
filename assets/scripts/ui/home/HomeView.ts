@@ -1,4 +1,4 @@
-import { _decorator, Button, Component, Node, Sprite, tween, Vec3 } from 'cc';
+import { _decorator, Button, Component, Node, Sprite, tween, Vec3, view } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { LevelId } from '../../core/Types';
 import { ProfileStore } from '../common/ProfileModal';
@@ -43,6 +43,23 @@ export class HomeView extends Component {
     private playButtonLabel: import('cc').Label | null = null;
     private firstClearTag: Node | null = null;
     private coinLabel: import('cc').Label | null = null;
+
+    /**
+     * v1.5.4 安全区：运行时按实际屏幕宽高比动态计算
+     * 设计尺寸 1080×1920，SHOW_ALL 缩放后在窄屏上实际可视半宽 < 540
+     * 用 view.getVisibleSize() 拿到当前实际可视区（设计像素）
+     */
+    private get safeHalfW(): number {
+        // SHOW_ALL 模式：可视宽 = min(屏宽/缩放, 1080)
+        const visW = view.getVisibleSize().width;
+        return Math.min(visW / 2, GAME_CONFIG.designWidth / 2);
+    }
+
+    private get safeTopY(): number {
+        // 顶部：可视高 / 2 - 留 60px 给刘海/状态栏
+        const visH = view.getVisibleSize().height;
+        return visH / 2 - 60;
+    }
 
     bind(handlers: HomeHandlers): void {
         this.handlers = handlers;
@@ -93,43 +110,23 @@ export class HomeView extends Component {
 
     // ----- 顶部操作栏：左上 设置+地图，右上 金币+商城 -----
     private buildTopBar(): void {
-        const topY = 842;
+        const topY = this.safeTopY;           // 动态：适配刘海
+        const edgeX = this.safeHalfW - 70;   // 距屏幕边缘 70px 内缩
 
-        // 左上：设置（外圈）
-        this.makeRoundIconButton(
-            'HomeSetting',
-            -440,
-            topY,
-            'art/ui/hud_setting',
-            () => this.handlers?.onOpenSettings(),
-            true, // 白色染色
-        );
-        // 左上：地图（紧挨设置）— 用原版彩色地图图标，不染色
-        this.makeRoundIconButton(
-            'HomeMap',
-            -340,
-            topY,
-            'art/ui/home/icon_map',
-            () => this.handlers?.onOpenMap(),
-            false, // 保留原色
-        );
+        // 左上：设置（最左）
+        this.makeRoundIconButton('HomeSetting', -edgeX, topY, 'art/ui/hud_setting', () => this.handlers?.onOpenSettings(), true);
+        // 左上：地图（设置右侧 100px）
+        this.makeRoundIconButton('HomeMap', -edgeX + 100, topY, 'art/ui/home/icon_map', () => this.handlers?.onOpenMap(), false);
 
-        // 右上：金币胶囊（💰 257）
-        this.buildCoinCapsule(340, topY);
-        // 右上：商城（特卖红角标）— 白色购物车
-        this.makeRoundIconButton(
-            'HomeShop',
-            440,
-            topY,
-            'art/ui/home/icon_shop',
-            () => this.handlers?.onShop?.() ?? this.toast('商城功能敬请期待'),
-            true,
-        );
-
+        // 右上：商城（最右）
+        this.makeRoundIconButton('HomeShop', edgeX, topY, 'art/ui/home/icon_shop', () => this.handlers?.onShop?.() ?? this.toast('商城功能敬请期待'), true);
         // 商城上的红色"特卖"角标
-        const saleBadge = createNode(this.node, 'SaleBadge', 462, topY + 22, 60, 32);
+        const saleBadge = createNode(this.node, 'SaleBadge', edgeX + 22, topY + 22, 60, 32);
         drawRect(saleBadge, 60, 32, colorFromHex('#E94457'), colorFromHex('#FFFFFF'), 2, 14);
         createLabel(saleBadge, 'SaleText', '特卖', 0, 0, 18, colorFromHex('#FFFFFF'), 60, 32);
+
+        // 右上：金币胶囊（商城左侧）
+        this.buildCoinCapsule(edgeX - 100, topY);
     }
 
     private buildCoinCapsule(x: number, y: number): void {
@@ -220,7 +217,8 @@ export class HomeView extends Component {
 
     // ----- 左下：玩家头像（默认鹦鹉，可在 Profile 弹窗切换）-----
     private buildAvatar(): void {
-        const node = createNode(this.node, 'PlayerAvatar', -460, -800, 110, 110);
+        const x = -(this.safeHalfW - 90);   // 左边缘内缩 90px
+        const node = createNode(this.node, 'PlayerAvatar', x, -800, 110, 110);
         node.addComponent(Button);
         bindPressScale(node, 0.92);
         node.on(Node.EventType.TOUCH_END, () => {
@@ -243,12 +241,13 @@ export class HomeView extends Component {
     // - 小猪在 LOGO 左侧偏下（约 LOGO 底部）
     // - 转盘在 LOGO 右侧偏下（约 LOGO 底部）
     private buildSideCards(): void {
-        // 左上：限时特卖（火箭横幅 + 80% 标签 + 倒计时）
-        this.buildCornerCard('SaleCard', -440, 440, 'art/ui/home/banner_rocket', '80% OFF', '03:45:06', () => this.toast('限时特卖功能敬请期待'));
-        // 左下：小猪储钱罐（已有金币 50）
-        this.buildCornerCard('PiggyCard', -440, 220, 'art/ui/home/icon_piggy', '', '50 💰', () => this.toast('小猪储钱罐敬请期待'));
+        const edgeX = this.safeHalfW - 90;   // 距屏幕边缘 90px 内缩（卡片宽 130/2=65）
+        // 左上：限时特卖
+        this.buildCornerCard('SaleCard', -edgeX, 440, 'art/ui/home/banner_rocket', '80% OFF', '03:45:06', () => this.toast('限时特卖功能敬请期待'));
+        // 左下：小猪储钱罐
+        this.buildCornerCard('PiggyCard', -edgeX, 220, 'art/ui/home/icon_piggy', '', '50 💰', () => this.toast('小猪储钱罐敬请期待'));
         // 右下：转盘抽奖
-        this.buildCornerCard('WheelCard', 440, 220, 'art/ui/home/icon_wheel', '#7', '03:43:31', () => this.toast('转盘抽奖敬请期待'));
+        this.buildCornerCard('WheelCard', edgeX, 220, 'art/ui/home/icon_wheel', '#7', '03:43:31', () => this.toast('转盘抽奖敬请期待'));
     }
 
     /**
