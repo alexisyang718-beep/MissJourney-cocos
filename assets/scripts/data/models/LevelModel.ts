@@ -32,6 +32,35 @@ export interface LevelBoosterConfig {
     grantTo?: Partial<Record<BoosterType, number>>;
 }
 
+/** v1.5.3: 障碍物（小猪）—— 2×2 大小，placed 在 layer 之间 */
+export interface PiggyObstacle {
+    /** 唯一 id（关卡内） */
+    id: string;
+    /** 锚点行（小猪占 [row, row+1] × [col, col+1]） */
+    row: number;
+    /** 锚点列 */
+    col: number;
+    /**
+     * 被 cover 的目标 layer（消除该 layer 上 4 个对应格的 tile 后小猪移除）。
+     * 默认 0（最表层）
+     */
+    coverLayer?: number;
+}
+
+/** v1.5.3: 关卡级机制配置（part1 玩法扩展） */
+export interface LevelMechanics {
+    /** 难度1：开局黑乌鸦叼走 N 个 tile 到槽位 */
+    crowSnatchCount?: number;
+    /** 难度2：随机遮挡 N 个 tile（玩家必须先点一次揭开，再点一次才送入槽） */
+    coverTileCount?: number;
+    /** 难度3：小猪范围遮挡列表 */
+    piggies?: PiggyObstacle[];
+    /** 难度4：收集槽锁死最右 N 个槽位 */
+    slotLockRight?: number;
+    /** 容易1：金色 tile 数量（随机抽 N 个 tile 标为金色） */
+    goldenTileCount?: number;
+}
+
 export interface LevelModel {
     id: LevelId;
     name: string;
@@ -51,6 +80,10 @@ export interface LevelModel {
     background?: string;
     /** v3: 砖块底板图 resources 相对路径（不带扩展名）。如 "art/tile_base/base_white" */
     tileBase?: string;
+    /** v1.5.3: 本关收集槽容量（不填则用 GAME_CONFIG.slotCapacity） */
+    slotCapacity?: number;
+    /** v1.5.3: 玩法机制配置（part1） */
+    mechanics?: LevelMechanics;
     /** v1 兼容：本关允许出现哪些道具按钮 */
     allowedBoosters: BoosterType[];
     tiles: TileConfig[];

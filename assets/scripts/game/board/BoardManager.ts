@@ -1,10 +1,11 @@
 import { _decorator, Component, Node, Vec3, tween, easing } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { TileId, TileTypeId } from '../../core/Types';
-import { LevelModel } from '../../data/models/LevelModel';
+import { LevelModel, PiggyObstacle } from '../../data/models/LevelModel';
 import { TileRuntimeModel, TileTypeConfig } from '../../data/models/TileModel';
 import { TileActor } from './TileActor';
 import { CoverSystem } from './CoverSystem';
+import { colorFromHex, createLabel, createNode, drawCircle, drawRect } from '../../ui/common/UiFactory';
 
 const { ccclass } = _decorator;
 
@@ -27,6 +28,9 @@ export class BoardManager extends Component {
     private safeAreaTop = 540;
     /** v4：安全区下边界（tile 底 ≥ 此值），由 LevelFlowController.setSafeArea 注入 */
     private safeAreaBottom = -680;
+    /** v1.5.3：本关小猪障碍物（layer 0/1 之间显示，覆盖区 4 tile 全消除后移除） */
+    private piggies: PiggyObstacle[] = [];
+    private piggyNodes = new Map<string, Node>();
 
     /**
      * v4：由外部（LevelFlowController）注入实际 Slot 底边 + Booster 顶边
@@ -59,6 +63,9 @@ export class BoardManager extends Component {
 
         this.node.removeAllChildren();
         this.actors.clear();
+        this.piggyNodes.clear();
+        this.piggies = level.mechanics?.piggies ?? [];
+
         const typeMap = new Map<TileTypeId, TileTypeConfig>();
         tileTypes.forEach((type) => typeMap.set(type.id, type));
         this.tiles = level.tiles.map((tile) => {
@@ -73,6 +80,8 @@ export class BoardManager extends Component {
                 clickable: true,
                 selected: false,
                 removed: false,
+                covered: tile.covered === true,
+                golden: tile.golden === true,
             };
             const position = this.getTilePosition(runtime);
             runtime.layoutX = position.x;
@@ -81,6 +90,7 @@ export class BoardManager extends Component {
         });
         this.refreshCover();
         this.renderTiles();
+        this.renderPiggies();
     }
 
     collectTile(tileId: TileId): TileRuntimeModel | null {
@@ -123,38 +133,145 @@ export class BoardManager extends Component {
         });
         this.refreshCover();
         this.refreshActors();
+        // v1.5.3: 检查每个小猪覆盖区是否已清空，若清空则移除小猪并刷新点击状态
+        this.checkAndRemovePiggies();
     }
 
     /**
-     * v1.5.2：播放 tile 飞入槽位的贝塞尔动画（从 feat/ui 移植）
-     * 用于点击棋盘 tile 后的"飞向托盘"过渡。
-     * 飞完后回调 onDone，由调用方决定后续逻辑（addTile / 三消判定 / 特效）。
+     * v1.5.2：播放 tile 飞入槽位的贝塞尔动画（从 feat/ui 移植，与上方 playFlyToSlot 合并保留）
      */
-    playFlyToSlot(tileId: TileId, slotWorldPos: Vec3, onDone: () => void): void {
-        const actor = this.actors.get(tileId);
-        if (!actor) { onDone(); return; }
-        actor.playFlyToSlot(slotWorldPos, () => {
-            onDone();
-        });
-    }
-
     shuffleRemaining(): void {
         const alive = this.tiles.filter((tile) => !tile.removed && !tile.selected);
+        if (alive.length === 0) return;
         const visuals = alive.map((tile) => ({ type: tile.type, icon: tile.icon, iconAsset: tile.iconAsset, color: tile.color }));
         // 用真随机洗牌（之前的伪随机种子总是一样的，看起来"没变"）
         for (let i = visuals.length - 1; i > 0; i -= 1) {
             const j = Math.floor(Math.random() * (i + 1));
             [visuals[i], visuals[j]] = [visuals[j], visuals[i]];
         }
-        alive.forEach((tile, index) => {
-            tile.type = visuals[index].type;
-            tile.icon = visuals[index].icon;
-            tile.iconAsset = visuals[index].iconAsset;
-            tile.color = visuals[index].color;
-            // v5：必须重新加载图标 sprite，否则视觉上看不到 shuffle
-            const actor = this.actors.get(tile.id);
-            if (actor) actor.reloadAfterShuffle(tile);
+
+        // v1.6 Shuffle 龙卷风动效 (用户最新约束):
+        //   #4 总时长 0.7s
+        //   #1 中心停留时旋转必须归零 (端正)
+        //   #2 弧度加大 (arcMag 0.3 → 0.7) → 明显漩涡感
+        //   #3 漩涡顺时针 (法线方向 dy,-dx 即 P 看向 C 的右侧)
+        //   #5 中心圆球从黑色扩散→收缩, 0.4s, 放在棋盘节点最底层 sibling=0
+
+        const STEP1 = 0.22;     // 汇聚
+        const HOLD  = 0.18;     // 停留 (含换皮 + 旋转归零)
+        const STEP3 = 0.20;     // 散落
+        const STAGGER_MAX = 0.10;
+        // 单序列 0.60 + 最大 stagger 0.10 = 0.70s ✓
+
+        const centerX = 0;
+        const centerY = this.currentBoardOffsetY;
+
+        // === #5 中心圆球波动: 径向渐变黑球 (边缘 100% 透明 → 中心 10% 透明黑) 0.4s ===
+        // Cocos drawCircle 不支持径向渐变, 用 N 层同心圆叠加模拟
+        // 半径 700, 节点 1400x1400
+        const VORTEX_RADIUS = 700;
+        const vortexBg = createNode(this.node, 'ShuffleVortexBg', centerX, centerY, VORTEX_RADIUS * 2, VORTEX_RADIUS * 2);
+        // 8 层同心圆: 半径从 350 到 ~50, alpha 从 0 (边缘全透明) 线性增长到 230 (中心 10% 透明黑)
+        const LAYERS = 10;
+        const MAX_ALPHA = 230;   // 10% 透明 = 90% 不透明 ≈ 230/255
+        for (let i = 0; i < LAYERS; i++) {
+            const ratio = i / (LAYERS - 1);                 // 0..1, 0=最外层 1=中心
+            const r = VORTEX_RADIUS * (1 - ratio * 0.95);   // 350→17.5, 不到 0 避免空圆
+            const alpha = Math.round(ratio * MAX_ALPHA);    // 0..230
+            if (alpha === 0) continue;
+            const layer = createNode(vortexBg, `Layer_${i}`, 0, 0, r * 2, r * 2);
+            drawCircle(layer, r, colorFromHex('#000000', alpha));
+        }
+        vortexBg.setSiblingIndex(0);
+        vortexBg.setScale(new Vec3(0, 0, 1));
+        tween(vortexBg)
+            .to(0.10, { scale: new Vec3(1, 1, 1) })       // 中心扩散到全圆
+            .delay(0.10)                                    // 维持 0.10s
+            .to(0.20, { scale: new Vec3(0, 0, 1) })       // 从外向内收缩 → "边缘恢复"感
+            .call(() => { if (vortexBg.isValid) vortexBg.destroy(); })
+            .start();
+
+        // 计算所有瓷砖到中心的距离, 用于 stagger
+        const dists = alive.map((tile) => {
+            const dx = tile.layoutX - centerX;
+            const dy = tile.layoutY - centerY;
+            return Math.sqrt(dx * dx + dy * dy);
         });
+        const maxDist = Math.max(1, ...dists);
+
+        const ARC_MAG = 0.7;    // 弧线偏移幅度 (相对距离), 0.7 给漩涡感
+
+        alive.forEach((tile, index) => {
+            const actor = this.actors.get(tile.id);
+            if (!actor) return;
+            const node = actor.node;
+            const startX = tile.layoutX;
+            const startY = tile.layoutY;
+            const dist = dists[index];
+            // 离中心越远 → 比例越大 → delay 越小; 越近 → delay 越大
+            const proximityRatio = 1 - dist / maxDist;   // 0..1, 0=最远 1=最近
+            const delay = proximityRatio * STAGGER_MAX;
+
+            // 顺时针弧线: 法线 = (dy, -dx)/dist (P 看向 C 的右侧, 屏幕坐标 y 向上 → 顺时针漩涡)
+            const midDirX = dist > 0.5 ? (startY - centerY) / dist : 0;
+            const midDirY = dist > 0.5 ? -(startX - centerX) / dist : 0;
+            const arcMag = dist * ARC_MAG;
+            // 汇聚弧线中点 (右侧法线)
+            const midX1 = (startX + centerX) / 2 + midDirX * arcMag;
+            const midY1 = (startY + centerY) / 2 + midDirY * arcMag;
+            // 散落弧线中点 (反向 → 仍顺时针漩涡)
+            const midX3 = (centerX + startX) / 2 - midDirX * arcMag;
+            const midY3 = (centerY + startY) / 2 - midDirY * arcMag;
+
+            // 阶段 ① 旋转: 整数圈 (360 或 720), 这样到中心时角度=0 (端正)
+            // 但 cocos tween angle 是相对值, 实际旋转量 = spin1 - 0 = spin1
+            const spin1 = (Math.random() < 0.5 ? -1 : 1) * 360 * (1 + Math.floor(Math.random() * 2));
+            // 阶段 ③ 旋转: 同样整数圈, 末态 = spin1 + spin3 然后归零
+            const spin3 = (Math.random() < 0.5 ? -1 : 1) * 360 * (1 + Math.floor(Math.random() * 2));
+
+            tween(node)
+                .delay(delay)
+                // ①.a 起点 → 弧线中点 (含旋转, 阶段末态 = 整圈, 视觉端正)
+                .parallel(
+                    tween().to(STEP1 / 2, { position: new Vec3(midX1, midY1, 0) }, { easing: easing.quadIn }),
+                    tween().to(STEP1, { angle: spin1 }),
+                )
+                // ①.b 弧线中点 → 中心
+                .to(STEP1 / 2, { position: new Vec3(centerX, centerY, 0) }, { easing: easing.quadOut })
+                // ② 停留: 强制 angle=0 (#1 端正), 同时换皮
+                .call(() => {
+                    node.angle = 0;
+                    tile.type = visuals[index].type;
+                    tile.icon = visuals[index].icon;
+                    tile.iconAsset = visuals[index].iconAsset;
+                    tile.color = visuals[index].color;
+                    actor.reloadAfterShuffle(tile);
+                })
+                .delay(HOLD)
+                // ③.a 中心 → 散落弧线中点
+                .parallel(
+                    tween().to(STEP3 / 2, { position: new Vec3(midX3, midY3, 0) }, { easing: easing.quadIn }),
+                    tween().to(STEP3, { angle: spin3 }),
+                )
+                // ③.b 弧线中点 → 原位
+                .to(STEP3 / 2, { position: new Vec3(startX, startY, 0) }, { easing: easing.quadOut })
+                // 旋转归零
+                .call(() => { node.angle = 0; })
+                .start();
+        });
+
+        // 整个棋盘 龙卷风波动: 父节点 (this.node) 小幅抖动 (左右 6px + 缩放 ±2%), 0.7s 内 6 个周期
+        const boardOrigX = this.node.position.x;
+        const boardOrigY = this.node.position.y;
+        tween(this.node)
+            .to(0.10, { position: new Vec3(boardOrigX + 6, boardOrigY - 3, 0), scale: new Vec3(1.02, 0.98, 1) })
+            .to(0.10, { position: new Vec3(boardOrigX - 6, boardOrigY + 3, 0), scale: new Vec3(0.98, 1.02, 1) })
+            .to(0.10, { position: new Vec3(boardOrigX + 5, boardOrigY - 2, 0), scale: new Vec3(1.02, 0.98, 1) })
+            .to(0.10, { position: new Vec3(boardOrigX - 5, boardOrigY + 2, 0), scale: new Vec3(0.98, 1.02, 1) })
+            .to(0.10, { position: new Vec3(boardOrigX + 3, boardOrigY - 1, 0), scale: new Vec3(1.01, 0.99, 1) })
+            .to(0.10, { position: new Vec3(boardOrigX - 3, boardOrigY + 1, 0), scale: new Vec3(0.99, 1.01, 1) })
+            .to(0.10, { position: new Vec3(boardOrigX, boardOrigY, 0), scale: new Vec3(1, 1, 1) })
+            .start();
     }
 
     getHintTile(slotTypes: TileTypeId[] = []): TileRuntimeModel | null {
@@ -184,6 +301,24 @@ export class BoardManager extends Component {
 
     private refreshCover(): void {
         this.coverSystem.refreshClickable(this.tiles);
+
+        // v1.5.3：同 layer + 同 row/col 的完全重叠堆叠，只允许最上面一张可点。
+        // Cocos 同父节点渲染顺序是后添加的在上方；renderTiles 同 layer 保持 tiles 原顺序添加，
+        // 所以同 key 分组里最后一个 alive tile 才是当前 top。
+        const groups = new Map<string, TileRuntimeModel[]>();
+        this.tiles.forEach((tile) => {
+            if (tile.removed || tile.selected) return;
+            const key = `${tile.layer}|${tile.row.toFixed(2)}|${tile.col.toFixed(2)}`;
+            const arr = groups.get(key) ?? [];
+            arr.push(tile);
+            groups.set(key, arr);
+        });
+        groups.forEach((group) => {
+            if (group.length <= 1) return;
+            const top = group[group.length - 1];
+            group.slice(0, -1).forEach((tile) => { tile.clickable = false; });
+            top.clickable = true;
+        });
     }
 
     private renderTiles(): void {
@@ -214,14 +349,40 @@ export class BoardManager extends Component {
         const maxLayer = sorted[sorted.length - 1]?.layer ?? 0;
         const layerSpan = Math.max(1, maxLayer - minLayer);
 
+        // v1.5.3：同位置同 layer 重叠（同事 D 关 5 / 17 piggy 上层 4 张 row/col 完全相同）
+        //         给同位置每张 tile 加一个微小扇形偏移，让玩家肉眼可见有几张叠在一起。
+        const stackKey = (t: TileRuntimeModel) => `${t.layer}|${t.row.toFixed(2)}|${t.col.toFixed(2)}`;
+        const stackOrder = new Map<string, number>();
+        const stackTotal = new Map<string, number>();
         sorted.forEach((tile) => {
+            const key = stackKey(tile);
+            stackTotal.set(key, (stackTotal.get(key) ?? 0) + 1);
+        });
+        sorted.forEach((tile) => {
+            const key = stackKey(tile);
+            const order = stackOrder.get(key) ?? 0;
+            stackOrder.set(key, order + 1);
+            const total = stackTotal.get(key) ?? 1;
+            // 视觉扇形偏移：仅当存在 >=2 张完全同位置 tile 时启用
+            let visualOffsetX = 0;
+            let visualOffsetY = 0;
+            if (total > 1) {
+                const step = Math.min(10, this.currentTileSize * 0.08);
+                // 4 张时 → -1.5/-0.5/+0.5/+1.5 步长，居中扇形
+                const k = order - (total - 1) / 2;
+                visualOffsetX = k * step;
+                visualOffsetY = k * step * 0.6;
+            }
+
             const node = new Node(`Tile_${tile.id}`);
             node.layer = this.node.layer;
             this.node.addChild(node);
-            const finalY = tile.layoutY;
+            // v1.6 落点 = 主线扇形偏移后的最终位置
+            const finalX = tile.layoutX + visualOffsetX;
+            const finalY = tile.layoutY + visualOffsetY;
             // #2 起点用绝对屏幕外坐标 + 随机高度抖动 → 高度参差不齐
             const startY = offscreenBaseY + Math.random() * offscreenJitterRange;
-            node.setPosition(new Vec3(tile.layoutX, startY, 0));
+            node.setPosition(new Vec3(finalX, startY, 0));
             const actor = node.addComponent(TileActor);
             actor.setup(tile, (t) => { if (this.onPick) this.onPick(t); }, this.currentTileBase, this.currentTileSize);
             this.actors.set(tile.id, actor);
@@ -249,13 +410,13 @@ export class BoardManager extends Component {
             tween(node)
                 .delay(delay)
                 // 1. 下落到位 (加速)
-                .to(fallDuration, { position: new Vec3(tile.layoutX, finalY, 0) }, { easing: easing.quadIn })
+                .to(fallDuration, { position: new Vec3(finalX, finalY, 0) }, { easing: easing.quadIn })
                 // 2. 第 1 次向上回弹 ~15% 瓷砖高度
-                .to(bounce1Up, { position: new Vec3(tile.layoutX, finalY + bounce1H, 0) }, { easing: easing.quadOut })
-                .to(bounce1Down, { position: new Vec3(tile.layoutX, finalY, 0) }, { easing: easing.quadIn })
+                .to(bounce1Up, { position: new Vec3(finalX, finalY + bounce1H, 0) }, { easing: easing.quadOut })
+                .to(bounce1Down, { position: new Vec3(finalX, finalY, 0) }, { easing: easing.quadIn })
                 // 3. 第 2 次向上回弹 ~5% 瓷砖高度
-                .to(bounce2Up, { position: new Vec3(tile.layoutX, finalY + bounce2H, 0) }, { easing: easing.quadOut })
-                .to(bounce2Down, { position: new Vec3(tile.layoutX, finalY, 0) }, { easing: easing.quadIn })
+                .to(bounce2Up, { position: new Vec3(finalX, finalY + bounce2H, 0) }, { easing: easing.quadOut })
+                .to(bounce2Down, { position: new Vec3(finalX, finalY, 0) }, { easing: easing.quadIn })
                 .start();
         });
     }
@@ -274,11 +435,13 @@ export class BoardManager extends Component {
         const halfW = this.currentTileSize / 2;
         const halfH = this.currentTileSize / 2;
         let best: TileRuntimeModel | null = null;
-        // 精确 AABB 命中：点击坐标必须在牌面矩形内，多张重叠取最高 layer
-        this.tiles.forEach((tile) => {
+        // 精确 AABB 命中：点击坐标必须在牌面矩形内；多张重叠取最高 layer，
+        // 同 layer 时取后渲染的 tile（sorted 后靠后 = sibling 更上层）。
+        const sorted = [...this.tiles].sort((a, b) => a.layer - b.layer);
+        sorted.forEach((tile) => {
             if (!tile.clickable || tile.removed || tile.selected) return;
             if (Math.abs(tile.layoutX - x) <= halfW && Math.abs(tile.layoutY - y) <= halfH) {
-                if (!best || tile.layer > best.layer) {
+                if (!best || tile.layer >= best.layer) {
                     best = tile;
                 }
             }
@@ -372,5 +535,191 @@ export class BoardManager extends Component {
 
         const raw = Math.min(sizeByWidth, sizeByHeight);
         return Math.max(GAME_CONFIG.tileSizeMin, Math.min(GAME_CONFIG.tileSizeMax, raw));
+    }
+
+    // ============================================================
+    //  v1.5.3 新增：4 类玩法机制 + 黑乌鸦 + 金色 tile + 小猪障碍物
+    // ============================================================
+
+    /**
+     * v1.5.3 黑乌鸦：从棋盘"主铺层"（数量最多的那层）随机抽 N 张 tile。
+     * 不要求 clickable（主铺层的 tile 通常被上层压着不可点击；
+     * 乌鸦是程序化掠走，绕过点击判定）。每次进关用 Math.random 真随机。
+     */
+    pickBottomTilesForCrow(count: number): TileRuntimeModel[] {
+        const alive = this.tiles.filter(
+            (t) => !t.removed && !t.selected && !t.covered && !t.golden,
+        );
+        if (alive.length === 0) return [];
+        // 找数量最多的 layer 作为主铺层
+        const layerCount = new Map<number, number>();
+        alive.forEach((t) => layerCount.set(t.layer, (layerCount.get(t.layer) ?? 0) + 1));
+        let mainLayer = 0;
+        let maxN = 0;
+        layerCount.forEach((n, layer) => {
+            if (n > maxN) { maxN = n; mainLayer = layer; }
+        });
+        const candidates = alive.filter((t) => t.layer === mainLayer);
+        const pool = [...candidates];
+        for (let i = pool.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+        return pool.slice(0, count);
+    }
+
+    /**
+     * v1.5.3 黑乌鸦专用 —— 强制掠走 tile（无视 clickable / cover）。
+     * 直接将其标记为 selected 并播放隐藏动画，然后返回 runtime model 用于槽。
+     */
+    forceSnatchTile(tileId: TileId): TileRuntimeModel | null {
+        const tile = this.findTile(tileId);
+        if (!tile || tile.removed || tile.selected) return null;
+        tile.selected = true;
+        const actor = this.actors.get(tile.id);
+        if (actor) actor.playPickFeedback(() => actor.refreshView());
+        this.refreshCover();
+        this.refreshActors(tile.id);
+        return tile;
+    }
+
+    /** v1.5.3 揭开 covered tile（点一次） */
+    revealCoveredTile(tileId: TileId): boolean {
+        const tile = this.findTile(tileId);
+        if (!tile || !tile.covered) return false;
+        tile.covered = false;
+        const actor = this.actors.get(tileId);
+        if (actor) actor.setCovered(false);
+        this.refreshActors();
+        return true;
+    }
+
+    /** v1.5.3 是否是 covered tile（用于点击逻辑判断） */
+    isCovered(tileId: TileId): boolean {
+        const tile = this.findTile(tileId);
+        return !!(tile && tile.covered);
+    }
+
+    /** v1.5.3 是否是金色 tile */
+    isGolden(tileId: TileId): boolean {
+        const tile = this.findTile(tileId);
+        return !!(tile && tile.golden);
+    }
+
+    /** v1.5.3 获取金色 tile 覆盖的目标 type（首点 golden 无邻居时用兜底） */
+    getGoldenTargetType(tileId: TileId): TileTypeId | null {
+        const tile = this.findTile(tileId);
+        return tile?.goldenTargetType ?? null;
+    }
+
+    /** v1.5.3 取所有同 type 且未消除的 tile id（用于金色 tile 触发全消） */
+    getAllTilesOfType(type: TileTypeId): TileId[] {
+        return this.tiles
+            .filter((t) => !t.removed && !t.selected && t.type === type)
+            .map((t) => t.id);
+    }
+
+    /** v1.5.3 直接强行标记移除（用于金色 tile 全消，不走 selected → matched 流程） */
+    forceRemoveTiles(tileIds: TileId[]): void {
+        tileIds.forEach((id) => {
+            const tile = this.findTile(id);
+            if (!tile) return;
+            tile.removed = true;
+            tile.selected = false;
+        });
+        this.refreshCover();
+        this.refreshActors();
+        this.checkAndRemovePiggies();
+    }
+
+    /** v1.5.3 取 tile 的世界坐标（用于黑乌鸦动画起点） */
+    getTileWorldPosition(tileId: TileId): Vec3 | null {
+        const tile = this.findTile(tileId);
+        if (!tile) return null;
+        return new Vec3(
+            this.node.position.x + tile.layoutX,
+            this.node.position.y + tile.layoutY,
+            0,
+        );
+    }
+
+    /** v1.5.3 是否还有小猪存在（影响通关判定） */
+    hasRemainingPiggies(): boolean {
+        return this.piggies.length > 0;
+    }
+
+    /**
+     * v1.5.3 渲染小猪。小猪占据 coverLayer 的 2×2 区域；上一层 4 个 tile 完全
+     *  重叠在小猪正中心（半格错位 + 同 row,col → 中心点重合）
+     *  渲染位置 = 该 layer 的 (row+0.5, col+0.5) 几何中心 + 该 layer 的 stagger 偏移
+     */
+    private renderPiggies(): void {
+        this.piggies.forEach((piggy) => {
+            const size = this.currentTileSize;
+            const stagger = size / 2;
+            const colCount = Math.max(1, this.currentLevelCols);
+            const rowCount = Math.max(1, this.currentLevelRows);
+            const offsetX = -(colCount - 1) * size / 2;
+            const offsetY = (rowCount - 1) * size / 2;
+            const layer = piggy.coverLayer ?? 0;
+            const centerCol = piggy.col + 0.5;
+            const centerRow = piggy.row + 0.5;
+            const px = offsetX + centerCol * size + layer * stagger;
+            const py = offsetY - centerRow * size + layer * stagger + this.currentBoardOffsetY;
+
+            const node = createNode(this.node, `Piggy_${piggy.id}`, px, py, size * 2, size * 2);
+            drawRect(node, size * 2, size * 2,
+                colorFromHex('#FFA0BD', 255), colorFromHex('#FF4D7E', 255),
+                4, Math.round(size * 0.18));
+            createLabel(node, 'pigFace', '🐷', 0, 0, Math.round(size * 1.2),
+                colorFromHex('#FFFFFF'), size * 2, size * 2);
+            const layerLastIdx = this.findLastSiblingIndexOfLayer(layer);
+            if (layerLastIdx >= 0) {
+                node.setSiblingIndex(layerLastIdx + 1);
+            }
+            this.piggyNodes.set(piggy.id, node);
+        });
+    }
+
+    /** v1.5.3 找到 layer == targetLayer 的最后一个 tile 节点的 siblingIndex */
+    private findLastSiblingIndexOfLayer(targetLayer: number): number {
+        const sortedTiles = [...this.tiles].sort((a, b) => a.layer - b.layer);
+        let lastIdx = -1;
+        sortedTiles.forEach((tile, idx) => {
+            if (tile.layer === targetLayer) lastIdx = idx;
+        });
+        return lastIdx;
+    }
+
+    /**
+     * v1.5.3 检查每只小猪：当其上一层（coverLayer+1）4 张完全重叠在中心的
+     *  tile 全部消除后，移除小猪
+     */
+    private checkAndRemovePiggies(): void {
+        if (this.piggies.length === 0) return;
+        const remaining: PiggyObstacle[] = [];
+        this.piggies.forEach((piggy) => {
+            const layer = piggy.coverLayer ?? 0;
+            const centerRow = piggy.row + 0.5;
+            const centerCol = piggy.col + 0.5;
+            // 找 layer == (coverLayer+1) 且 (row, col) ≈ (centerRow, centerCol) 的 tile
+            const stillCovered = this.tiles.some((t) =>
+                !t.removed && t.layer > layer
+                && Math.abs(t.row - centerRow) < 0.01
+                && Math.abs(t.col - centerCol) < 0.01,
+            );
+            if (stillCovered) {
+                remaining.push(piggy);
+            } else {
+                const node = this.piggyNodes.get(piggy.id);
+                if (node && node.isValid) {
+                    tween(node).to(0.18, { scale: new Vec3(1.2, 1.2, 1) })
+                        .to(0.16, { scale: new Vec3(0, 0, 1) })
+                        .call(() => node.destroy()).start();
+                }
+                this.piggyNodes.delete(piggy.id);
+            }
+        });
+        this.piggies = remaining;
     }
 }

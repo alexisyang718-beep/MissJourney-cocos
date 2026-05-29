@@ -16,6 +16,10 @@ export class TileActor extends Component {
     private fallbackBg: Graphics | null = null;
     private shadowNode: Node | null = null;
     private faceNode: Node | null = null;
+    /** v1.5.3: 覆盖遮罩节点（covered=true 时显示 ?） */
+    private coverNode: Node | null = null;
+    /** v1.5.3: 金色光晕节点 */
+    private goldenAura: Node | null = null;
 
     setup(tile: TileRuntimeModel, onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number): void {
         this.tile = tile;
@@ -33,13 +37,20 @@ export class TileActor extends Component {
         // 兜底白底（base sprite 没加载前显示，加载成功后销毁）
         const fbNode = createNode(this.faceNode, 'FallbackBg', 0, 0, size, size);
         this.fallbackBg = fbNode.getComponent(Graphics) ?? fbNode.addComponent(Graphics);
-        drawRect(fbNode, size, size, colorFromHex('#FFFDF8'), colorFromHex('#687189', 150), 2, Math.round(size * 0.2));
+        // v1.5.3: 金色 tile 用更亮的金色 + 描边更醒目
+        const bgFill = tile.golden ? colorFromHex('#FFD700') : colorFromHex('#FFFDF8');
+        const bgStroke = tile.golden ? colorFromHex('#FF6F00', 255) : colorFromHex('#687189', 150);
+        const bgStrokeW = tile.golden ? 5 : 2;
+        drawRect(fbNode, size, size, bgFill, bgStroke, bgStrokeW, Math.round(size * 0.2));
 
         // 底板 sprite
         const baseNode = createNode(this.faceNode, 'BaseSprite', 0, 0, size, size);
         this.baseSprite = baseNode.addComponent(Sprite);
         this.baseSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        this.loadBase(tileBasePath, fbNode);
+        if (!tile.golden) {
+            // v1.5.3: 金色 tile 不加载普通底板贴图（保持金色显眼）
+            this.loadBase(tileBasePath, fbNode);
+        }
 
         // 图标（按 size 比例缩放，70% 大小）
         const iconSize = Math.round(size * 0.7);
@@ -52,6 +63,20 @@ export class TileActor extends Component {
         this.label = createLabel(this.faceNode, 'IconFallback', tile.icon, 0, 2, labelSize, colorFromHex('#24313A'), size, size);
 
         this.loadIcon(tile);
+
+        // v1.5.3: 金色光晕（小星标）
+        if (tile.golden) {
+            this.goldenAura = createNode(this.faceNode, 'GoldenStar',
+                size * 0.32, size * 0.32, Math.round(size * 0.35), Math.round(size * 0.35));
+            createLabel(this.goldenAura, 'star', '⭐', 0, 0, Math.round(size * 0.32),
+                colorFromHex('#FFFFFF'), size * 0.4, size * 0.4);
+        }
+
+        // v1.5.3: 覆盖遮罩（covered=true 时盖一层 "?" ）
+        if (tile.covered) {
+            this.buildCoverMask(size);
+        }
+
         this.refreshView();
 
         // 关键: 注册 Cocos 原生 Touch 事件作为主输入源
@@ -63,6 +88,46 @@ export class TileActor extends Component {
                     onTap(this.tile);
                 }
             });
+        }
+    }
+
+    /** v1.5.3: 创建覆盖遮罩 —— 必须 100% 不透明，不能透出底下图标 */
+    private buildCoverMask(size: number): void {
+        if (!this.faceNode) return;
+        if (this.coverNode && this.coverNode.isValid) return;
+        this.applyCoverVisibility(true);
+        this.coverNode = createNode(this.faceNode, 'CoverMask', 0, 0, size + 4, size + 4);
+        drawRect(this.coverNode, size + 4, size + 4,
+            colorFromHex('#344262', 255), colorFromHex('#1E2944', 255),
+            3, Math.round(size * 0.2));
+        createLabel(this.coverNode, 'q', '?', 0, 0, Math.round(size * 0.62),
+            colorFromHex('#FFD84D'), size + 4, size + 4);
+        this.coverNode.setSiblingIndex(99);
+    }
+
+    private applyCoverVisibility(covered: boolean): void {
+        if (this.iconSprite) this.iconSprite.node.active = !covered && Boolean(this.iconSprite.spriteFrame);
+        if (this.label) this.label.node.active = !covered && !this.iconSprite?.spriteFrame;
+        if (this.goldenAura) this.goldenAura.active = !covered;
+    }
+
+    /** v1.5.3: 揭开/重盖覆盖遮罩 */
+    setCovered(covered: boolean): void {
+        if (!this.tile) return;
+        this.tile.covered = covered;
+        if (covered) {
+            this.buildCoverMask(GAME_CONFIG.tileWidth);
+        } else if (this.coverNode && this.coverNode.isValid) {
+            const oldCover = this.coverNode;
+            this.coverNode = null;
+            tween(oldCover).to(0.18, { scale: new Vec3(1.15, 1.15, 1) })
+                .to(0.14, { scale: new Vec3(0, 0, 1) })
+                .call(() => {
+                    oldCover.destroy();
+                    this.applyCoverVisibility(false);
+                }).start();
+        } else {
+            this.applyCoverVisibility(false);
         }
     }
 
@@ -128,7 +193,7 @@ export class TileActor extends Component {
         this.node.active = !this.tile.removed && !this.tile.selected;
         if (!this.node.active) return;
         if (this.label) this.label.string = this.tile.icon;
-        if (this.iconSprite) this.iconSprite.node.active = Boolean(this.iconSprite.spriteFrame);
+        this.applyCoverVisibility(this.tile.covered === true);
         this.node.setScale(1, 1, 1);
     }
 
@@ -162,7 +227,7 @@ export class TileActor extends Component {
         loadSpriteFrameFromResources(tile.iconAsset, (frame) => {
             if (!frame || !this.iconSprite) return;
             this.iconSprite.spriteFrame = frame;
-            this.iconSprite.node.active = true;
+            this.iconSprite.node.active = this.tile?.covered !== true;
             if (this.label) this.label.node.active = false;
         });
     }
