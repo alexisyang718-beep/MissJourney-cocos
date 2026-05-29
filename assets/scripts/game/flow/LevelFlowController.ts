@@ -525,23 +525,18 @@ export class LevelFlowController extends Component {
     }
 
     private bindCanvasPointerFallback(): void {
-        // v1.5.4：改用 Cocos 引擎事件，跨平台通用（H5 / 微信小游戏 / Android / iOS）
-        // 旧方案 DOM pointerup 只在浏览器环境有效，微信小游戏/Native 无 document。
-        input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
+        // v1.5.5：去掉全局 input.on(TOUCH_END) 监听。
+        // TileActor.setup 已经在每个 tile 节点上注册了 node.on(TOUCH_END)，
+        // 双重监听会导致快速点击时事件触发两次，造成 tile 状态混乱"丢失"。
+        // 节点级监听天然只命中 tile 范围内的点击，且跨平台通用（H5/微信小游戏/Native 都支持）。
     }
 
-    private onTouchEnd(event: EventTouch): void {
-        if (this.session.state !== GameState.Playing || !this.board) return;
-        // getUILocation() 返回 Cocos UI 坐标系（左下角为原点，单位 = 设计像素）
-        const loc = event.getUILocation();
-        const xInDesign = loc.x - GAME_CONFIG.designWidth / 2;
-        const yInDesign = loc.y - GAME_CONFIG.designHeight / 2;
-        const target = this.board.pickNearestAtRootPosition(xInDesign, yInDesign);
-        if (target) this.handleTilePicked(target.id);
+    private onTouchEnd(_event: EventTouch): void {
+        // 已废弃：保留 stub 避免 onDestroy 引用报错
     }
 
     onDestroy(): void {
-        input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
+        // v1.5.5：input.on 已不再注册，此处仅保留作为接口完整性
     }
 
     /**
