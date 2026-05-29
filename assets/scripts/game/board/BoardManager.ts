@@ -31,6 +31,9 @@ export class BoardManager extends Component {
     private currentTileLayers = 1;
     /** v4 自适应：本关棋盘整体 Y 偏移（按实际 tile 数据反推，避开 Slot/Booster） */
     private currentBoardOffsetY = 0;
+    /** v1.5.6：bbox 布局中心（单位：tileSize=1） */
+    private layoutCenterXUnit = 0;
+    private layoutCenterYUnit = 0;
     /** v4：安全区上边界（tile 顶 ≤ 此值），由 LevelFlowController.setSafeArea 注入 */
     private safeAreaTop = 540;
     /** v4：安全区下边界（tile 底 ≥ 此值），由 LevelFlowController.setSafeArea 注入 */
@@ -56,14 +59,11 @@ export class BoardManager extends Component {
         this.currentLevelCols = level.cols ?? GAME_CONFIG.boardCols;
         this.currentTileBase = level.tileBase;
         this.currentTileLayers = level.layers ?? 1;
-        // v5：根据 cols/rows/layers + 安全区动态算 tile 实际尺寸（左右不超宽 + 上下不撞 Slot/Booster）
-        this.currentTileSize = this.computeTileSize(
-            this.currentLevelCols,
-            this.currentLevelRows,
-            this.currentTileLayers,
-        );
-        // v4：按实际 tile 数据反推 boardOffsetY（避免顶部撞 Slot / 底部撞 Booster）
-        // v4：按实际 tile 数据反推 boardOffsetY（避免顶部撞 Slot / 底部撞 Booster）
+        this.piggies = level.mechanics?.piggies ?? [];
+        // v1.5.6：基于实际 tile/piggy bbox 算 tileSize，而不是只看 cols/rows/layers。
+        // 这样不同关卡形状、golden 临时层、小猪 2x2 区域都能统一适配。
+        this.currentTileSize = this.computeTileSize(level.tiles, this.piggies);
+        // v1.5.6：棋盘中心 = 可用区域中心（上下距离托盘/道具的 margin 与左右同理）
         this.currentBoardOffsetY = this.computeBoardOffsetY(level.tiles);
         // 同步给 CoverSystem 用于遮挡判定
         this.coverSystem.setTileSize(this.currentTileSize);
@@ -71,7 +71,6 @@ export class BoardManager extends Component {
         this.node.removeAllChildren();
         this.actors.clear();
         this.piggyNodes.clear();
-        this.piggies = level.mechanics?.piggies ?? [];
 
         const typeMap = new Map<TileTypeId, TileTypeConfig>();
         tileTypes.forEach((type) => typeMap.set(type.id, type));
@@ -462,21 +461,14 @@ export class BoardManager extends Component {
             return new Vec3(tile.x, tile.y, 0);
         }
 
-        // v1.5.5 Step 1：固定区域中心 + 等效列/行布局
-        // 棋盘锚点 = (0, currentBoardOffsetY) = 区域中心
-        // 任何 cols/rows/layers 组合，棋盘几何中心都自然居中到锚点
-        const colCount = Math.max(1, this.currentLevelCols);
-        const rowCount = Math.max(1, this.currentLevelRows);
-        const step = this.currentTileSize * BoardManager.TILE_STEP_RATIO;
-        const stagger = step / 2;
-        // 等效占用：cols + (layers-1)/2 个 tile（layer 错位等效于半格扩展）
-        const layerExtra = ((this.currentTileLayers ?? 1) - 1) * 0.5;
-        // 几何宽 = (colCount - 1 + layerExtra) × step（端到端）
-        // 第一个 tile（col=0, layer=0）的 x = -几何宽/2
-        const offsetX = -(colCount - 1 + layerExtra) * step / 2;
-        const offsetY = (rowCount - 1 + layerExtra) * step / 2;
-        const px = offsetX + tile.col * step + tile.layer * stagger;
-        const py = offsetY - tile.row * step + tile.layer * stagger + this.currentBoardOffsetY;
+        // v1.5.6：bbox-based layout。
+        // 先把每张 tile 归一化到 tileSize=1 的坐标系，再整体减去 bbox 中心。
+        // 这样不管一行 6/7/8 个、golden 临时增加层、小猪 2x2，都能保证视觉 bbox 居中。
+        const ratio = BoardManager.TILE_STEP_RATIO;
+        const centerXUnit = tile.col * ratio + tile.layer * ratio / 2;
+        const centerYUnit = -tile.row * ratio + tile.layer * ratio / 2;
+        const px = (centerXUnit - this.layoutCenterXUnit) * this.currentTileSize;
+        const py = (centerYUnit - this.layoutCenterYUnit) * this.currentTileSize + this.currentBoardOffsetY;
         return new Vec3(px, py, 0);
     }
 
@@ -486,47 +478,68 @@ export class BoardManager extends Component {
      * - 若超出顶/底边 → 再向内挤压
      */
     private computeBoardOffsetY(tiles: { row: number; col: number; layer: number }[]): number {
-        // v1.5.6 美学微调：棋盘视觉中心放到安全区"上 55% / 下 45%"位置
-        // 70/30 太激进会戳穿槽位 → 改为 55/45 轻微偏上
-        const TOP_SAFE = this.safeAreaTop;
-        const BOT_SAFE = this.safeAreaBottom;
+        // v1.5.6：上下也按"同一边距"原则布局。
+        // safeAreaTop/Bottom 是托盘底/道具顶边界；棋盘 bbox 放在内缩 margin 后的区域中心。
         if (!tiles || tiles.length === 0) return 0;
-        return TOP_SAFE * 0.55 + BOT_SAFE * 0.45;
+        const margin = this.getBoardMargin();
+        const top = this.safeAreaTop - margin;
+        const bottom = this.safeAreaBottom + margin;
+        return (top + bottom) / 2;
     }
 
-    /**
-     * v5：按可用空间（屏宽 + Slot/Booster 之间的高度）动态算 tile 实际尺寸
-     *
-     * 计算公式：
-     * - 宽度约束：cols × stagger + half_tile + half_tile ≤ availableWidth
-     *   实际可简化为：(cols + 0.5×(layers-1)) × tileSize ≤ availableWidth
-     *   即 tileSize ≤ availableWidth / (cols + (layers-1)/2)
-     * - 高度约束：(rows + (layers-1)/2) × tileSize ≤ availableHeight
-     *
-     * 取两者较小值，再 clamp 到上下限。
-     *
-     * @param cols 列数
-     * @param rows 行数
-     * @param layers 层数（用于计算 layer 错位占用的额外空间）
-     */
-    private computeTileSize(cols: number, rows: number, layers: number): number {
-        const safeCols = Math.max(1, cols);
-        const safeRows = Math.max(1, rows);
-        const layerExtra = Math.max(0, (layers ?? 1) - 1) / 2;  // 每层错半格，整体扩展 (layers-1)/2 个 tile
-
-        // v1.5.6：可用宽度 = 屏幕宽 × 88%（中庸值，避免砖块撑爆屏幕）
-        // 92% 在多层关卡会让 tileSize 变得过大，导致棋盘高度溢出安全区戳穿槽位
+    private getBoardMargin(): number {
         const visibleW = view.getVisibleSize().width;
         const baseWidth = Math.min(GAME_CONFIG.designWidth, visibleW);
-        const availableWidth = baseWidth * 0.88;
-        // 可用高度：safeAreaTop - safeAreaBottom，再乘 0.95 给上下各留一点 buffer
-        const availableHeight = (this.safeAreaTop - this.safeAreaBottom) * 0.95;
+        // 当前棋盘目标宽度 88%，所以左右单边距 = 6%。上下同理。
+        return baseWidth * 0.06;
+    }
 
-        const sizeByWidth = availableWidth / (safeCols + layerExtra);
-        const sizeByHeight = availableHeight / (safeRows + layerExtra);
+    /** v1.5.6：bbox-based tileSize。按实际 tile/piggy 视觉 bbox 反推尺寸。 */
+    private computeTileSize(tiles: { row: number; col: number; layer: number; x?: number; y?: number }[], piggies: PiggyObstacle[]): number {
+        const bounds = this.computeLayoutUnitBounds(tiles, piggies);
+        this.layoutCenterXUnit = (bounds.minX + bounds.maxX) / 2;
+        this.layoutCenterYUnit = (bounds.minY + bounds.maxY) / 2;
 
-        const raw = Math.min(sizeByWidth, sizeByHeight);
-        return Math.max(GAME_CONFIG.tileSizeMin, Math.min(GAME_CONFIG.tileSizeMax, raw));
+        const visibleW = view.getVisibleSize().width;
+        const baseWidth = Math.min(GAME_CONFIG.designWidth, visibleW);
+        const margin = this.getBoardMargin();
+        const availableWidth = Math.max(1, baseWidth - margin * 2);
+        const availableHeight = Math.max(1, (this.safeAreaTop - this.safeAreaBottom) - margin * 2);
+
+        const bboxWidth = Math.max(1, bounds.maxX - bounds.minX);
+        const bboxHeight = Math.max(1, bounds.maxY - bounds.minY);
+        const raw = Math.min(availableWidth / bboxWidth, availableHeight / bboxHeight);
+
+        // 不用 GAME_CONFIG.tileSizeMin 强行兜底，否则未来密集关卡会溢出。
+        return Math.max(56, Math.min(GAME_CONFIG.tileSizeMax, raw));
+    }
+
+    private computeLayoutUnitBounds(tiles: { row: number; col: number; layer: number; x?: number; y?: number }[], piggies: PiggyObstacle[]): { minX: number; maxX: number; minY: number; maxY: number } {
+        const ratio = BoardManager.TILE_STEP_RATIO;
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        const include = (cx: number, cy: number, half: number): void => {
+            minX = Math.min(minX, cx - half);
+            maxX = Math.max(maxX, cx + half);
+            minY = Math.min(minY, cy - half);
+            maxY = Math.max(maxY, cy + half);
+        };
+
+        tiles.forEach((tile) => {
+            if (typeof tile.x === 'number' && typeof tile.y === 'number') return;
+            const cx = tile.col * ratio + tile.layer * ratio / 2;
+            const cy = -tile.row * ratio + tile.layer * ratio / 2;
+            include(cx, cy, 0.5);
+        });
+
+        piggies.forEach((piggy) => {
+            const layer = piggy.coverLayer ?? 0;
+            const cx = (piggy.col + 0.5) * ratio + layer * ratio / 2;
+            const cy = -(piggy.row + 0.5) * ratio + layer * ratio / 2;
+            include(cx, cy, 1.0);
+        });
+
+        if (minX === Infinity) return { minX: -0.5, maxX: 0.5, minY: -0.5, maxY: 0.5 };
+        return { minX, maxX, minY, maxY };
     }
 
     // ============================================================
@@ -648,19 +661,13 @@ export class BoardManager extends Component {
     private renderPiggies(): void {
         this.piggies.forEach((piggy) => {
             const size = this.currentTileSize;
-            // v1.5.5 Step 1：与 getTilePosition 同公式
-            const step = size * BoardManager.TILE_STEP_RATIO;
-            const stagger = step / 2;
-            const colCount = Math.max(1, this.currentLevelCols);
-            const rowCount = Math.max(1, this.currentLevelRows);
-            const layerExtra = ((this.currentTileLayers ?? 1) - 1) * 0.5;
-            const offsetX = -(colCount - 1 + layerExtra) * step / 2;
-            const offsetY = (rowCount - 1 + layerExtra) * step / 2;
+            // v1.5.6：与 getTilePosition 同一套 bbox-based 公式
+            const ratio = BoardManager.TILE_STEP_RATIO;
             const layer = piggy.coverLayer ?? 0;
-            const centerCol = piggy.col + 0.5;
-            const centerRow = piggy.row + 0.5;
-            const px = offsetX + centerCol * step + layer * stagger;
-            const py = offsetY - centerRow * step + layer * stagger + this.currentBoardOffsetY;
+            const centerXUnit = (piggy.col + 0.5) * ratio + layer * ratio / 2;
+            const centerYUnit = -(piggy.row + 0.5) * ratio + layer * ratio / 2;
+            const px = (centerXUnit - this.layoutCenterXUnit) * size;
+            const py = (centerYUnit - this.layoutCenterYUnit) * size + this.currentBoardOffsetY;
 
             const node = createNode(this.node, `Piggy_${piggy.id}`, px, py, size * 2, size * 2);
             drawRect(node, size * 2, size * 2,

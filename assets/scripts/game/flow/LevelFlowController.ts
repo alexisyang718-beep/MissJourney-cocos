@@ -414,14 +414,14 @@ export class LevelFlowController extends Component {
         boardNode.setSiblingIndex(20);
         this.board = boardNode.addComponent(BoardManager);
         // v1.5.6：BoardManager 内部坐标系以 Board 节点为原点。
-        // Slot/Booster 的坐标是 GameRoot 全局坐标，传给 BoardManager 前必须减去 BOARD_Y，
-        // 否则棋盘中心会整体向上偏 50px，表现为顶到托盘、下方留白过大。
+        // Slot/Booster 的坐标是 GameRoot 全局坐标，传给 BoardManager 前必须减去 BOARD_Y。
+        // 注意：这里传"真实边界"，不要预先加 SAFETY_GAP；BoardManager 会按左右同款 margin
+        // 自己内缩，保证棋盘到托盘/道具的上下距离和左右边距同理。
         const SLOT_VISUAL_BOTTOM = SLOT_Y - SLOT_H / 2 - 20;
         const BOOSTER_VISUAL_TOP = -792 + 100;
-        const SAFETY_GAP = 40;
         this.board.setSafeArea(
-            SLOT_VISUAL_BOTTOM - SAFETY_GAP - BOARD_Y,
-            BOOSTER_VISUAL_TOP + SAFETY_GAP - BOARD_Y,
+            SLOT_VISUAL_BOTTOM - BOARD_Y,
+            BOOSTER_VISUAL_TOP - BOARD_Y,
         );
         this.bindCanvasPointerFallback();
 
