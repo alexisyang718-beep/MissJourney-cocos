@@ -256,7 +256,6 @@ export class HomeView extends Component {
     // - 小猪在 LOGO 左侧偏下（约 LOGO 底部）
     // - 转盘在 LOGO 右侧偏下（约 LOGO 底部）
     private buildSideCards(): void {
-    private buildSideCards(): void {
         // v1.5.5：保留 feat/ui 的序列帧动画卡片配置
         // v1.5.4：x 改用 edgeX 自适应窄屏（90px 内缩 = 卡片半宽 65 + 25 安全缝）
         const edgeX = this.safeHalfW - 90;
@@ -268,7 +267,6 @@ export class HomeView extends Component {
             { name: 'Tile2DailySpinHomeEntrance', animation: 'Idle' }, 0.2);
         // 金币堆 (静态 PNG 90x90) → 左下, 让开右侧给序列帧
         this.buildCornerCard('WheelCard', -edgeX, 220, 'art/ui/home/icon_coin_stack', '#7', '03:43:31', () => this.toast('转盘抽奖敬请期待'));
-    }
     }
 
     /**
