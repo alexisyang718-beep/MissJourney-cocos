@@ -6,7 +6,62 @@
 
 ---
 
-## [v1.5.5] - 2026-05-29 🚧 开发分支 `merge/feat-ui-full-v1.5.5`（未合主干 / 未上线）
+## [v1.5.7] - 2026-05-29 ✅ 已合主干（main）/ 未上线
+
+### 概览
+
+UI 安全区微调 + 合入同事 `feat/levels-20-part1-v7` 的关卡数据与玩法机制 + 自研脚本修复砖块悬空问题。
+仅做代码同步，**未触发线上部署**。
+
+### 1) UI 安全区收敛（c72033f）
+- 顶部刘海安全缝 120 → **150**（HudView / HomeView / LevelSelectView）
+- 托盘中心 Y 650 → **610**（下移 40px）
+- 道具中心 Y -792 → **-752**（上移 40px）
+- 棋盘 bbox-based 算法自动按新上下安全区重算 tileSize
+
+### 2) 合入同事 v7 关卡数据（d0fa44e / 98612b2）
+- **20 关 JSON 全量重写**（level-001 ~ level-020）
+- **章节范围调整**：法国 1-3 / 阿根廷 4-8 / 瑞典 9-14 / **新增美国 15-20**（4 章）
+- 关卡生成脚本 `gen_20_levels_part1_json.py` + Excel 设计源表 `20关设计-part1.xlsx`
+- 新增 `docs/COMPETITOR_TILETRIP_ANALYSIS.md` 竞品分析
+
+### 3) 玩法机制升级（精摘自同事 v7.9 / v7.10 / v7.11）
+- **v7.9 cover 全层随机**：`coverTileCount` 不再限定最顶层，从全部 tile 随机抽 N 张做遮挡
+- **v7.10 小猪 sibling 修复**：小猪先到 tile 顶端，再把 4 张 cover tile 抬到小猪之上；checkAndRemovePiggies 兼容 2×2 quad 布局
+- **v7.11 金色 tile 重做**：原"全消同 type"→ 改为"消最近 2 张同 type + 槽内紧邻同 type 1 张"（共消失 4 个对象）
+- 不动布局算法（保留 v1.5.6 bbox-based）和 Constants（保留我方参数）
+
+### 4) 修复砖块悬空（v7.12 自研，696c80c）
+**问题**：原同事关卡数据 `layer 0`（最底）tile 数 < `layer 1`（中层）时，上层 tile 在下层无支撑 → 视觉漂浮。
+
+**修复**：
+- **per_layer 金字塔化**：`per_layer_count` 数字降序重排（保留总数 + 4 个数字本身），让底层 tile 数永远 ≥ 上层
+- **cells 选择改"地基模式"**：每层先选 max(本层及以上 target) 个 cells 当楼层地基，上层 cells ⊆ 下层 cells
+- **tile 放置靠中心**：从地基中取最靠中心的格子放 tile，提升对称美
+- 全 20 关「上层 ⊆ 下层」验证通过，无悬空
+
+### 保险 tag（误删可还原）
+- `backup/before-v1.5.7-data-merge`（合数据前）
+- `backup/before-regen-levels`（重生关卡前）
+
+---
+
+## [v1.5.6] - 2026-05-29 ✅ 已合主干（main）/ 未上线
+
+### 概览
+视觉对齐原版游戏（P0+P1 五件事）+ 棋盘布局重构为 bbox-based。
+
+### 改动
+- TileActor 阴影恢复（0,-6,alpha 50，弱柔阴影对齐原版立体感）
+- BoardManager 切换为 **bbox-based 布局**：按真实 tile/piggy 视觉 bbox 反推 tileSize，不再固定 cols/rows/layers
+- 上下左右统一 margin = baseWidth × 0.06 原则
+- 收敛 P0+P1：托盘宽度 92%→88%，避免戳穿托盘
+- 修正 Board 安全区坐标系（BOARD_Y=50 偏移），解决棋盘顶到托盘 bug
+- HUD `DEBUG_LEVEL_MAX` 5→20
+
+---
+
+## [v1.5.5] - 2026-05-29 ✅ 已合主干（main）/ 未上线
 
 ### 概览
 
