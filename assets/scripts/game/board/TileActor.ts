@@ -27,9 +27,10 @@ export class TileActor extends Component {
         const size = tileSize ?? GAME_CONFIG.tileWidth;
         ensureTransform(this.node, size + 16, size + 16);
 
-        // 阴影
-        this.shadowNode = createNode(this.node, 'Shadow', 5, -7, size, size);
-        drawRect(this.shadowNode, size, size, colorFromHex('#31415F', 70), undefined, 0, Math.round(size * 0.2));
+        // v1.5.5：去掉砖块下方阴影（向右下偏移 5,-7 的灰色矩形），原版游戏没有这个阴影。
+        // 立体感由 layer 错位 + 描边自然形成，多余阴影会让视觉变脏。
+        // this.shadowNode = createNode(this.node, 'Shadow', 5, -7, size, size);
+        // drawRect(this.shadowNode, size, size, colorFromHex('#31415F', 70), undefined, 0, Math.round(size * 0.2));
 
         // faceNode 容器
         this.faceNode = createNode(this.node, 'Face', 0, 0, size, size);

@@ -684,9 +684,20 @@ export class BoardManager extends Component {
                 4, Math.round(size * 0.18));
             createLabel(node, 'pigFace', '🐷', 0, 0, Math.round(size * 1.2),
                 colorFromHex('#FFFFFF'), size * 2, size * 2);
-            const layerLastIdx = this.findLastSiblingIndexOfLayer(layer);
-            if (layerLastIdx >= 0) {
-                node.setSiblingIndex(layerLastIdx + 1);
+
+            // v1.5.5：小猪 sibling 应该 > 同 layer 的 tile，< layer+1 的 tile（让上层 cover tile 真正盖住小猪）
+            // 旧实现 findLastSiblingIndexOfLayer 返回的是 sortedTiles 数组索引，不等于 this.node.children 的实际 sibling 顺序，
+            // 导致小猪反而盖住了 cover tile。这里改成在 this.node.children 中找 layer=coverLayer 的最后一个 tile node。
+            const myLayer = piggy.coverLayer ?? 0;
+            let insertSiblingIndex = -1;
+            this.actors.forEach((actor, tileId) => {
+                const t = this.tiles.find((tt) => tt.id === tileId);
+                if (!t || t.layer !== myLayer) return;
+                const idx = actor.node.getSiblingIndex();
+                if (idx > insertSiblingIndex) insertSiblingIndex = idx;
+            });
+            if (insertSiblingIndex >= 0) {
+                node.setSiblingIndex(insertSiblingIndex + 1);
             }
             this.piggyNodes.set(piggy.id, node);
         });
