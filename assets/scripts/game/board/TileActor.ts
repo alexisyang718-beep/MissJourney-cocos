@@ -20,6 +20,14 @@ export class TileActor extends Component {
     private coverNode: Node | null = null;
     /** v1.5.3: 金色光晕节点 */
     private goldenAura: Node | null = null;
+    /**
+     * v1.5.5：是否处于飞行动效中。
+     * 飞行 0.35s 期间，BoardManager 可能因其他 tile 被点而调用 refreshActors，
+     * 进而调用本 actor 的 refreshView()，把 selected=true 的本 tile 节点 active 设为 false，
+     * 导致玩家看到"前一个 tile 没飞完就消失"。
+     * 飞行中跳过 refreshView 的状态切换，飞行结束后再统一刷一次。
+     */
+    private flying = false;
 
     setup(tile: TileRuntimeModel, onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number): void {
         this.tile = tile;
@@ -158,6 +166,8 @@ export class TileActor extends Component {
             onDone();
             return;
         }
+        // v1.5.5：进入飞行态，期间不接受 refreshView 的 active/scale 状态切换
+        this.flying = true;
         // v1.5.5：飞入过程置顶层级，避免被棋盘上其他 tile 遮挡
         this.node.setSiblingIndex(99999);
         const startScale = this.node.scale.x;
@@ -185,6 +195,7 @@ export class TileActor extends Component {
                 this.node.setWorldPosition(endWorld);
                 this.node.setScale(targetScale, targetScale, 1);
                 this.unschedule(updater);
+                this.flying = false;  // v1.5.5：退出飞行态，恢复 refreshView 控制
                 onDone();
             }
         };
@@ -193,6 +204,8 @@ export class TileActor extends Component {
 
     refreshView(): void {
         if (!this.tile) return;
+        // v1.5.5：飞行中跳过状态切换，避免在贝塞尔过程中被其他 tile 的 refreshActors 误切 active/scale
+        if (this.flying) return;
         this.node.active = !this.tile.removed && !this.tile.selected;
         if (!this.node.active) return;
         if (this.label) this.label.string = this.tile.icon;
