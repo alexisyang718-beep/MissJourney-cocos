@@ -36,3 +36,4 @@ settings/v2/packages/cocos-service.json
 
 # 关卡生成脚本的备份文件（脚本运行时自动生成）
 assets/resources/config/game/chapters.json.bak
+assets/resources/config/game/chapters.json.bak.meta
