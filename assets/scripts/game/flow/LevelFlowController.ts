@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Sprite, UITransform, Vec3, director, tween } from 'cc';
+import { _decorator, Component, EventTouch, Input, Node, Sprite, UITransform, Vec3, director, input, tween } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { GameState } from '../../core/GameState';
@@ -516,28 +516,23 @@ export class LevelFlowController extends Component {
     }
 
     private bindCanvasPointerFallback(): void {
-        const doc = (globalThis as unknown as { document?: Document }).document;
-        const canvas = doc?.querySelector('canvas');
-        if (!canvas) return;
-        const handlerKey = '__tileExplorerPointerHandler';
-        const canvasWithHandler = canvas as HTMLCanvasElement & { [key: string]: ((event: PointerEvent) => void) | undefined };
-        const oldHandler = canvasWithHandler[handlerKey];
-        if (oldHandler) canvas.removeEventListener('pointerup', oldHandler);
-        const handler = (event: PointerEvent) => {
-            if (this.session.state !== GameState.Playing || !this.board) return;
-            const rect = canvas.getBoundingClientRect();
-            const fitScale = Math.min(rect.width / GAME_CONFIG.designWidth, rect.height / GAME_CONFIG.designHeight);
-            const displayWidth = GAME_CONFIG.designWidth * fitScale;
-            const displayHeight = GAME_CONFIG.designHeight * fitScale;
-            const offsetX = (rect.width - displayWidth) / 2;
-            const offsetY = (rect.height - displayHeight) / 2;
-            const xInDesign = (event.clientX - rect.left - offsetX) / fitScale - GAME_CONFIG.designWidth / 2;
-            const yInDesign = GAME_CONFIG.designHeight / 2 - (event.clientY - rect.top - offsetY) / fitScale;
-            const target = this.board.pickNearestAtRootPosition(xInDesign, yInDesign);
-            if (target) this.handleTilePicked(target.id);
-        };
-        canvasWithHandler[handlerKey] = handler;
-        canvas.addEventListener('pointerup', handler);
+        // v1.5.4：改用 Cocos 引擎事件，跨平台通用（H5 / 微信小游戏 / Android / iOS）
+        // 旧方案 DOM pointerup 只在浏览器环境有效，微信小游戏/Native 无 document。
+        input.on(Input.EventType.TOUCH_END, this.onTouchEnd, this);
+    }
+
+    private onTouchEnd(event: EventTouch): void {
+        if (this.session.state !== GameState.Playing || !this.board) return;
+        // getUILocation() 返回 Cocos UI 坐标系（左下角为原点，单位 = 设计像素）
+        const loc = event.getUILocation();
+        const xInDesign = loc.x - GAME_CONFIG.designWidth / 2;
+        const yInDesign = loc.y - GAME_CONFIG.designHeight / 2;
+        const target = this.board.pickNearestAtRootPosition(xInDesign, yInDesign);
+        if (target) this.handleTilePicked(target.id);
+    }
+
+    onDestroy(): void {
+        input.off(Input.EventType.TOUCH_END, this.onTouchEnd, this);
     }
 
     /**
