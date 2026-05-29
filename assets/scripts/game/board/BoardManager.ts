@@ -486,13 +486,13 @@ export class BoardManager extends Component {
      * - 若超出顶/底边 → 再向内挤压
      */
     private computeBoardOffsetY(tiles: { row: number; col: number; layer: number }[]): number {
-        // v1.5.5 Step 1：getTilePosition 已经把棋盘几何中心放到 (0, 0)，
-        // 这里只需返回"区域中心 Y"，让锚点直接落到安全区中心。
-        // 边界保护已由 computeTileSize 通过 availableHeight 约束保证（tile 不会溢出）。
+        // v1.5.6 美学调整：棋盘视觉中心放到安全区"上 70% / 下 30%"位置（参考原版）
+        // 原版棋盘上沿距槽底约 30px，下沿距 booster 顶约 80px → 整体偏上
+        // 让出底部空间给装饰背景（秋叶/瀑布等）
         const TOP_SAFE = this.safeAreaTop;
         const BOT_SAFE = this.safeAreaBottom;
         if (!tiles || tiles.length === 0) return 0;
-        return (TOP_SAFE + BOT_SAFE) / 2;
+        return TOP_SAFE * 0.7 + BOT_SAFE * 0.3;
     }
 
     /**
@@ -515,11 +515,13 @@ export class BoardManager extends Component {
         const safeRows = Math.max(1, rows);
         const layerExtra = Math.max(0, (layers ?? 1) - 1) / 2;  // 每层错半格，整体扩展 (layers-1)/2 个 tile
 
-        // v1.5.5：可用宽度 = min(设计宽 1080, 实际可视宽) - 100px 边距
-        // - 窄屏（visibleSize < 1080）：用 visibleSize → 适配窄屏
-        // - 宽屏/编辑器特殊比例（visibleSize > 1080）：用 1080 → 不超设计宽
+        // v1.5.6：可用宽度 = 屏幕宽 × 92%（参考原版，砖块占满屏幕）
+        // - 旧版用 designWidth - 100，砖块只占屏宽 ~85%，视觉砖块偏小
+        // - 新版按屏幕实际宽度的 92% 算（左右各留 4% 安全边距）
+        // - 仍保留 min(designWidth, visibleW) 上限，避免宽屏比例下棋盘超出设计区
         const visibleW = view.getVisibleSize().width;
-        const availableWidth = Math.min(GAME_CONFIG.designWidth, visibleW) - 100;
+        const baseWidth = Math.min(GAME_CONFIG.designWidth, visibleW);
+        const availableWidth = baseWidth * 0.92;
         // 可用高度：safeAreaTop - safeAreaBottom
         const availableHeight = this.safeAreaTop - this.safeAreaBottom;
 

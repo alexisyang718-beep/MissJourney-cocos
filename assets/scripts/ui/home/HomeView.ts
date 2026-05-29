@@ -58,9 +58,9 @@ export class HomeView extends Component {
     }
 
     private get safeTopY(): number {
-        // 顶部：可视高 / 2 - 留 60px 给刘海/状态栏
+        // v1.5.6：顶部留 120px 给刘海/状态栏（旧版 60px 不够）
         const visH = view.getVisibleSize().height;
-        return visH / 2 - 60;
+        return visH / 2 - 120;
     }
 
     bind(handlers: HomeHandlers): void {

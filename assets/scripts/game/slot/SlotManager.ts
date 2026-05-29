@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, tween, Vec3 } from 'cc';
+import { _decorator, Component, Node, tween, Vec3, view } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { TileId, TileTypeId } from '../../core/Types';
 import { TileRuntimeModel } from '../../data/models/TileModel';
@@ -107,10 +107,12 @@ export class SlotManager extends Component {
 
     private computeLayout(): { cellSize: number; step: number; startX: number; slotWidth: number } {
         const cap = this.capacity;
-        const slotWidth = 980;
-        // v1.5.5：N 个格子均匀分布，左右边距 = 格子间距
-        // 总宽 = N*cellSize + (N+1)*gap，gap 即两格中心距 - cellSize
-        // 设 cellSize=Math.min(98, ...)，自动算 gap 让左右边距 = gap
+        // v1.5.6：托盘宽度自适应屏幕（屏宽 × 92%），上限 1080 设计宽
+        // 旧版写死 980 在窄屏会出血，宽屏会浪费
+        const visibleW = view.getVisibleSize().width;
+        const baseWidth = Math.min(GAME_CONFIG.designWidth, visibleW);
+        const slotWidth = baseWidth * 0.92;
+        // N 个格子均匀分布，左右边距 = 格子间距
         const minGap = 8;
         const cellSize = Math.min(98, Math.floor((slotWidth - (cap + 1) * minGap) / cap));
         const gap = (slotWidth - cap * cellSize) / (cap + 1);
