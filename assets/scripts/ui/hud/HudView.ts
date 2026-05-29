@@ -16,8 +16,8 @@ const BOOSTER_ICON_PATHS: Record<BoosterType, string> = {
  * true 时，HUD 关卡文字两侧显示 ◀ ▶ 按钮，可快速切换关卡查看效果。
  */
 const DEBUG_LEVEL_SWITCHER = true;
-/** 调试跳关上界（MVP-2 当前有效关卡 1-5） */
-const DEBUG_LEVEL_MAX = 5;
+/** 调试跳关上界（v1.5.5 当前有效关卡 1-20） */
+const DEBUG_LEVEL_MAX = 20;
 
 export interface HudHandlers {
     onBack: () => void;

@@ -11,6 +11,13 @@ const { ccclass } = _decorator;
 
 @ccclass('BoardManager')
 export class BoardManager extends Component {
+    /**
+     * v1.5.5：tile 中心间距系数。0.96 = 4% 重叠，让相邻 tile 视觉上贴边
+     * 旧值 1.0 会让 tile 中心间距 = tile 视觉宽度，但 tile 本身有圆角描边/阴影外扩，
+     * 导致视觉上看到缝隙。0.96 是经验值，参考原版游戏紧凑度。
+     */
+    private static readonly TILE_STEP_RATIO = 0.96;
+
     private tiles: TileRuntimeModel[] = [];
     private actors = new Map<TileId, TileActor>();
     private readonly coverSystem = new CoverSystem();
@@ -458,8 +465,9 @@ export class BoardManager extends Component {
         // v4 自动布局：使用 currentTileSize 自适应间距
         const colCount = Math.max(1, this.currentLevelCols);
         const rowCount = Math.max(1, this.currentLevelRows);
-        const step = this.currentTileSize;
-        const stagger = this.currentTileSize / 2;  // 半格错位
+        // v1.5.5：step 比 tileSize 略小，让 tile 视觉贴边
+        const step = this.currentTileSize * BoardManager.TILE_STEP_RATIO;
+        const stagger = step / 2;  // 半格错位（和 step 同步缩，保持比例）
         const offsetX = -(colCount - 1) * step / 2;
         const offsetY = (rowCount - 1) * step / 2;
         const staggerX = tile.layer * stagger;
@@ -477,8 +485,9 @@ export class BoardManager extends Component {
     private computeBoardOffsetY(tiles: { row: number; col: number; layer: number }[]): number {
         const TOP_SAFE = this.safeAreaTop;
         const BOT_SAFE = this.safeAreaBottom;
-        const step = this.currentTileSize;
-        const stagger = this.currentTileSize / 2;
+        // v1.5.5：与 renderTiles 中保持一致的 step 系数
+        const step = this.currentTileSize * BoardManager.TILE_STEP_RATIO;
+        const stagger = step / 2;
         const half = step / 2;
         const rowCount = Math.max(1, this.currentLevelRows);
         const baseOffsetY = (rowCount - 1) * step / 2;
@@ -656,16 +665,18 @@ export class BoardManager extends Component {
     private renderPiggies(): void {
         this.piggies.forEach((piggy) => {
             const size = this.currentTileSize;
-            const stagger = size / 2;
+            // v1.5.5：小猪的位置网格也要跟随 step 系数，保持和 tile 对齐
+            const step = size * BoardManager.TILE_STEP_RATIO;
+            const stagger = step / 2;
             const colCount = Math.max(1, this.currentLevelCols);
             const rowCount = Math.max(1, this.currentLevelRows);
-            const offsetX = -(colCount - 1) * size / 2;
-            const offsetY = (rowCount - 1) * size / 2;
+            const offsetX = -(colCount - 1) * step / 2;
+            const offsetY = (rowCount - 1) * step / 2;
             const layer = piggy.coverLayer ?? 0;
             const centerCol = piggy.col + 0.5;
             const centerRow = piggy.row + 0.5;
-            const px = offsetX + centerCol * size + layer * stagger;
-            const py = offsetY - centerRow * size + layer * stagger + this.currentBoardOffsetY;
+            const px = offsetX + centerCol * step + layer * stagger;
+            const py = offsetY - centerRow * step + layer * stagger + this.currentBoardOffsetY;
 
             const node = createNode(this.node, `Piggy_${piggy.id}`, px, py, size * 2, size * 2);
             drawRect(node, size * 2, size * 2,
