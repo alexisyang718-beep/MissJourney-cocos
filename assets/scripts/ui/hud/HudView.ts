@@ -1,4 +1,4 @@
-import { _decorator, Button, Component, Graphics, Label, Node, Sprite } from 'cc';
+import { _decorator, Button, Component, Graphics, Label, Node, Sprite, view } from 'cc';
 import { BoosterType, TileId } from '../../core/Types';
 import { GameSnapshot } from '../../game/flow/GameSession';
 import { bindPressScale, colorFromHex, createLabel, createNode, createRoundButton, drawCircle, drawRect, loadSpriteFrameFromResources, playComboLabel } from '../common/UiFactory';
@@ -71,12 +71,11 @@ export class HudView extends Component {
     // ----------------- 顶部 HUD -----------------
 
     private createTopBar(handlers: HudHandlers): void {
-        const topY = 842;
+        const topY = view.getVisibleSize().height / 2 - 60;   // 适配刘海
+        const edgeX = view.getVisibleSize().width / 2 - 70;   // 适配窄屏
 
-        // v1.5：返回按钮（左上）+ 设置按钮（紧挨返回）
-        // 用反编译来的原版图标 hud_back / hud_setting
-        this.createHudIconButton('BackBtn', -440, topY, 'art/ui/hud_back', () => handlers.onBack());
-        this.createHudIconButton('SettingBtn', -340, topY, 'art/ui/hud_setting',
+        this.createHudIconButton('BackBtn', -edgeX, topY, 'art/ui/hud_back', () => handlers.onBack());
+        this.createHudIconButton('SettingBtn', -edgeX + 100, topY, 'art/ui/hud_setting',
             () => handlers.onSetting ? handlers.onSetting() : this.showToast('设置功能敬请期待'));
 
         // 中间关卡文字
