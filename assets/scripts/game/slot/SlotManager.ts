@@ -111,7 +111,7 @@ export class SlotManager extends Component {
         // 旧版写死 980 在窄屏会出血，宽屏会浪费
         const visibleW = view.getVisibleSize().width;
         const baseWidth = Math.min(GAME_CONFIG.designWidth, visibleW);
-        const slotWidth = baseWidth * 0.92;
+        const slotWidth = baseWidth * 0.88;
         // N 个格子均匀分布，左右边距 = 格子间距
         const minGap = 8;
         const cellSize = Math.min(98, Math.floor((slotWidth - (cap + 1) * minGap) / cap));

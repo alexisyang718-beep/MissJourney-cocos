@@ -486,13 +486,12 @@ export class BoardManager extends Component {
      * - 若超出顶/底边 → 再向内挤压
      */
     private computeBoardOffsetY(tiles: { row: number; col: number; layer: number }[]): number {
-        // v1.5.6 美学调整：棋盘视觉中心放到安全区"上 70% / 下 30%"位置（参考原版）
-        // 原版棋盘上沿距槽底约 30px，下沿距 booster 顶约 80px → 整体偏上
-        // 让出底部空间给装饰背景（秋叶/瀑布等）
+        // v1.5.6 美学微调：棋盘视觉中心放到安全区"上 55% / 下 45%"位置
+        // 70/30 太激进会戳穿槽位 → 改为 55/45 轻微偏上
         const TOP_SAFE = this.safeAreaTop;
         const BOT_SAFE = this.safeAreaBottom;
         if (!tiles || tiles.length === 0) return 0;
-        return TOP_SAFE * 0.7 + BOT_SAFE * 0.3;
+        return TOP_SAFE * 0.55 + BOT_SAFE * 0.45;
     }
 
     /**
@@ -515,15 +514,13 @@ export class BoardManager extends Component {
         const safeRows = Math.max(1, rows);
         const layerExtra = Math.max(0, (layers ?? 1) - 1) / 2;  // 每层错半格，整体扩展 (layers-1)/2 个 tile
 
-        // v1.5.6：可用宽度 = 屏幕宽 × 92%（参考原版，砖块占满屏幕）
-        // - 旧版用 designWidth - 100，砖块只占屏宽 ~85%，视觉砖块偏小
-        // - 新版按屏幕实际宽度的 92% 算（左右各留 4% 安全边距）
-        // - 仍保留 min(designWidth, visibleW) 上限，避免宽屏比例下棋盘超出设计区
+        // v1.5.6：可用宽度 = 屏幕宽 × 88%（中庸值，避免砖块撑爆屏幕）
+        // 92% 在多层关卡会让 tileSize 变得过大，导致棋盘高度溢出安全区戳穿槽位
         const visibleW = view.getVisibleSize().width;
         const baseWidth = Math.min(GAME_CONFIG.designWidth, visibleW);
-        const availableWidth = baseWidth * 0.92;
-        // 可用高度：safeAreaTop - safeAreaBottom
-        const availableHeight = this.safeAreaTop - this.safeAreaBottom;
+        const availableWidth = baseWidth * 0.88;
+        // 可用高度：safeAreaTop - safeAreaBottom，再乘 0.95 给上下各留一点 buffer
+        const availableHeight = (this.safeAreaTop - this.safeAreaBottom) * 0.95;
 
         const sizeByWidth = availableWidth / (safeCols + layerExtra);
         const sizeByHeight = availableHeight / (safeRows + layerExtra);
