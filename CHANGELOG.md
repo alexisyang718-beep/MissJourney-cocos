@@ -6,7 +6,84 @@
 
 ---
 
-## [v1.5.3] - 2026-05-28 🚧 当前开发分支（未合主干 / 未上线）
+## [v1.5.5] - 2026-05-29 🚧 开发分支 `merge/feat-ui-full-v1.5.5`（未合主干 / 未上线）
+
+### 概览
+
+合入同事 `feat/ui` 分支全量（PNG 序列帧动画 / Spine 5 节需求 / 槽抖动 / 槽排序动画 / 死亡画面瓷砖实时化 / 飞入动效 / Combo 飞字 / shuffle 漩涡），并基于体验反馈做了一轮收敛与修复。
+
+### 新增 — 来自 feat/ui
+
+#### 1. 序列帧动画系统
+- 新增 `SequenceFrameRenderer.ts` / `SpineAnimRegistry.ts`
+- 入库 spine_seq 资源 37MB（瘦身后版本，原始 633MB 已舍弃）
+- 首页右上 / 右下两个角卡片改用序列帧动画：
+  - `GoldenPig`（金猪 loop）
+  - `Tile2DailySpinHomeEntrance`（每日转盘 Idle）
+- 死亡画面瓷砖实时化、shuffle 漩涡动效、Combo "Amazing/Awesome" 飞字均以序列帧实现
+
+#### 2. 槽（hub）交互升级 `SlotManager`
+- **同类聚拢**：新瓷砖落槽时自动塞到同色瓷砖旁边
+- **重排动画**：被挤的瓷砖 tween 滑动到新位置
+- **入场缩放**：新落入瓷砖弹入式动画
+- **抖动反馈**：槽快满时整槽缩放抖动（small/medium/large 三档）
+- **getSlotWorldPosition**：给飞入动效用的精确槽位世界坐标
+
+#### 3. 飞入动效 `TileActor.playFlyToSlot`
+- 棋盘 tile 被点击后，沿贝塞尔抛物线飞入槽位
+- 路径：起点（tile 当前位置）→ 中点（连线中点 +120 上抬）→ 终点（槽位）
+- 时长 0.35s，飞行中旋转 180° + 缩放过渡到 0.78
+
+#### 4. 死亡 / 胜利弹窗素材升级 `ResultView`
+- 鹦鹉吉祥物 Spine 序列帧
+- 死亡画面背景瓷砖实时同步当前局面
+
+### 优化 — 体验收敛
+
+#### 1. 砖块视觉接近原版
+- **去掉砖块下方阴影**：原版游戏没有 5,-7 偏移的灰色阴影矩形，立体感由 layer 错位 + 描边自然形成
+- **砖块间隙收紧**：引入 `TILE_STEP_RATIO = 0.96` 常量，相邻 tile 中心间距 = tileSize × 0.96
+  - 适用 `renderTiles` / `computeBoardOffsetY` / `renderPiggies` 三处
+  - 所有关卡（5×5 ~ 7×7 及未来更大尺寸）按比例自动适配
+  - 不影响碰撞检测 / cover 系统 / 飞入动效（这些都不依赖 step）
+
+#### 2. 槽（hub）UI 矫正
+- **格子均匀分布**：左右边距 = 格子间距，修复原本 7 格分布不对称
+- **抖动幅度大幅收敛**：`±5/10/15%` → `±2/3/5%`，避免槽放大后超出屏幕
+- **booster 图标还原**：撤回同事彩色版（黄色返回箭头/红靶心/绿弯箭头），恢复 main 简洁版图标
+
+#### 3. 飞入动效层级修复
+- 飞入开始时 `setSiblingIndex(99999)` 置顶
+- 修复"上半区域 tile 飞入过程中被棋盘其他 tile 遮挡"的视觉问题
+
+#### 4. 棋盘可用宽度上限保护
+- `availableWidth = min(designWidth, view.getVisibleSize().width) - 100`
+- 修复某些窗口比例下 `getVisibleSize().width > 1080` 导致棋盘按更宽尺寸渲染、超出设计宽 1080 的问题
+
+### 修复
+
+#### 1. 小猪 sibling 顺序修复
+- 旧实现 `findLastSiblingIndexOfLayer` 返回 sortedTiles 数组索引，不等于 `this.node.children` 实际 sibling 顺序
+- 改为遍历 `actors` 找 `layer === piggy.coverLayer` 的 tile 实际 siblingIndex 最大值，+1 后插入小猪
+- 修复后：layer+1 的 4 张 cover tile 真正盖住小猪，全部消除前看不到小猪
+
+#### 2. 调试跳关上限
+- HudView `DEBUG_LEVEL_MAX` 从 5 提到 20，匹配 v1.5.3 已有 1-20 关数据
+
+### 主要 commit
+- `010ed28` fix: 棋盘可用宽度上限 = min(designWidth, visibleSize.width)
+- `986e339` fix: 砖块阴影去除 + 小猪 sibling 顺序修复
+- `fc0b67e` fix: tile 间隙 0.96 + 调试跳关上限提到 20
+- `aadc3a6` fix: UI 体验三连修（飞入置顶 + 抖动收敛 + 槽对称 + booster 还原）
+- `fc374fd` merge: 合入 origin/feat/ui 全量
+
+### 未引入
+
+- ❌ feat/ui 的彩色 booster 图标（已主动还原 main 版）
+
+---
+
+## [v1.5.3] - 2026-05-28
 
 ### 新增 — 同事 D 的 1-20 关 + 4 类玩法机制
 
