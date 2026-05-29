@@ -468,8 +468,12 @@ export class BoardManager extends Component {
         // v1.5.5：step 比 tileSize 略小，让 tile 视觉贴边
         const step = this.currentTileSize * BoardManager.TILE_STEP_RATIO;
         const stagger = step / 2;  // 半格错位（和 step 同步缩，保持比例）
-        const offsetX = -(colCount - 1) * step / 2;
-        const offsetY = (rowCount - 1) * step / 2;
+        // v1.5.5：layer 错位都是正方向，棋盘整体会向右下偏。
+        // 反向减去 (layers-1)*stagger/2，让所有 layer 的几何中心还在 (0, 0)。
+        const layerCenterShiftX = ((this.currentTileLayers ?? 1) - 1) * stagger / 2;
+        const layerCenterShiftY = ((this.currentTileLayers ?? 1) - 1) * stagger / 2;
+        const offsetX = -(colCount - 1) * step / 2 - layerCenterShiftX;
+        const offsetY = (rowCount - 1) * step / 2 - layerCenterShiftY;
         const staggerX = tile.layer * stagger;
         const staggerY = tile.layer * stagger;
         const px = offsetX + tile.col * step + staggerX;
@@ -673,8 +677,10 @@ export class BoardManager extends Component {
             const stagger = step / 2;
             const colCount = Math.max(1, this.currentLevelCols);
             const rowCount = Math.max(1, this.currentLevelRows);
-            const offsetX = -(colCount - 1) * step / 2;
-            const offsetY = (rowCount - 1) * step / 2;
+            // v1.5.5：layer 错位居中修正（和 getTilePosition 保持一致）
+            const layerCenterShift = ((this.currentTileLayers ?? 1) - 1) * stagger / 2;
+            const offsetX = -(colCount - 1) * step / 2 - layerCenterShift;
+            const offsetY = (rowCount - 1) * step / 2 - layerCenterShift;
             const layer = piggy.coverLayer ?? 0;
             const centerCol = piggy.col + 0.5;
             const centerRow = piggy.row + 0.5;
