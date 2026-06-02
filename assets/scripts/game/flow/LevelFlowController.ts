@@ -291,7 +291,7 @@ export class LevelFlowController extends Component {
                             const slotResult = this.slot.addTile(snatched);
                             if (slotResult.matched) {
                                 this.audio.play('match', 0.85);
-                                this.playMatchEffect(slotResult.matchedSlotPositions);
+                                this.playMatchEffectAtSlotBelow();
                                 this.board.markMatched(slotResult.matchedTileIds);
                             }
                             this.session.slotTileIds = this.slot.getTileIds();
@@ -685,7 +685,7 @@ export class LevelFlowController extends Component {
                     if (neighborSlotId) boardIdsToRemove.push(neighborSlotId);
                     this.board.forceRemoveTiles(boardIdsToRemove);
                     this.audio.play('match', 1.0);
-                    this.playMatchEffect([this.slot.getSlotWorldPosition(Math.max(0, this.slot.getCount()))]);
+                    this.playMatchEffectAtSlotBelow();
                     this.syncSnapshot('Golden cleared 2 nearest tiles.');
                 } else {
                     this.slot.removeTilesByPredicate((slotTile) => slotTile.id === tile.id);
@@ -699,8 +699,8 @@ export class LevelFlowController extends Component {
 
             if (slotResult.matched) {
                 this.audio.play('match', 0.9);
-                // ⭐ 碎片爆裂特效: 在每张被消除的 slot tile 位置喷碎片
-                this.spawnMatchEffectsForSlotMatch(slotResult.matchedTileIds);
+                // ⭐ 碎片爆裂特效: 下移到槽下方, 缩小不遮挡棋盘
+                this.playMatchEffectAtSlotBelow();
                 // ⭐ 派发事件让 ComboFeedback 收到
                 director.emit(EventKeys.TileMatched, slotResult.matchedTileIds);
                 this.board.markMatched(slotResult.matchedTileIds);
@@ -734,14 +734,14 @@ export class LevelFlowController extends Component {
     }
 
     /**
-     * v1.5.2：调用同事 MatchEffect v6.3 在每个被消除 tile 的槽内位置喷瀑布
+     * v1.5.7：特效下移到收纳槽下方, 缩小避免遮挡棋盘
      */
-    private playMatchEffect(slotWorldPositions: Vec3[]): void {
+    private playMatchEffectAtSlotBelow(): void {
         if (!this.effectLayer || !this.effectLayer.isValid) return;
-        if (!slotWorldPositions || slotWorldPositions.length === 0) return;
-        slotWorldPositions.forEach((pos) => {
-            MatchEffect.playAt(pos, this.effectLayer);
-        });
+        const slotPos = this.slot.node.getWorldPosition();
+        // 槽中心正下方约 120px 处发射
+        const effectPos = new Vec3(slotPos.x, slotPos.y - 120, slotPos.z);
+        MatchEffect.playAt(effectPos, this.effectLayer);
     }
 
     private syncSnapshot(message: string): void {
@@ -779,26 +779,6 @@ export class LevelFlowController extends Component {
         const n = slotResult.countBeforeMatch;
         const level = hubCfg?.rules?.unmatchedCounts?.[n];
         if (level) this.slot.playShake(level);
-    }
-
-    /**
-     * 三消瞬间, 在 slot 中匹配掉的 N 张 tile 位置各喷一束碎片
-     * 注: addTile 后已经把 matchedTileIds 拼出来, 但此时 slot 里只有最后一张未消除前的状态
-     * 所以从 slot 现有 tile 数 + matched 数推回每张应在的槽位 index
-     */
-    private spawnMatchEffectsForSlotMatch(matchedTileIds: TileId[]): void {
-        if (!this.effectLayer || !this.effectLayer.isValid) return;
-        if (!matchedTileIds || matchedTileIds.length === 0) return;
-        const count = matchedTileIds.length;
-        // 三消时 slot 已经把 matched 三张移除, 取它们之前所在的最后 N 个槽位
-        // 简化: 直接用 slot 中心点 + 槽间距估算, 让用户能看到从 slot 区域散开
-        const slotCount = this.slot.getCount();
-        // 被消除的 N 张原本占据的位置: index = slotCount, slotCount+1, ..., slotCount+N-1
-        for (let i = 0; i < count; i += 1) {
-            const idx = Math.min(slotCount + i, GAME_CONFIG.slotCapacity - 1);
-            const worldPos = this.slot.getSlotWorldPosition(idx);
-            MatchEffect.playAt(worldPos, this.effectLayer);
-        }
     }
 
     private updateHud(): void {

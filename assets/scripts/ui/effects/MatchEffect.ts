@@ -40,69 +40,67 @@ export class MatchEffect extends Component {
     /** 全局重力 (v6.2: 1.5x 下落速度, -1100 → -2475) */
     private static GRAVITY = -2475;
     /** 持续发射时间 (秒) */
-    private static EMIT_DURATION = 0.8;
+    private static EMIT_DURATION = 0.6;
     /** 终点 Y 偏移 (相对起点 worldPos), 让碎片瀑布到画面底部 */
     private static FALL_TARGET_Y_OFFSET = -1600;
 
     /**
-     * 多发射器配置: 主+辅助叠加
-     * 总碎片 = sum(totalCount) ≈ 200 / tile, 在 2s 内匀速发射
+     * v1.5.7: 缩小并下移到槽下方 — 碎片更小、数量更少、发射点集中在槽下方
+     * 总碎片 ≈ 60 / tile (原 200), 尺寸减半, 横向扩散收敛
      */
     private static readonly DEFAULT_EMITTERS: EmitterCfg[] = [
-        // 主白瓷砖碎片 (主体, 大碎片)
+        // 主白瓷砖碎片 (主体, 大碎片) — 数量砍半, 尺寸缩小
         {
-            totalCount: 60, pool: 'shards',
-            sizeMin: 50, sizeMax: 110,
-            lifeMin: 1.6, lifeMax: 2.2,
-            vxMin: -380, vxMax: -180,
-            vyMin: 80, vyMax: 200,
-            spreadX: 80, spreadY: 30,
-            rotSpeedAmp: 540,
+            totalCount: 20, pool: 'shards',
+            sizeMin: 22, sizeMax: 48,
+            lifeMin: 1.0, lifeMax: 1.6,
+            vxMin: -120, vxMax: 120,
+            vyMin: -60, vyMax: 60,
+            spreadX: 40, spreadY: 20,
+            rotSpeedAmp: 360,
         },
-        // 主白瓷砖碎片 (中小, 数量更多)
+        // 主白瓷砖碎片 (中小, 数量更多) — 数量砍半
         {
-            totalCount: 80, pool: 'shards',
-            sizeMin: 28, sizeMax: 60,
-            lifeMin: 1.4, lifeMax: 2.0,
-            vxMin: -440, vxMax: -200,
-            vyMin: 60, vyMax: 220,
-            spreadX: 70, spreadY: 30,
-            rotSpeedAmp: 720,
-        },
-        // 沙状小颗粒 (sand): 密集小颗粒尾随主流
-        {
-            totalCount: 40, pool: 'sand',
-            sizeMin: 18, sizeMax: 36,
-            lifeMin: 1.2, lifeMax: 1.8,
-            vxMin: -460, vxMax: -240,
-            vyMin: 100, vyMax: 240,
-            spreadX: 60, spreadY: 20,
+            totalCount: 24, pool: 'shards',
+            sizeMin: 14, sizeMax: 30,
+            lifeMin: 0.8, lifeMax: 1.4,
+            vxMin: -160, vxMax: 160,
+            vyMin: -80, vyMax: 80,
+            spreadX: 50, spreadY: 25,
             rotSpeedAmp: 480,
         },
-        // 线状光纹 (line): 拉丝感, 半透明
+        // 沙状小颗粒 (sand): 密集小颗粒尾随主流 — 数量砍半
         {
-            totalCount: 16, pool: 'line',
-            sizeMin: 60, sizeMax: 110,
-            lifeMin: 1.4, lifeMax: 1.8,
-            vxMin: -420, vxMax: -220,
-            vyMin: 120, vyMax: 200,
-            spreadX: 50, spreadY: 20,
-            rotSpeedAmp: 240,
+            totalCount: 12, pool: 'sand',
+            sizeMin: 10, sizeMax: 20,
+            lifeMin: 0.7, lifeMax: 1.2,
+            vxMin: -100, vxMax: 100,
+            vyMin: -40, vyMax: 60,
+            spreadX: 30, spreadY: 15,
+            rotSpeedAmp: 360,
+        },
+        // 线状光纹 (line): 拉丝感, 半透明 — 数量砍半
+        {
+            totalCount: 6, pool: 'line',
+            sizeMin: 28, sizeMax: 52,
+            lifeMin: 0.9, lifeMax: 1.4,
+            vxMin: -100, vxMax: 100,
+            vyMin: -30, vyMax: 50,
+            spreadX: 25, spreadY: 12,
+            rotSpeedAmp: 180,
             colorTint: { r: 255, g: 255, b: 255 }, // 保白
         },
-        // 水晶碎片 (crystal): 略偏蓝, 装饰
+        // 水晶碎片 (crystal): 略偏蓝, 装饰 — 数量砍半
         {
-            totalCount: 12, pool: 'crystal',
-            sizeMin: 40, sizeMax: 80,
-            lifeMin: 1.5, lifeMax: 2.0,
-            vxMin: -380, vxMax: -200,
-            vyMin: 80, vyMax: 180,
-            spreadX: 60, spreadY: 20,
-            rotSpeedAmp: 540,
+            totalCount: 5, pool: 'crystal',
+            sizeMin: 18, sizeMax: 36,
+            lifeMin: 1.0, lifeMax: 1.5,
+            vxMin: -90, vxMax: 90,
+            vyMin: -40, vyMax: 60,
+            spreadX: 30, spreadY: 15,
+            rotSpeedAmp: 360,
             colorTint: { r: 220, g: 235, b: 255 },
         },
-        // (移除 v6.3) 水滴 (drip) — 用户要求移除红色辅助粒子,
-        // aux_drip.png 主色 rgb(230,87,72) 是红橙色, 故剔除该发射器
     ];
     private static EMITTERS: EmitterCfg[] = [...MatchEffect.DEFAULT_EMITTERS];
 

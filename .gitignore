@@ -37,3 +37,18 @@ settings/v2/packages/cocos-service.json
 # 关卡生成脚本的备份文件（脚本运行时自动生成）
 assets/resources/config/game/chapters.json.bak
 assets/resources/config/game/chapters.json.bak.meta
+
+# 关卡 JSON 自动备份（apply_board_edit.py 每次运行生成）
+assets/resources/config/levels/*.json.bak
+assets/resources/config/levels/*.json.bak.meta
+
+# Excel/Office 编辑时的临时锁文件
+~$*.xlsx
+~$*.xls
+*.bak2
+*.bak2.meta
+*.bak3
+*.bak3.meta
+.codebuddy/
+*.bak4
+*.bak4.meta
