@@ -1,23 +1,19 @@
-import { _decorator, Component, Node, Vec3, tween, easing, view } from 'cc';
+import { _decorator, Component, Node, Vec3, tween, easing } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { TileId, TileTypeId } from '../../core/Types';
+import { getMatchKey } from '../../core/TileMatchGroup';
 import { LevelModel, PiggyObstacle } from '../../data/models/LevelModel';
+import { ResolvedLevelTheme } from '../../data/models/LevelThemeModel';
 import { TileRuntimeModel, TileTypeConfig } from '../../data/models/TileModel';
 import { TileActor } from './TileActor';
 import { CoverSystem } from './CoverSystem';
+import { UI_LAYOUT } from '../../ui/common/UILayoutConfig';
 import { colorFromHex, createLabel, createNode, drawCircle, drawRect } from '../../ui/common/UiFactory';
 
 const { ccclass } = _decorator;
 
 @ccclass('BoardManager')
 export class BoardManager extends Component {
-    /**
-     * v1.5.5：tile 中心间距系数。0.96 = 4% 重叠，让相邻 tile 视觉上贴边
-     * 旧值 1.0 会让 tile 中心间距 = tile 视觉宽度，但 tile 本身有圆角描边/阴影外扩，
-     * 导致视觉上看到缝隙。0.96 是经验值，参考原版游戏紧凑度。
-     */
-    private static readonly TILE_STEP_RATIO = 0.96;
-
     private tiles: TileRuntimeModel[] = [];
     private actors = new Map<TileId, TileActor>();
     private readonly coverSystem = new CoverSystem();
@@ -25,6 +21,7 @@ export class BoardManager extends Component {
     private currentLevelRows = GAME_CONFIG.boardRows;
     private currentLevelCols = GAME_CONFIG.boardCols;
     private currentTileBase: string | undefined;
+    private currentTheme: ResolvedLevelTheme | null = null;
     /** v4 自适应：本关 tile 实际像素尺寸（按 cols 计算，含上下限） */
     private currentTileSize = GAME_CONFIG.tileWidth;
     /** v4 自适应：本关 layer 总数（用于计算棋盘高度 + 安全偏移） */
@@ -34,6 +31,7 @@ export class BoardManager extends Component {
     /** v1.5.6：bbox 布局中心（单位：tileSize=1） */
     private layoutCenterXUnit = 0;
     private layoutCenterYUnit = 0;
+    private availableWidth = GAME_CONFIG.designWidth - 100;
     /** v4：安全区上边界（tile 顶 ≤ 此值），由 LevelFlowController.setSafeArea 注入 */
     private safeAreaTop = 540;
     /** v4：安全区下边界（tile 底 ≥ 此值），由 LevelFlowController.setSafeArea 注入 */
@@ -53,11 +51,16 @@ export class BoardManager extends Component {
         this.safeAreaBottom = boosterTop;
     }
 
-    setup(level: LevelModel, tileTypes: TileTypeConfig[], onPick: (tile: TileRuntimeModel) => void): void {
+    setAvailableWidth(width: number): void {
+        this.availableWidth = Math.max(1, width);
+    }
+
+    setup(level: LevelModel, tileTypes: TileTypeConfig[], onPick: (tile: TileRuntimeModel) => void, theme?: ResolvedLevelTheme): void {
         this.onPick = onPick;
+        this.currentTheme = theme ?? null;
         this.currentLevelRows = level.rows ?? GAME_CONFIG.boardRows;
         this.currentLevelCols = level.cols ?? GAME_CONFIG.boardCols;
-        this.currentTileBase = level.tileBase;
+        this.currentTileBase = theme?.tileBase;
         this.currentTileLayers = level.layers ?? 1;
         this.piggies = level.mechanics?.piggies ?? [];
         // v1.5.6：基于实际 tile/piggy bbox 算 tileSize，而不是只看 cols/rows/layers。
@@ -76,11 +79,16 @@ export class BoardManager extends Component {
         tileTypes.forEach((type) => typeMap.set(type.id, type));
         this.tiles = level.tiles.map((tile) => {
             const type = typeMap.get(tile.type);
+            const skin = this.currentTheme?.tileIcons?.[tile.type];
             const runtime: TileRuntimeModel = {
                 ...tile,
-                icon: type?.icon ?? tile.type.slice(0, 2).toUpperCase(),
-                iconAsset: type?.iconAsset,
-                color: type?.color ?? '#607D8B',
+                icon: skin?.icon ?? type?.icon ?? tile.type.slice(0, 2).toUpperCase(),
+                iconAsset: skin?.iconAsset ?? type?.iconAsset,
+                color: skin?.color ?? type?.color ?? '#607D8B',
+                matchKey: skin?.matchKey ?? getMatchKey(tile.type),
+                goldenTargetMatchKey: tile.goldenTargetType
+                    ? this.currentTheme?.tileIcons?.[tile.goldenTargetType]?.matchKey ?? getMatchKey(tile.goldenTargetType)
+                    : undefined,
                 layoutX: 0,
                 layoutY: 0,
                 clickable: true,
@@ -126,6 +134,17 @@ export class BoardManager extends Component {
         if (!tile) return;
         tile.selected = false;
         tile.removed = false;
+        // 恢复节点的位置/缩放/层级：飞入槽位时节点已被移到槽位并缩放，
+        // 撤回时必须归位到棋盘原位才能正常显示
+        const actor = this.actors.get(tileId);
+        if (actor) {
+            actor.node.setPosition(new Vec3(tile.layoutX, tile.layoutY, 0));
+            actor.node.setScale(new Vec3(1, 1, 1));
+            actor.node.angle = 0;
+            actor.node.active = true;
+            // 恢复渲染层级（飞行时被 setSiblingIndex(99999) 置顶了）
+            this.restoreActorSiblingIndex(tile);
+        }
         this.refreshCover();
         this.refreshActors();
     }
@@ -149,53 +168,66 @@ export class BoardManager extends Component {
     shuffleRemaining(): void {
         const alive = this.tiles.filter((tile) => !tile.removed && !tile.selected);
         if (alive.length === 0) return;
-        const visuals = alive.map((tile) => ({ type: tile.type, icon: tile.icon, iconAsset: tile.iconAsset, color: tile.color }));
+        const visuals = alive.map((tile) => ({
+            type: tile.type,
+            icon: tile.icon,
+            iconAsset: tile.iconAsset,
+            color: tile.color,
+            matchKey: tile.matchKey,
+            goldenTargetMatchKey: tile.goldenTargetMatchKey,
+        }));
         // 用真随机洗牌（之前的伪随机种子总是一样的，看起来"没变"）
         for (let i = visuals.length - 1; i > 0; i -= 1) {
             const j = Math.floor(Math.random() * (i + 1));
             [visuals[i], visuals[j]] = [visuals[j], visuals[i]];
         }
 
-        // v1.6 Shuffle 龙卷风动效 (用户最新约束):
-        //   #4 总时长 0.7s
-        //   #1 中心停留时旋转必须归零 (端正)
-        //   #2 弧度加大 (arcMag 0.3 → 0.7) → 明显漩涡感
-        //   #3 漩涡顺时针 (法线方向 dy,-dx 即 P 看向 C 的右侧)
-        //   #5 中心圆球从黑色扩散→收缩, 0.4s, 放在棋盘节点最底层 sibling=0
+        const shuffleCfg = this.currentTheme?.effects?.shuffle;
+        if (shuffleCfg?.enabled === false) {
+            alive.forEach((tile, index) => {
+                const actor = this.actors.get(tile.id);
+                tile.type = visuals[index].type;
+                tile.icon = visuals[index].icon;
+                tile.iconAsset = visuals[index].iconAsset;
+                tile.color = visuals[index].color;
+                tile.matchKey = visuals[index].matchKey;
+                tile.goldenTargetMatchKey = visuals[index].goldenTargetMatchKey;
+                actor?.reloadAfterShuffle(tile);
+            });
+            return;
+        }
 
-        const STEP1 = 0.22;     // 汇聚
-        const HOLD  = 0.18;     // 停留 (含换皮 + 旋转归零)
-        const STEP3 = 0.20;     // 散落
-        const STAGGER_MAX = 0.10;
-        // 单序列 0.60 + 最大 stagger 0.10 = 0.70s ✓
+        const STEP1 = shuffleCfg?.gatherDuration ?? 0.22;
+        const HOLD = shuffleCfg?.holdDuration ?? 0.18;
+        const STEP3 = shuffleCfg?.scatterDuration ?? 0.20;
+        const STAGGER_MAX = shuffleCfg?.staggerMax ?? 0.10;
 
         const centerX = 0;
         const centerY = this.currentBoardOffsetY;
 
-        // === #5 中心圆球波动: 径向渐变黑球 (边缘 100% 透明 → 中心 10% 透明黑) 0.4s ===
-        // Cocos drawCircle 不支持径向渐变, 用 N 层同心圆叠加模拟
-        // 半径 700, 节点 1400x1400
-        const VORTEX_RADIUS = 700;
-        const vortexBg = createNode(this.node, 'ShuffleVortexBg', centerX, centerY, VORTEX_RADIUS * 2, VORTEX_RADIUS * 2);
-        // 8 层同心圆: 半径从 350 到 ~50, alpha 从 0 (边缘全透明) 线性增长到 230 (中心 10% 透明黑)
-        const LAYERS = 10;
-        const MAX_ALPHA = 230;   // 10% 透明 = 90% 不透明 ≈ 230/255
-        for (let i = 0; i < LAYERS; i++) {
-            const ratio = i / (LAYERS - 1);                 // 0..1, 0=最外层 1=中心
-            const r = VORTEX_RADIUS * (1 - ratio * 0.95);   // 350→17.5, 不到 0 避免空圆
-            const alpha = Math.round(ratio * MAX_ALPHA);    // 0..230
-            if (alpha === 0) continue;
-            const layer = createNode(vortexBg, `Layer_${i}`, 0, 0, r * 2, r * 2);
-            drawCircle(layer, r, colorFromHex('#000000', alpha));
+        const vortexCfg = shuffleCfg?.vortex;
+        if (vortexCfg?.enabled !== false) {
+            const vortexRadius = vortexCfg?.radius ?? 700;
+            const vortexBg = createNode(this.node, 'ShuffleVortexBg', centerX, centerY, vortexRadius * 2, vortexRadius * 2);
+            const layers = Math.max(1, vortexCfg?.layers ?? 10);
+            const maxAlpha = vortexCfg?.maxAlpha ?? 230;
+            for (let i = 0; i < layers; i++) {
+                const ratio = layers <= 1 ? 1 : i / (layers - 1);
+                const r = vortexRadius * (1 - ratio * 0.95);
+                const alpha = Math.round(ratio * maxAlpha);
+                if (alpha === 0) continue;
+                const layer = createNode(vortexBg, `Layer_${i}`, 0, 0, r * 2, r * 2);
+                drawCircle(layer, r, colorFromHex('#000000', alpha));
+            }
+            vortexBg.setSiblingIndex(0);
+            vortexBg.setScale(new Vec3(0, 0, 1));
+            tween(vortexBg)
+                .to(vortexCfg?.expandDuration ?? 0.10, { scale: new Vec3(1, 1, 1) })
+                .delay(vortexCfg?.holdDuration ?? 0.10)
+                .to(vortexCfg?.shrinkDuration ?? 0.20, { scale: new Vec3(0, 0, 1) })
+                .call(() => { if (vortexBg.isValid) vortexBg.destroy(); })
+                .start();
         }
-        vortexBg.setSiblingIndex(0);
-        vortexBg.setScale(new Vec3(0, 0, 1));
-        tween(vortexBg)
-            .to(0.10, { scale: new Vec3(1, 1, 1) })       // 中心扩散到全圆
-            .delay(0.10)                                    // 维持 0.10s
-            .to(0.20, { scale: new Vec3(0, 0, 1) })       // 从外向内收缩 → "边缘恢复"感
-            .call(() => { if (vortexBg.isValid) vortexBg.destroy(); })
-            .start();
 
         // 计算所有瓷砖到中心的距离, 用于 stagger
         const dists = alive.map((tile) => {
@@ -205,7 +237,9 @@ export class BoardManager extends Component {
         });
         const maxDist = Math.max(1, ...dists);
 
-        const ARC_MAG = 0.7;    // 弧线偏移幅度 (相对距离), 0.7 给漩涡感
+        const ARC_MAG = shuffleCfg?.arcMagnitude ?? 0.7;
+        const spinTurnsMin = Math.max(1, Math.floor(shuffleCfg?.spinTurnsMin ?? 1));
+        const spinTurnsMax = Math.max(spinTurnsMin, Math.floor(shuffleCfg?.spinTurnsMax ?? 2));
 
         alive.forEach((tile, index) => {
             const actor = this.actors.get(tile.id);
@@ -231,9 +265,11 @@ export class BoardManager extends Component {
 
             // 阶段 ① 旋转: 整数圈 (360 或 720), 这样到中心时角度=0 (端正)
             // 但 cocos tween angle 是相对值, 实际旋转量 = spin1 - 0 = spin1
-            const spin1 = (Math.random() < 0.5 ? -1 : 1) * 360 * (1 + Math.floor(Math.random() * 2));
+            const spin1Turns = spinTurnsMin + Math.floor(Math.random() * (spinTurnsMax - spinTurnsMin + 1));
+            const spin1 = (Math.random() < 0.5 ? -1 : 1) * 360 * spin1Turns;
             // 阶段 ③ 旋转: 同样整数圈, 末态 = spin1 + spin3 然后归零
-            const spin3 = (Math.random() < 0.5 ? -1 : 1) * 360 * (1 + Math.floor(Math.random() * 2));
+            const spin3Turns = spinTurnsMin + Math.floor(Math.random() * (spinTurnsMax - spinTurnsMin + 1));
+            const spin3 = (Math.random() < 0.5 ? -1 : 1) * 360 * spin3Turns;
 
             tween(node)
                 .delay(delay)
@@ -251,6 +287,8 @@ export class BoardManager extends Component {
                     tile.icon = visuals[index].icon;
                     tile.iconAsset = visuals[index].iconAsset;
                     tile.color = visuals[index].color;
+                    tile.matchKey = visuals[index].matchKey;
+                    tile.goldenTargetMatchKey = visuals[index].goldenTargetMatchKey;
                     actor.reloadAfterShuffle(tile);
                 })
                 .delay(HOLD)
@@ -266,23 +304,25 @@ export class BoardManager extends Component {
                 .start();
         });
 
-        // 整个棋盘 龙卷风波动: 父节点 (this.node) 小幅抖动 (左右 6px + 缩放 ±2%), 0.7s 内 6 个周期
-        const boardOrigX = this.node.position.x;
-        const boardOrigY = this.node.position.y;
-        tween(this.node)
-            .to(0.10, { position: new Vec3(boardOrigX + 6, boardOrigY - 3, 0), scale: new Vec3(1.02, 0.98, 1) })
-            .to(0.10, { position: new Vec3(boardOrigX - 6, boardOrigY + 3, 0), scale: new Vec3(0.98, 1.02, 1) })
-            .to(0.10, { position: new Vec3(boardOrigX + 5, boardOrigY - 2, 0), scale: new Vec3(1.02, 0.98, 1) })
-            .to(0.10, { position: new Vec3(boardOrigX - 5, boardOrigY + 2, 0), scale: new Vec3(0.98, 1.02, 1) })
-            .to(0.10, { position: new Vec3(boardOrigX + 3, boardOrigY - 1, 0), scale: new Vec3(1.01, 0.99, 1) })
-            .to(0.10, { position: new Vec3(boardOrigX - 3, boardOrigY + 1, 0), scale: new Vec3(0.99, 1.01, 1) })
-            .to(0.10, { position: new Vec3(boardOrigX, boardOrigY, 0), scale: new Vec3(1, 1, 1) })
-            .start();
+        const boardShake = shuffleCfg?.boardShake;
+        const shakeSteps = boardShake?.steps ?? [];
+        if (boardShake?.enabled !== false && shakeSteps.length > 0) {
+            const boardOrigX = this.node.position.x;
+            const boardOrigY = this.node.position.y;
+            let seq = tween(this.node);
+            shakeSteps.forEach((step) => {
+                seq = seq.to(step.duration, {
+                    position: new Vec3(boardOrigX + step.x, boardOrigY + step.y, 0),
+                    scale: new Vec3(step.scaleX, step.scaleY, 1),
+                });
+            });
+            seq.start();
+        }
     }
 
-    getHintTile(slotTypes: TileTypeId[] = []): TileRuntimeModel | null {
+    getHintTile(slotMatchKeys: string[] = []): TileRuntimeModel | null {
         const alive = this.tiles.filter((tile) => !tile.removed && !tile.selected && tile.clickable);
-        const preferred = alive.find((tile) => slotTypes.includes(tile.type));
+        const preferred = alive.find((tile) => slotMatchKeys.includes(tile.matchKey));
         return preferred ?? alive[0] ?? null;
     }
 
@@ -294,7 +334,8 @@ export class BoardManager extends Component {
     }
 
     getRemainingCount(): number {
-        return this.tiles.filter((tile) => !tile.removed).length;
+        // 已飞入槽内但尚未完成结算的 tile，视觉上已经离开棋盘，不应继续计入剩余数量。
+        return this.tiles.filter((tile) => !tile.removed && !tile.selected).length;
     }
 
     pickNearestAtRootPosition(rootX: number, rootY: number): TileRuntimeModel | null {
@@ -340,15 +381,15 @@ export class BoardManager extends Component {
         //   #4 后排(低 layer)与前排(高 layer)的 *基础* delay 差缩到 0.10s, 配合 jitter 总 ≤ 0.30s
         const sorted = [...this.tiles].sort((a, b) => a.layer - b.layer);
 
-        // === 时间参数 ===
-        const layerStaggerMax = 0.10;       // 后排 vs 前排 *基础* delay 差 (缩小让 jitter 主导)
-        const jitterMax = 0.20;             // 同 layer 内 0~0.20s 真随机错峰 (4x 之前)
+        const enterCfg = this.currentTheme?.effects?.boardEnter;
+        const enterEnabled = enterCfg?.enabled !== false;
+        const layerStaggerMax = enterCfg?.layerStaggerMax ?? 0.10;
+        const jitterMax = enterCfg?.jitterMax ?? 0.20;
 
         const tileH = this.currentTileSize;
-        // === 起点 Y (绝对画面外, 不是相对 finalY) ===
-        const SCREEN_TOP_Y = 960;
-        const offscreenBaseY = SCREEN_TOP_Y + tileH;   // 最低起点
-        const offscreenJitterRange = tileH * 2;        // 起点上方再随机 0~2*tileH
+        const screenTopY = enterCfg?.screenTopY ?? 960;
+        const offscreenBaseY = screenTopY + tileH * (enterCfg?.offscreenBaseTileHeights ?? 1);
+        const offscreenJitterRange = tileH * (enterCfg?.offscreenJitterTileHeights ?? 2);
 
         // 计算 layer 跨度, 用于 stagger 比例 (低 layer 先落, 高 layer 后落)
         const minLayer = sorted[0]?.layer ?? 0;
@@ -386,12 +427,12 @@ export class BoardManager extends Component {
             // v1.6 落点 = 主线扇形偏移后的最终位置
             const finalX = tile.layoutX + visualOffsetX;
             const finalY = tile.layoutY + visualOffsetY;
-            // #2 起点用绝对屏幕外坐标 + 随机高度抖动 → 高度参差不齐
             const startY = offscreenBaseY + Math.random() * offscreenJitterRange;
-            node.setPosition(new Vec3(finalX, startY, 0));
+            node.setPosition(new Vec3(finalX, enterEnabled ? startY : finalY, 0));
             const actor = node.addComponent(TileActor);
-            actor.setup(tile, (t) => { if (this.onPick) this.onPick(t); }, this.currentTileBase, this.currentTileSize);
+            actor.setup(tile, (t) => { if (this.onPick) this.onPick(t); }, this.currentTileBase, this.currentTileSize, this.currentTheme?.effects?.mechanics);
             this.actors.set(tile.id, actor);
+            if (!enterEnabled) return;
 
             // #4 基础 delay: 后排(低 layer)~0, 前排(高 layer)~0.10s
             // #3 同 layer 内加 0~0.20s 真随机抖动, 让节奏完全错乱
@@ -400,18 +441,27 @@ export class BoardManager extends Component {
             const jitter = Math.random() * jitterMax;
             const delay = baseDelay + jitter;
 
-            // #3 各阶段时长在区间内随机 — 有的块快有的块慢, 没两块完全同步
-            const fallDuration = 0.40 + Math.random() * 0.15;   // 0.40~0.55
-            const bounce1Up = 0.18 + Math.random() * 0.06;      // 0.18~0.24
-            const bounce1Down = 0.11 + Math.random() * 0.05;    // 0.11~0.16
-            const bounce2Up = 0.10 + Math.random() * 0.04;      // 0.10~0.14
-            const bounce2Down = 0.07 + Math.random() * 0.03;    // 0.07~0.10
-            // 单序列总长 0.86~1.19s, 最大 delay 0.30s → 整体最坏 1.19+0.30=1.49s
-            // 但 timing 随机让"最坏值"不可能多次叠加, 实际收尾 ~1.30s
+            const fallMin = enterCfg?.fallDurationMin ?? 0.40;
+            const fallMax = enterCfg?.fallDurationMax ?? 0.55;
+            const bounce1UpMin = enterCfg?.bounce1UpMin ?? 0.18;
+            const bounce1UpMax = enterCfg?.bounce1UpMax ?? 0.24;
+            const bounce1DownMin = enterCfg?.bounce1DownMin ?? 0.11;
+            const bounce1DownMax = enterCfg?.bounce1DownMax ?? 0.16;
+            const bounce2UpMin = enterCfg?.bounce2UpMin ?? 0.10;
+            const bounce2UpMax = enterCfg?.bounce2UpMax ?? 0.14;
+            const bounce2DownMin = enterCfg?.bounce2DownMin ?? 0.07;
+            const bounce2DownMax = enterCfg?.bounce2DownMax ?? 0.10;
+            const randRange = (min: number, max: number) => min + Math.random() * Math.max(0, max - min);
+            const fallDuration = randRange(fallMin, fallMax);
+            const bounce1Up = randRange(bounce1UpMin, bounce1UpMax);
+            const bounce1Down = randRange(bounce1DownMin, bounce1DownMax);
+            const bounce2Up = randRange(bounce2UpMin, bounce2UpMax);
+            const bounce2Down = randRange(bounce2DownMin, bounce2DownMax);
 
-            // #3 回弹幅度 ±25% 随机
-            const bounce1H = tileH * (0.15 * (0.85 + Math.random() * 0.30));  // 0.128~0.195
-            const bounce2H = tileH * (0.05 * (0.85 + Math.random() * 0.30));  // 0.0425~0.065
+            const bounceRandomness = enterCfg?.bounceHeightRandomness ?? 0.30;
+            const bounceMinScale = 1 - bounceRandomness / 2;
+            const bounce1H = tileH * ((enterCfg?.bounce1HeightRatio ?? 0.15) * (bounceMinScale + Math.random() * bounceRandomness));
+            const bounce2H = tileH * ((enterCfg?.bounce2HeightRatio ?? 0.05) * (bounceMinScale + Math.random() * bounceRandomness));
 
             tween(node)
                 .delay(delay)
@@ -425,6 +475,30 @@ export class BoardManager extends Component {
                 .to(bounce2Down, { position: new Vec3(finalX, finalY, 0) }, { easing: easing.quadIn })
                 .start();
         });
+    }
+
+    /**
+     * 撤回道具：恢复 actor 的渲染层级到正确的 layer 顺序。
+     * 按 layer 升序排列 tile，找到目标 tile 应在的位置，将 actor 节点插入。
+     */
+    private restoreActorSiblingIndex(targetTile: TileRuntimeModel): void {
+        const sorted = [...this.tiles]
+            .filter((t) => !t.removed && !t.selected)
+            .sort((a, b) => a.layer - b.layer);
+        const targetIdx = sorted.findIndex((t) => t.id === targetTile.id);
+        if (targetIdx < 0) return;
+        // 找到排序中前一个 tile 的 actor，把目标插到它后面
+        const actor = this.actors.get(targetTile.id);
+        if (!actor) return;
+        if (targetIdx === 0) {
+            actor.node.setSiblingIndex(0);
+        } else {
+            const prevTile = sorted[targetIdx - 1];
+            const prevActor = this.actors.get(prevTile.id);
+            if (prevActor) {
+                actor.node.setSiblingIndex(prevActor.node.getSiblingIndex() + 1);
+            }
+        }
     }
 
     private refreshActors(exceptTileId?: TileId): void {
@@ -464,7 +538,7 @@ export class BoardManager extends Component {
         // v1.5.6：bbox-based layout。
         // 先把每张 tile 归一化到 tileSize=1 的坐标系，再整体减去 bbox 中心。
         // 这样不管一行 6/7/8 个、golden 临时增加层、小猪 2x2，都能保证视觉 bbox 居中。
-        const ratio = BoardManager.TILE_STEP_RATIO;
+        const ratio = this.getTileStepRatio();
         const centerXUnit = tile.col * ratio + tile.layer * ratio / 2;
         const centerYUnit = -tile.row * ratio + tile.layer * ratio / 2;
         const px = (centerXUnit - this.layoutCenterXUnit) * this.currentTileSize;
@@ -488,10 +562,7 @@ export class BoardManager extends Component {
     }
 
     private getBoardMargin(): number {
-        const visibleW = view.getVisibleSize().width;
-        const baseWidth = Math.min(GAME_CONFIG.designWidth, visibleW);
-        // 当前棋盘目标宽度 88%，所以左右单边距 = 6%。上下同理。
-        return baseWidth * 0.06;
+        return this.availableWidth * UI_LAYOUT.game.board.marginRatio;
     }
 
     /** v1.5.6：bbox-based tileSize。按实际 tile/piggy 视觉 bbox 反推尺寸。 */
@@ -500,22 +571,31 @@ export class BoardManager extends Component {
         this.layoutCenterXUnit = (bounds.minX + bounds.maxX) / 2;
         this.layoutCenterYUnit = (bounds.minY + bounds.maxY) / 2;
 
-        const visibleW = view.getVisibleSize().width;
-        const baseWidth = Math.min(GAME_CONFIG.designWidth, visibleW);
         const margin = this.getBoardMargin();
-        const availableWidth = Math.max(1, baseWidth - margin * 2);
+        const availableWidth = Math.max(1, this.availableWidth - margin * 2);
         const availableHeight = Math.max(1, (this.safeAreaTop - this.safeAreaBottom) - margin * 2);
 
         const bboxWidth = Math.max(1, bounds.maxX - bounds.minX);
         const bboxHeight = Math.max(1, bounds.maxY - bounds.minY);
         const raw = Math.min(availableWidth / bboxWidth, availableHeight / bboxHeight);
 
-        // 不用 GAME_CONFIG.tileSizeMin 强行兜底，否则未来密集关卡会溢出。
-        return Math.max(56, Math.min(GAME_CONFIG.tileSizeMax, raw));
+        return Math.max(this.getTileSizeMin(), Math.min(this.getTileSizeMax(), raw));
+    }
+
+    private getTileStepRatio(): number {
+        return UI_LAYOUT.game.board.tileStepRatio;
+    }
+
+    private getTileSizeMin(): number {
+        return UI_LAYOUT.game.board.tileSizeMin;
+    }
+
+    private getTileSizeMax(): number {
+        return UI_LAYOUT.game.board.tileSizeMax;
     }
 
     private computeLayoutUnitBounds(tiles: { row: number; col: number; layer: number; x?: number; y?: number }[], piggies: PiggyObstacle[]): { minX: number; maxX: number; minY: number; maxY: number } {
-        const ratio = BoardManager.TILE_STEP_RATIO;
+        const ratio = this.getTileStepRatio();
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         const include = (cx: number, cy: number, half: number): void => {
             minX = Math.min(minX, cx - half);
@@ -612,9 +692,9 @@ export class BoardManager extends Component {
     }
 
     /** v1.5.3 获取金色 tile 覆盖的目标 type（首点 golden 无邻居时用兜底） */
-    getGoldenTargetType(tileId: TileId): TileTypeId | null {
+    getGoldenTargetMatchKey(tileId: TileId): string | null {
         const tile = this.findTile(tileId);
-        return tile?.goldenTargetType ?? null;
+        return tile?.goldenTargetMatchKey ?? null;
     }
 
     /** v1.5.3 取所有同 type 且未消除的 tile id（用于金色 tile 触发全消） */
@@ -630,12 +710,12 @@ export class BoardManager extends Component {
      *   以 fromTileId 的 layoutX/Y 为参考点，输出 count 张距离最小的同 type tile。
      *   排除自己 + 已消除 / 已选中的 tile。
      */
-    getNearestTilesOfType(type: TileTypeId, fromTileId: TileId, count: number): TileId[] {
+    getNearestTilesOfMatchKey(matchKey: string, fromTileId: TileId, count: number): TileId[] {
         const fromTile = this.findTile(fromTileId);
         if (!fromTile) return [];
         const candidates = this.tiles.filter((t) =>
             !t.removed && !t.selected
-            && t.type === type
+            && t.matchKey === matchKey
             && t.id !== fromTileId,
         );
         candidates.sort((a, b) => {
@@ -684,18 +764,19 @@ export class BoardManager extends Component {
         this.piggies.forEach((piggy) => {
             const size = this.currentTileSize;
             // v1.5.6：与 getTilePosition 同一套 bbox-based 公式
-            const ratio = BoardManager.TILE_STEP_RATIO;
+            const ratio = this.getTileStepRatio();
             const layer = piggy.coverLayer ?? 0;
             const centerXUnit = (piggy.col + 0.5) * ratio + layer * ratio / 2;
             const centerYUnit = -(piggy.row + 0.5) * ratio + layer * ratio / 2;
             const px = (centerXUnit - this.layoutCenterXUnit) * size;
             const py = (centerYUnit - this.layoutCenterYUnit) * size + this.currentBoardOffsetY;
 
+            const piggyCfg = this.currentTheme?.effects?.mechanics?.piggy;
             const node = createNode(this.node, `Piggy_${piggy.id}`, px, py, size * 2, size * 2);
             drawRect(node, size * 2, size * 2,
-                colorFromHex('#FFA0BD', 255), colorFromHex('#FF4D7E', 255),
-                4, Math.round(size * 0.18));
-            createLabel(node, 'pigFace', '🐷', 0, 0, Math.round(size * 1.2),
+                colorFromHex(piggyCfg?.bodyColor ?? '#FFA0BD', 255), colorFromHex(piggyCfg?.strokeColor ?? '#FF4D7E', 255),
+                piggyCfg?.strokeWidth ?? 4, Math.round(size * (piggyCfg?.radiusRatio ?? 0.18)));
+            createLabel(node, 'pigFace', piggyCfg?.emoji ?? '🐷', 0, 0, Math.round(size * (piggyCfg?.fontScale ?? 1.2)),
                 colorFromHex('#FFFFFF'), size * 2, size * 2);
 
             // v7.10：修复小猪被外圈 tile 视觉盖住（stagger 偏移导致非 quad 区的高层 tile 越界压到小猪粉框）

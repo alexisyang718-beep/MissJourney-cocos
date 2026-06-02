@@ -1,14 +1,18 @@
-import { _decorator, Button, Component, Graphics, Label, Node, Sprite, view } from 'cc';
+import { _decorator, Button, Component, Graphics, Label, Node, Sprite, Vec3 } from 'cc';
 import { BoosterType, TileId } from '../../core/Types';
 import { GameSnapshot } from '../../game/flow/GameSession';
-import { bindPressScale, colorFromHex, createLabel, createNode, createRoundButton, drawCircle, drawRect, loadSpriteFrameFromResources, playComboLabel } from '../common/UiFactory';
+import { ScreenAdapter } from '../common/ScreenAdapter';
+import { UI_LAYOUT } from '../common/UILayoutConfig';
+import { bindPressScale, colorFromHex, createLabel, createNode, drawCircle, drawRect, loadSpriteFrameFromResources, playComboLabel } from '../common/UiFactory';
 
 const { ccclass } = _decorator;
 
+const HUD_FONT_FAMILY = 'Arial Rounded MT Bold';
+
 const BOOSTER_ICON_PATHS: Record<BoosterType, string> = {
-    undo: 'art/ui/booster_undo',
-    hint: 'art/ui/booster_hint',
-    shuffle: 'art/ui/booster_shuffle',
+    undo: 'art/ui/game/booster_undo_custom',
+    hint: 'art/ui/game/booster_hint_custom',
+    shuffle: 'art/ui/game/booster_shuffle_custom',
 };
 
 /**
@@ -39,9 +43,28 @@ export class HudView extends Component {
     private currentLevelId = 1;
     private prevArrow: Node | null = null;
     private nextArrow: Node | null = null;
+    private lastSnapshot: GameSnapshot | null = null;
+
+    protected onEnable(): void {
+        ScreenAdapter.onResize(this.handleResize, this);
+    }
+
+    protected onDisable(): void {
+        ScreenAdapter.offResize(this.handleResize, this);
+    }
 
     bind(handlers: HudHandlers): void {
         this.handlers = handlers;
+        this.rebuild(handlers);
+    }
+
+    private handleResize = (): void => {
+        if (!this.handlers || !this.node.activeInHierarchy) return;
+        this.rebuild(this.handlers);
+        if (this.lastSnapshot) this.updateSnapshot(this.lastSnapshot);
+    };
+
+    private rebuild(handlers: HudHandlers): void {
         this.node.removeAllChildren();
         this.boosterLabels = {};
         this.prevArrow = null;
@@ -52,6 +75,7 @@ export class HudView extends Component {
     }
 
     updateSnapshot(snapshot: GameSnapshot): void {
+        this.lastSnapshot = snapshot;
         this.currentLevelId = snapshot.levelId ?? 1;
         if (this.titleLabel) this.titleLabel.string = `Level ${this.currentLevelId}`;
         (Object.keys(snapshot.boosters) as BoosterType[]).forEach((type) => {
@@ -71,46 +95,41 @@ export class HudView extends Component {
     // ----------------- 顶部 HUD -----------------
 
     private createTopBar(handlers: HudHandlers): void {
-        const topY = view.getVisibleSize().height / 2 - 150;   // v1.5.7：安全缝 120→150 进一步避让刘海
-        const edgeX = view.getVisibleSize().width / 2 - 70;   // 适配窄屏
+        const cfg = UI_LAYOUT.hud.topBar;
+        const switchCfg = UI_LAYOUT.hud.levelSwitch;
+        const topY = ScreenAdapter.topY(cfg.topInset);
+        const backX = ScreenAdapter.leftX(cfg.leftInset);
 
-        this.createHudIconButton('BackBtn', -edgeX, topY, 'art/ui/hud_back', () => handlers.onBack());
-        this.createHudIconButton('SettingBtn', -edgeX + 100, topY, 'art/ui/hud_setting',
-            () => handlers.onSetting ? handlers.onSetting() : this.showToast('设置功能敬请期待'));
+        this.createHudIconButton('BackBtn', backX, topY, 'art/ui/home/icon_back_crisp_128', () => handlers.onBack(), cfg.iconScale);
+        this.createHudIconButton('SettingBtn', backX + cfg.gap, topY, 'art/ui/home/icon_settings_crisp_128',
+            () => handlers.onSetting ? handlers.onSetting() : this.showToast('设置功能敬请期待'), cfg.iconScale);
 
         // 中间关卡文字
-        this.titleLabel = createLabel(this.node, 'Title', 'Level 1', 0, topY + 2, 44, colorFromHex('#FFFFFF'), 360, 70);
+        this.titleLabel = createLabel(this.node, 'Title', 'Level 1', 0, topY + 2, cfg.titleFontSize, colorFromHex('#FFFFFF'), cfg.titleWidth, cfg.titleHeight);
+        this.titleLabel.fontFamily = HUD_FONT_FAMILY;
 
         // 调试用左右跳关箭头（边界保护：updateSnapshot 时按 currentLevelId 切显隐）
         if (DEBUG_LEVEL_SWITCHER) {
-            this.prevArrow = this.createDebugArrow('LevelPrev', -120, topY, '◀', () => {
+            this.prevArrow = this.createDebugArrow('LevelPrev', switchCfg.prevX, topY, '◀', () => {
                 if (this.currentLevelId > 1) this.handlers?.onGotoLevel?.(this.currentLevelId - 1);
-            });
-            this.nextArrow = this.createDebugArrow('LevelNext', 120, topY, '▶', () => {
+            }, switchCfg.buttonSize, switchCfg.radius, switchCfg.fontSize);
+            this.nextArrow = this.createDebugArrow('LevelNext', switchCfg.nextX, topY, '▶', () => {
                 if (this.currentLevelId < DEBUG_LEVEL_MAX) this.handlers?.onGotoLevel?.(this.currentLevelId + 1);
-            });
+            }, switchCfg.buttonSize, switchCfg.radius, switchCfg.fontSize);
         }
     }
 
-    /**
-     * v1.5：HUD 通用圆形图标按钮（返回 / 设置等）
-     * 深色半透明圆底 + 中间放白色 PNG 图标
-     */
-    private createHudIconButton(name: string, x: number, y: number, iconPath: string, onClick: () => void): Node {
-        const radius = 38;
-        const node = createNode(this.node, name, x, y, radius * 2 + 12, radius * 2 + 12);
+    /** HUD 顶部图片按钮（返回 / 设置等） */
+    private createHudIconButton(name: string, x: number, y: number, iconPath: string, onClick: () => void, scale = 1): Node {
+        const size = UI_LAYOUT.hud.topBar.buttonSize;
+        const node = createNode(this.node, name, x, y, size, size);
+        node.setScale(new Vec3(scale, scale, 1));
         node.addComponent(Button);
         bindPressScale(node, 0.9);
         node.on(Node.EventType.TOUCH_END, onClick);
-        // 阴影
-        drawCircle(createNode(node, 'Shadow', 0, -3), radius, colorFromHex('#1F2A50', 130));
-        // 圆底（深蓝灰半透明，与原版一致）
-        drawCircle(node, radius, colorFromHex('#3D4E78', 230), colorFromHex('#FFFFFF', 200), 2);
-        // 图标 sprite（白色 PNG，44×44）
-        const iconNode = createNode(node, 'Icon', 0, 2, 44, 44);
-        const sprite = iconNode.addComponent(Sprite);
+
+        const sprite = node.addComponent(Sprite);
         sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        sprite.color = colorFromHex('#FFFFFF');
         loadSpriteFrameFromResources(iconPath, (frame) => {
             if (frame) sprite.spriteFrame = frame;
         });
@@ -142,13 +161,13 @@ export class HudView extends Component {
         return node;
     }
 
-    private createDebugArrow(name: string, x: number, y: number, glyph: string, onClick: () => void): Node {
-        const node = createNode(this.node, name, x, y, 60, 60);
+    private createDebugArrow(name: string, x: number, y: number, glyph: string, onClick: () => void, size: number, radius: number, fontSize: number): Node {
+        const node = createNode(this.node, name, x, y, size, size);
         node.addComponent(Button);
         bindPressScale(node, 0.9);
         node.on(Node.EventType.TOUCH_END, onClick);
-        drawCircle(node, 26, colorFromHex('#FFFFFF', 90), colorFromHex('#FFFFFF', 180), 2);
-        createLabel(node, 'Glyph', glyph, 0, 0, 24, colorFromHex('#FFFFFF', 230), 50, 50);
+        drawCircle(node, radius, colorFromHex('#FFFFFF', 90), colorFromHex('#FFFFFF', 180), 2);
+        createLabel(node, 'Glyph', glyph, 0, 0, fontSize, colorFromHex('#FFFFFF', 230), size, size);
         return node;
     }
 
@@ -163,40 +182,35 @@ export class HudView extends Component {
     // ----------------- 底部 Booster -----------------
 
     private createBottomBoosters(onBooster: (type: BoosterType) => void): void {
-        // 3 个道具等距分布；v1.5.7：y -792 → -752 上移 40，与棋盘留出更大间距
-        this.createBoosterButton('undo', -300, -752, onBooster);
-        this.createBoosterButton('hint', 0, -752, onBooster);
-        this.createBoosterButton('shuffle', 300, -752, onBooster);
+        const cfg = UI_LAYOUT.hud.boosters;
+        const y = ScreenAdapter.bottomY(cfg.bottomInset);
+        const [undoX, hintX, shuffleX] = ScreenAdapter.distributeCentered(3, cfg.span, cfg.sidePadding);
+        this.createBoosterButton('undo', undoX, y, onBooster, cfg.scale);
+        this.createBoosterButton('hint', hintX, y, onBooster, cfg.scale);
+        this.createBoosterButton('shuffle', shuffleX, y, onBooster, cfg.scale);
     }
 
-    private createBoosterButton(type: BoosterType, x: number, y: number, onBooster: (type: BoosterType) => void): void {
-        const button = this.createOriginalBoosterButton(`${type}Button`, x, y, () => onBooster(type));
+    private createBoosterButton(type: BoosterType, x: number, y: number, onBooster: (type: BoosterType) => void, scale = 1): void {
+        const button = this.createOriginalBoosterButton(`${type}Button`, x, y, () => onBooster(type), scale);
         this.createSpriteIcon(button, `${type}Icon`, BOOSTER_ICON_PATHS[type]);
         this.boosterLabels[type] = this.createBadge(button, `${type}Badge`, '0');
     }
 
-    private createOriginalBoosterButton(name: string, x: number, y: number, onClick: () => void): Node {
-        const radius = 76;
-        const node = createNode(this.node, name, x, y, radius * 2 + 24, radius * 2 + 30);
+    private createOriginalBoosterButton(name: string, x: number, y: number, onClick: () => void, scale = 1): Node {
+        const size = UI_LAYOUT.hud.boosters.buttonSize;
+        const node = createNode(this.node, name, x, y, size, size);
+        node.setScale(new Vec3(scale, scale, 1));
         node.addComponent(Button);
         bindPressScale(node, 0.9);
         node.on(Node.EventType.TOUCH_END, onClick);
-
-        drawCircle(createNode(node, 'Shadow', 0, -6), radius + 8, colorFromHex('#29334E', 130));
-        drawCircle(createNode(node, 'OuterWhiteRing', 0, 1), radius + 6, colorFromHex('#F4F8FF'));
-        drawCircle(createNode(node, 'OuterPurpleRing', 0, -1), radius + 2, colorFromHex('#8B8DAC'));
-        drawCircle(createNode(node, 'InnerWhiteRing', 0, 2), radius - 3, colorFromHex('#EEF4F9'));
-        drawCircle(createNode(node, 'InnerFace', 0, 0), radius - 10, colorFromHex('#536B6D'));
-        drawCircle(createNode(node, 'InnerShade', 0, -4), radius - 14, colorFromHex('#40565A', 210));
-
         return node;
     }
 
     private createSpriteIcon(parent: Node, name: string, iconPath: string): void {
-        const iconNode = createNode(parent, name, 0, 6, 90, 90);
+        const size = UI_LAYOUT.hud.boosters.buttonSize;
+        const iconNode = createNode(parent, name, 0, 0, size, size);
         const sprite = iconNode.addComponent(Sprite);
         sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        sprite.color = colorFromHex('#FFFFFF');
         loadSpriteFrameFromResources(iconPath, (frame) => {
             if (frame) sprite.spriteFrame = frame;
         });
@@ -217,9 +231,10 @@ export class HudView extends Component {
     }
 
     private createBadge(parent: Node, name: string, text: string): Label {
-        const badge = createNode(parent, name, 36, -66, 58, 48);
-        drawRect(createNode(badge, 'BadgeShadow', 0, -4, 58, 48), 58, 48, colorFromHex('#7B2430', 150), undefined, 0, 16);
-        drawRect(badge, 58, 48, colorFromHex('#D94352'), colorFromHex('#8B2530'), 3, 16);
-        return createLabel(badge, 'Count', text, 0, 0, 31, colorFromHex('#FFFFFF'), 58, 48);
+        const cfg = UI_LAYOUT.hud.boosters.badge;
+        const label = createLabel(parent, name, text, cfg.x, cfg.y, cfg.fontSize, colorFromHex('#FFFFFF'), cfg.width, cfg.height);
+        label.fontFamily = HUD_FONT_FAMILY;
+        label.lineHeight = Math.round(cfg.height * 0.9);
+        return label;
     }
 }

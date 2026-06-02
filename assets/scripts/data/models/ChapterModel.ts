@@ -18,6 +18,22 @@ export interface ChapterModel {
     mapThumbnail?: string;
     /** v1.5：地图页章节图标 emoji（如 🇫🇷），可省略 */
     flagEmoji?: string;
+    /** v1.6：章节主题色，用于二级地图页/切换页强调色 */
+    themeColor?: string;
+    /** v1.6：地图二级页顶部主视觉图 */
+    detailHeroImage?: string;
+    /** v1.6：地图二级页景点图片列表 */
+    detailMapImages?: string[];
+    /** v1.6：地图二级页景点文案列表，索引与 detailMapImages / levelRange 对齐 */
+    detailMapCardLabels?: string[];
+    /** v1.6：关卡切换页背景图，缺省时回退到关卡 background / 章节背景 */
+    transitionBackground?: string;
+    /** v1.6：关卡切换页按钮和装饰强调色 */
+    transitionAccent?: string;
+    /** v1.6：地图二级页路径线颜色 */
+    detailLineColor?: string;
+    /** v1.6：地图二级页底部按钮文案 */
+    buttonLabel?: string;
     /** 章节包含的关卡范围（含两端，闭区间） */
     levelRange: [LevelId, LevelId];
     /** 解锁条件：通关此关卡后解锁本章（null 表示初始解锁） */

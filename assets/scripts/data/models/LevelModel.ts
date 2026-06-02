@@ -1,4 +1,5 @@
 import { BoosterType, ChapterId, GameGoal, LevelId } from '../../core/Types';
+import { LevelThemeOverride } from './LevelThemeModel';
 import { TileConfig } from './TileModel';
 
 /**
@@ -78,8 +79,8 @@ export interface LevelModel {
     boosters?: LevelBoosterConfig;
     /** v3: 关卡级背景图 resources 相对路径（不带扩展名）。优先级高于章节默认背景 */
     background?: string;
-    /** v3: 砖块底板图 resources 相对路径（不带扩展名）。如 "art/tile_base/base_white" */
-    tileBase?: string;
+    /** v4: 关卡主题覆盖。UI 配置（图标/底盘/背景等）统一由 level-themes 管理 */
+    theme?: LevelThemeOverride;
     /** v1.5.3: 本关收集槽容量（不填则用 GAME_CONFIG.slotCapacity） */
     slotCapacity?: number;
     /** v1.5.3: 玩法机制配置（part1） */

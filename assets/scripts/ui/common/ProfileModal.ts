@@ -1,5 +1,6 @@
 import { _decorator, Button, Component, Node, Sprite, tween, Vec3 } from 'cc';
-import { GAME_CONFIG } from '../../core/Constants';
+import { ScreenAdapter } from './ScreenAdapter';
+import { UI_LAYOUT } from './UILayoutConfig';
 import {
     bindPressScale,
     colorFromHex,
@@ -13,6 +14,7 @@ import {
 const { ccclass } = _decorator;
 
 const PROFILE_KEY = 'tile-explorer:profile:v1';
+const PROFILE_FONT_FAMILY = 'Arial Rounded MT Bold';
 
 export interface ProfileState {
     nickname: string;
@@ -135,16 +137,24 @@ export class ProfileModal extends Component {
     }
 
     private buildMask(): void {
-        const mask = createNode(this.node, 'ProfileMask', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
-        drawRect(mask, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight, colorFromHex('#000000', 150), undefined, 0, 0);
+        const size = ScreenAdapter.fullSize();
+        const mask = createNode(this.node, 'ProfileMask', 0, 0, size.width, size.height);
+        drawRect(mask, size.width, size.height, colorFromHex('#000000', 150), undefined, 0, 0);
         mask.addComponent(Button);
         mask.on(Node.EventType.TOUCH_END, () => this.commit());
     }
 
     private buildPanel(): void {
-        const w = 880;
-        const h = 1280;
+        const cfg = UI_LAYOUT.modal.profile;
+        const w = cfg.width;
+        const h = cfg.height;
         const panel = createNode(this.node, 'ProfilePanel', 0, 0, w, h);
+        const fitScale = Math.min(
+            ScreenAdapter.contentWidth(cfg.horizontalMargin, w, 1) / w,
+            ScreenAdapter.contentHeight(cfg.verticalMargin, h, 1) / h,
+            1,
+        );
+        panel.setScale(new Vec3(fitScale, fitScale, 1));
         panel.addComponent(Button);
         panel.on(Node.EventType.TOUCH_END, () => { /* swallow */ });
 
@@ -153,7 +163,8 @@ export class ProfileModal extends Component {
         // 顶部蓝色标题胶囊
         const titleCap = createNode(panel, 'TitleCap', 0, h / 2 - 30, 360, 110);
         drawRect(titleCap, 360, 110, colorFromHex('#4A82CC'), colorFromHex('#FFFFFF', 220), 4, 50);
-        createLabel(titleCap, 'TitleText', '个人信息', 0, 0, 44, colorFromHex('#FFFFFF'), 360, 110);
+        const title = createLabel(titleCap, 'TitleText', '个人信息', 0, 0, 44, colorFromHex('#FFFFFF'), 360, 110);
+        title.fontFamily = PROFILE_FONT_FAMILY;
 
         // 关闭按钮
         const close = createNode(panel, 'CloseBtn', w / 2 - 50, h / 2 - 30, 80, 80);
@@ -162,7 +173,8 @@ export class ProfileModal extends Component {
         close.on(Node.EventType.TOUCH_END, () => this.commit());
         drawCircle(createNode(close, 'Shadow', 0, -3), 36, colorFromHex('#7B2430', 180));
         drawCircle(close, 36, colorFromHex('#E94457'), colorFromHex('#FFFFFF', 220), 3);
-        createLabel(close, 'X', '✕', 0, 0, 44, colorFromHex('#FFFFFF'), 80, 80);
+        const closeLabel = createLabel(close, 'X', '✕', 0, 0, 44, colorFromHex('#FFFFFF'), 80, 80);
+        closeLabel.fontFamily = PROFILE_FONT_FAMILY;
 
         // 用户名行
         this.buildNicknameRow(panel, 0, h / 2 - 220);
@@ -180,15 +192,15 @@ export class ProfileModal extends Component {
         confirm.addComponent(Button);
         bindPressScale(confirm, 0.94);
         confirm.on(Node.EventType.TOUCH_END, () => this.commit());
-        drawRect(createNode(confirm, 'Shadow', 0, -8), 460, 130, colorFromHex('#1F4D0E', 200), undefined, 0, 38);
         const confirmBg = createNode(confirm, 'Bg', 0, 0, 460, 130);
         const confirmSp = confirmBg.addComponent(Sprite);
         confirmSp.sizeMode = Sprite.SizeMode.CUSTOM;
-        confirmSp.type = Sprite.Type.SLICED;
-        loadSpriteFrameFromResources('art/ui/home/btn_play_green', (frame) => {
+        confirmSp.type = Sprite.Type.SIMPLE;
+        loadSpriteFrameFromResources('art/ui/home/btn_play_clean_v4', (frame) => {
             if (frame) confirmSp.spriteFrame = frame;
         });
-        createLabel(confirm, 'ConfirmText', '确  认', 0, 4, 48, colorFromHex('#FFFFFF'), 460, 130);
+        const confirmLabel = createLabel(confirm, 'ConfirmText', 'CONFIRM', 0, 4, 48, colorFromHex('#FFFFFF'), 460, 130);
+        confirmLabel.fontFamily = PROFILE_FONT_FAMILY;
     }
 
     private buildNicknameRow(parent: Node, x: number, y: number): void {
@@ -209,7 +221,8 @@ export class ProfileModal extends Component {
         });
 
         // 名字
-        createLabel(row, 'NickName', this.state.nickname, 30, 0, 36, colorFromHex('#7A4A1E'), w - 200, h);
+        const nick = createLabel(row, 'NickName', this.state.nickname, 30, 0, 36, colorFromHex('#7A4A1E'), w - 200, h);
+        nick.fontFamily = PROFILE_FONT_FAMILY;
     }
 
     private buildTabBar(parent: Node, x: number, y: number): void {
@@ -250,7 +263,8 @@ export class ProfileModal extends Component {
                 drawRect(node, 200, 80, colorFromHex('#FFF6E5'), colorFromHex('#A57833', 120), 2, 20);
             }
             const label = id === 'avatar' ? '头像' : id === 'frame' ? '头像框' : '联赛';
-            createLabel(node, 'Label', label, 0, 0, 32, colorFromHex(isActive ? '#FFFFFF' : '#7A4A1E'), 200, 80);
+            const tabLabel = createLabel(node, 'Label', label, 0, 0, 32, colorFromHex(isActive ? '#FFFFFF' : '#7A4A1E'), 200, 80);
+            tabLabel.fontFamily = PROFILE_FONT_FAMILY;
         });
     }
 
@@ -295,7 +309,8 @@ export class ProfileModal extends Component {
             if (this.state.avatar === path) {
                 const check = createNode(node, 'Check', cell / 2 - 24, -cell / 2 + 24, 44, 44);
                 drawCircle(check, 20, colorFromHex('#5DBE3F'), colorFromHex('#FFFFFF'), 3);
-                createLabel(check, 'X', '✓', 0, 2, 28, colorFromHex('#FFFFFF'), 44, 44);
+                const checkLabel = createLabel(check, 'X', '✓', 0, 2, 28, colorFromHex('#FFFFFF'), 44, 44);
+                checkLabel.fontFamily = PROFILE_FONT_FAMILY;
             }
             node.on(Node.EventType.TOUCH_END, () => {
                 this.state.avatar = path;
@@ -329,21 +344,25 @@ export class ProfileModal extends Component {
             // 圆环（空心）
             drawCircle(node, cell / 2 - 6, colorFromHex('#FFFFFF', 0), colorFromHex(opt.ringColor), 6);
             // 中央椰树占位（暗示头像位）
-            createLabel(node, 'Glyph', '🌴', 0, 0, 56, colorFromHex('#A57833', 120), cell, cell);
+            const glyph = createLabel(node, 'Glyph', '🌴', 0, 0, 56, colorFromHex('#A57833', 120), cell, cell);
+            glyph.fontFamily = PROFILE_FONT_FAMILY;
             // 装饰：第一个有花藤
             if (opt.deco === 'flowers') {
-                createLabel(node, 'Flowers', '🌸', -cell / 2 + 24, -cell / 2 + 28, 28, colorFromHex('#FFFFFF'), 40, 40);
+                const flowers = createLabel(node, 'Flowers', '🌸', -cell / 2 + 24, -cell / 2 + 28, 28, colorFromHex('#FFFFFF'), 40, 40);
+                flowers.fontFamily = PROFILE_FONT_FAMILY;
             }
             // 锁
             if (opt.locked) {
                 const lock = createNode(node, 'Lock', cell / 2 - 30, -cell / 2 + 30, 44, 44);
                 drawCircle(lock, 20, colorFromHex('#FFB840'), colorFromHex('#7A4A1E'), 2);
-                createLabel(lock, 'L', '🔒', 0, 0, 22, colorFromHex('#FFFFFF'), 44, 44);
+                const lockLabel = createLabel(lock, 'L', '🔒', 0, 0, 22, colorFromHex('#FFFFFF'), 44, 44);
+                lockLabel.fontFamily = PROFILE_FONT_FAMILY;
             }
             if (this.state.avatarFrame === opt.id) {
                 const check = createNode(node, 'Check', cell / 2 - 24, -cell / 2 + 24, 44, 44);
                 drawCircle(check, 20, colorFromHex('#5DBE3F'), colorFromHex('#FFFFFF'), 3);
-                createLabel(check, 'X', '✓', 0, 2, 28, colorFromHex('#FFFFFF'), 44, 44);
+                const checkLabel = createLabel(check, 'X', '✓', 0, 2, 28, colorFromHex('#FFFFFF'), 44, 44);
+                checkLabel.fontFamily = PROFILE_FONT_FAMILY;
             }
             node.on(Node.EventType.TOUCH_END, () => {
                 if (opt.locked) return;
@@ -363,13 +382,16 @@ export class ProfileModal extends Component {
         const stage = createNode(card, 'Stage', 0, 30, 240, 260);
         drawRect(stage, 240, 260, colorFromHex('#7B2430'), colorFromHex('#E94457'), 3, 16);
         // 中央猫头鹰（用奖杯/或猫头鹰 emoji）
-        createLabel(stage, 'Owl', '🦉', 0, 30, 100, colorFromHex('#FFFFFF'), 240, 260);
+        const owl = createLabel(stage, 'Owl', '🦉', 0, 30, 100, colorFromHex('#FFFFFF'), 240, 260);
+        owl.fontFamily = PROFILE_FONT_FAMILY;
         // "青铜"标签
         const tierTag = createNode(card, 'TierTag', 0, -110, 180, 50);
         drawRect(tierTag, 180, 50, colorFromHex('#FFE9B0'), colorFromHex('#A57833'), 2, 24);
-        createLabel(tierTag, 'TierText', '青铜', 0, 0, 32, colorFromHex('#A57833'), 180, 50);
+        const tier = createLabel(tierTag, 'TierText', '青铜', 0, 0, 32, colorFromHex('#A57833'), 180, 50);
+        tier.fontFamily = PROFILE_FONT_FAMILY;
         // "当前排名"小字
-        createLabel(this.contentArea!, 'CurrentRank', '当前排名', 0, -150, 26, colorFromHex('#E94457'), 300, 40);
+        const rank = createLabel(this.contentArea!, 'CurrentRank', '当前排名', 0, -150, 26, colorFromHex('#E94457'), 300, 40);
+        rank.fontFamily = PROFILE_FONT_FAMILY;
     }
 
     private commit(): void {

@@ -72,10 +72,11 @@ export function drawTriangle(node: Node, points: Array<{ x: number; y: number }>
 export function createLabel(parent: Node, name: string, text: string, x: number, y: number, fontSize: number, color: Color, width: number, height: number): Label {
     const node = createNode(parent, name, x, y, width, height);
     const label = node.addComponent(Label);
-    label.string = text;
-    label.fontSize = fontSize;
-    label.lineHeight = Math.round(fontSize * 1.22);
-    label.color = color;
+        label.string = text;
+        label.fontSize = fontSize;
+        label.fontFamily = 'Arial Rounded MT Bold';
+        label.lineHeight = Math.round(fontSize * 1.22);
+        label.color = color;
     label.horizontalAlign = Label.HorizontalAlign.CENTER;
     label.verticalAlign = Label.VerticalAlign.CENTER;
     return label;
@@ -102,9 +103,13 @@ export function createRoundButton(parent: Node, name: string, icon: string, x: n
 }
 
 export function bindPressScale(node: Node, pressedScale = 0.92): void {
-    node.on(Node.EventType.TOUCH_START, () => tween(node).to(0.06, { scale: new Vec3(pressedScale, pressedScale, 1) }).start());
-    node.on(Node.EventType.TOUCH_CANCEL, () => tween(node).to(0.08, { scale: new Vec3(1, 1, 1) }).start());
-    node.on(Node.EventType.TOUCH_END, () => tween(node).to(0.08, { scale: new Vec3(1, 1, 1) }).start());
+    let baseScale = node.scale.clone();
+    node.on(Node.EventType.TOUCH_START, () => {
+        baseScale = node.scale.clone();
+        tween(node).to(0.06, { scale: new Vec3(baseScale.x * pressedScale, baseScale.y * pressedScale, baseScale.z) }).start();
+    });
+    node.on(Node.EventType.TOUCH_CANCEL, () => tween(node).to(0.08, { scale: baseScale }).start());
+    node.on(Node.EventType.TOUCH_END, () => tween(node).to(0.08, { scale: baseScale }).start());
 }
 
 export function imageAssetToSpriteFrame(image: ImageAsset): SpriteFrame {

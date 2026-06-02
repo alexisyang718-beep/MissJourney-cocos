@@ -41,6 +41,9 @@ export class LevelRepository {
             level.allowedBoosters = ['hint', 'shuffle', 'undo'];
         }
 
+        // 当前收纳槽 UI 使用 7 槽素材，统一运行时容量，避免 8 槽数据造成槽位与素材不对齐。
+        level.slotCapacity = GAME_CONFIG.slotCapacity;
+
         // rows / cols 从 tiles 推断
         if (!level.rows || !level.cols) {
             let maxRow = 0, maxCol = 0;

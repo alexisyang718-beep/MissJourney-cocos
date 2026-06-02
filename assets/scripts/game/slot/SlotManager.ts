@@ -1,11 +1,20 @@
-import { _decorator, Component, Node, tween, Vec3, view } from 'cc';
+import { _decorator, Component, Node, Sprite, tween, Vec3, view } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { TileId, TileTypeId } from '../../core/Types';
+import { HubShakeEffectConfig, MechanicEffectConfig, ShakeLevel } from '../../data/models/LevelThemeModel';
 import { TileRuntimeModel } from '../../data/models/TileModel';
-import { colorFromHex, createLabel, createNode, drawRect } from '../../ui/common/UiFactory';
+import { UI_LAYOUT } from '../../ui/common/UILayoutConfig';
+import { colorFromHex, createLabel, createNode, drawRect, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { SlotItemView } from './SlotItemView';
 
 const { ccclass } = _decorator;
+
+const SLOT_ASSET_WIDTH = 1970;
+const SLOT_ASSET_HEIGHT = 338;
+const SLOT_CELL_CENTER_X = 170;
+const SLOT_CELL_STEP_X = 271;
+const SLOT_CELL_SIZE = 247;
+const SLOT_ASSET_CENTER_X = SLOT_ASSET_WIDTH / 2;
 
 export interface SlotAddResult {
     matched: boolean;
@@ -19,9 +28,6 @@ export interface SlotAddResult {
     countBeforeMatch: number;
 }
 
-/** v1.6 抖动等级 */
-export type ShakeLevel = 'small' | 'medium' | 'large';
-
 @ccclass('SlotManager')
 export class SlotManager extends Component {
     private tiles: TileRuntimeModel[] = [];
@@ -32,6 +38,30 @@ export class SlotManager extends Component {
     private lockedRight = 0;
     /** v1.6: 已挂载到节点上的 SlotItem (key=tileId), 增量更新用 */
     private itemNodes: Map<TileId, Node> = new Map();
+    private configuredWidth = 0;
+    private configuredHeight = 134;
+    private tileBasePath: string | undefined;
+    private mechanicsTheme: MechanicEffectConfig | undefined;
+    private shakeConfig: HubShakeEffectConfig | undefined;
+
+    configureLayout(width: number, height: number): void {
+        this.configuredWidth = Math.max(0, width);
+        this.configuredHeight = Math.max(1, height);
+        this.node.removeAllChildren();
+        this.itemNodes.clear();
+        this.staticBuilt = false;
+        this.render();
+    }
+
+    configureTheme(tileBasePath: string | undefined, mechanicsTheme?: MechanicEffectConfig, shakeConfig?: HubShakeEffectConfig): void {
+        this.tileBasePath = tileBasePath;
+        this.mechanicsTheme = mechanicsTheme;
+        this.shakeConfig = shakeConfig;
+    }
+
+    configureTileBase(tileBasePath: string | undefined): void {
+        this.configureTheme(tileBasePath, this.mechanicsTheme, this.shakeConfig);
+    }
 
     configureForLevel(capacity: number, lockedRight = 0): void {
         this.capacity = Math.max(3, Math.min(10, capacity || GAME_CONFIG.slotCapacity));
@@ -65,7 +95,7 @@ export class SlotManager extends Component {
 
         // 同类聚拢：找到最后一个同类牌的位置，插入其后
         // v1.6: 记录是否触发了重排 (插入位置不是末尾 → 后面的瓷砖会被挤后)
-        const lastSameIndex = this.findLastIndexOfType(item.type);
+        const lastSameIndex = this.findLastIndexOfMatchKey(item.matchKey);
         const isAppendToEnd = lastSameIndex < 0 || lastSameIndex === this.tiles.length - 1;
         if (lastSameIndex >= 0) {
             this.tiles.splice(lastSameIndex + 1, 0, item);
@@ -76,7 +106,7 @@ export class SlotManager extends Component {
 
         const countBeforeMatch = this.tiles.length;
 
-        const sameTypeTiles = this.tiles.filter((slotTile) => slotTile.type === item.type);
+        const sameTypeTiles = this.tiles.filter((slotTile) => slotTile.matchKey === item.matchKey);
         let matchedTileIds: TileId[] = [];
         let matchedSlotPositions: Vec3[] = [];
         if (sameTypeTiles.length >= GAME_CONFIG.matchCount) {
@@ -107,18 +137,25 @@ export class SlotManager extends Component {
 
     private computeLayout(): { cellSize: number; step: number; startX: number; slotWidth: number } {
         const cap = this.capacity;
-        // v1.5.6：托盘宽度自适应屏幕（屏宽 × 92%），上限 1080 设计宽
-        // 旧版写死 980 在窄屏会出血，宽屏会浪费
+        const cfg = UI_LAYOUT.game.slot;
         const visibleW = view.getVisibleSize().width;
-        const baseWidth = Math.min(GAME_CONFIG.designWidth, visibleW);
-        const slotWidth = baseWidth * 0.88;
-        // N 个格子均匀分布，左右边距 = 格子间距
-        const minGap = 8;
-        const cellSize = Math.min(98, Math.floor((slotWidth - (cap + 1) * minGap) / cap));
-        const gap = (slotWidth - cap * cellSize) / (cap + 1);
-        const step = cellSize + gap;
-        // 第 1 格中心 = -slotWidth/2 + gap + cellSize/2
-        const startX = -slotWidth / 2 + gap + cellSize / 2;
+        const baseWidth = this.configuredWidth > 0 ? this.configuredWidth : Math.min(GAME_CONFIG.designWidth, visibleW);
+        const slotWidth = baseWidth * cfg.widthRatio;
+        const startX = slotWidth * (SLOT_CELL_CENTER_X - SLOT_ASSET_CENTER_X) / SLOT_ASSET_WIDTH;
+        let step: number;
+        if (cap === 7) {
+            step = slotWidth * SLOT_CELL_STEP_X / SLOT_ASSET_WIDTH;
+        } else {
+            // slot_custom 是同一张横向槽图；非 7 槽时沿素材左右内边界等分，保证锁槽/瓷砖仍落在黑色槽区内。
+            const assetRightCenterX = SLOT_ASSET_WIDTH - SLOT_CELL_CENTER_X;
+            step = cap > 1 ? slotWidth * (assetRightCenterX - SLOT_CELL_CENTER_X) / SLOT_ASSET_WIDTH / (cap - 1) : 0;
+        }
+        const cellSize = Math.min(
+            slotWidth * SLOT_CELL_SIZE / SLOT_ASSET_WIDTH,
+            this.configuredHeight * SLOT_CELL_SIZE / SLOT_ASSET_HEIGHT,
+            step > 0 ? step * 0.92 : Number.POSITIVE_INFINITY,
+            cfg.cellSizeMax,
+        );
         return { cellSize, step, startX, slotWidth };
     }
 
@@ -126,12 +163,13 @@ export class SlotManager extends Component {
         const { startX, step } = this.computeLayout();
         const worldPos = this.node.getWorldPosition().clone();
         worldPos.x += startX + slotIndex * step;
+        worldPos.y += UI_LAYOUT.game.slot.itemOffsetY;
         return worldPos;
     }
 
-    private findLastIndexOfType(type: TileTypeId): number {
+    private findLastIndexOfMatchKey(matchKey: string): number {
         for (let i = this.tiles.length - 1; i >= 0; i -= 1) {
-            if (this.tiles[i].type === type) return i;
+            if (this.tiles[i].matchKey === matchKey) return i;
         }
         return -1;
     }
@@ -152,6 +190,10 @@ export class SlotManager extends Component {
 
     getCurrentTypes(): TileTypeId[] {
         return this.tiles.map((tile) => tile.type);
+    }
+
+    getCurrentMatchKeys(): string[] {
+        return this.tiles.map((tile) => tile.matchKey);
     }
 
     removeTilesByPredicate(predicate: (tile: TileRuntimeModel) => boolean): TileRuntimeModel[] {
@@ -181,6 +223,15 @@ export class SlotManager extends Component {
         return left ? left.type : null;
     }
 
+    getNeighborMatchKeyOfTile(tileId: TileId): string | null {
+        const idx = this.tiles.findIndex((tile) => tile.id === tileId);
+        if (idx < 0) return null;
+        const right = this.tiles[idx + 1];
+        if (right) return right.matchKey;
+        const left = this.tiles[idx - 1];
+        return left ? left.matchKey : null;
+    }
+
     getCount(): number {
         return this.tiles.length;
     }
@@ -201,18 +252,21 @@ export class SlotManager extends Component {
      * - large : ±5%
      */
     public playShake(level: ShakeLevel): void {
-        const params: Record<ShakeLevel, { up: number; down: number }> = {
-            small:  { up: 0.02, down: 0.02 },
-            medium: { up: 0.03, down: 0.02 },
-            large:  { up: 0.05, down: 0.03 },
+        if (this.shakeConfig?.enabled === false) return;
+        const fallback: Record<ShakeLevel, { up: number; down: number; upDuration: number; holdDuration: number; recoverDuration: number }> = {
+            small:  { up: 0.02, down: 0.02, upDuration: 0.18, holdDuration: 0.40, recoverDuration: 0.22 },
+            medium: { up: 0.03, down: 0.02, upDuration: 0.18, holdDuration: 0.40, recoverDuration: 0.22 },
+            large:  { up: 0.05, down: 0.03, upDuration: 0.18, holdDuration: 0.40, recoverDuration: 0.22 },
         };
-        const { up, down } = params[level];
+        const cfg = this.shakeConfig?.levels?.[level] ?? fallback[level];
+        const up = cfg.up;
+        const down = cfg.down;
         const target = this.node;
         target.setScale(new Vec3(1, 1, 1));
         tween(target)
-            .to(0.18, { scale: new Vec3(1 + up, 1 + up, 1) })
-            .to(0.40, { scale: new Vec3(1 - down, 1 - down, 1) })
-            .to(0.22, { scale: new Vec3(1, 1, 1) })
+            .to(cfg.upDuration ?? fallback[level].upDuration, { scale: new Vec3(1 + up, 1 + up, 1) })
+            .to(cfg.holdDuration ?? fallback[level].holdDuration, { scale: new Vec3(1 - down, 1 - down, 1) })
+            .to(cfg.recoverDuration ?? fallback[level].recoverDuration, { scale: new Vec3(1, 1, 1) })
             .start();
     }
 
@@ -224,16 +278,28 @@ export class SlotManager extends Component {
     private buildStatic(): void {
         if (this.staticBuilt) return;
         const { cellSize, step, startX, slotWidth } = this.computeLayout();
-        drawRect(this.node, slotWidth, 134, colorFromHex('#123B72', 235), colorFromHex('#FFFFFF', 210), 4, 24);
+
+        const bg = createNode(this.node, 'SlotBg', 0, 0, slotWidth, this.configuredHeight);
+        bg.setSiblingIndex(0);
+        const bgSprite = bg.addComponent(Sprite);
+        bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources('art/ui/game/slot_custom', (frame) => {
+            if (frame) bgSprite.spriteFrame = frame;
+        });
 
         for (let i = 0; i < this.capacity; i += 1) {
             const isLocked = i >= this.capacity - this.lockedRight;
             const holder = createNode(this.node, `SlotHolder_${i}`, startX + i * step, 0, cellSize, cellSize);
+            holder.setSiblingIndex(1 + i);
             if (isLocked) {
-                drawRect(holder, cellSize, cellSize, colorFromHex('#000000', 140), colorFromHex('#FFB3B3', 220), 3, 17);
-                createLabel(holder, 'lock', '🔒', 0, 0, Math.floor(cellSize * 0.5), colorFromHex('#FFFFFF'), cellSize, cellSize);
-            } else {
-                drawRect(holder, cellSize, cellSize, colorFromHex('#FFFFFF', 55), colorFromHex('#CFE2FF', 150), 2, 17);
+                drawRect(holder, cellSize, cellSize, colorFromHex('#000000', 140), colorFromHex('#FFB3B3', 220), 3, Math.round(cellSize * 0.18));
+                const lockSize = Math.round(cellSize * 0.56);
+                const lockNode = createNode(holder, 'lock', 0, 0, lockSize, lockSize);
+                const lockSprite = lockNode.addComponent(Sprite);
+                lockSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+                loadSpriteFrameFromResources('art/ui/map/icon_lock', (frame) => {
+                    if (frame) lockSprite.spriteFrame = frame;
+                });
             }
         }
         this.staticBuilt = true;
@@ -268,14 +334,15 @@ export class SlotManager extends Component {
         // 2. 遍历 tiles 数组, 对每个 tile 创建/复用节点并定位
         this.tiles.forEach((tile, index) => {
             const targetX = startX + index * step;
+            const targetY = UI_LAYOUT.game.slot.itemOffsetY;
             let node = this.itemNodes.get(tile.id);
             if (!node) {
                 // 新建节点 (新加的瓷砖)
                 node = new Node(`SlotItem_${tile.id}`);
                 node.layer = this.node.layer;
                 this.node.addChild(node);
-                node.addComponent(SlotItemView).setup(tile, cellSize);
-                node.setPosition(new Vec3(targetX, 0, 0));
+                node.addComponent(SlotItemView).setup(tile, cellSize, this.tileBasePath, this.mechanicsTheme);
+                node.setPosition(new Vec3(targetX, targetY, 0));
                 this.itemNodes.set(tile.id, node);
                 // 入场动画
                 node.setScale(new Vec3(0.2, 0.2, 1));
@@ -286,10 +353,11 @@ export class SlotManager extends Component {
             } else {
                 // 已有节点: 检查是否需要移动 (排序导致位置变化)
                 const curX = node.position.x;
-                if (Math.abs(curX - targetX) > 0.5) {
+                const curY = node.position.y;
+                if (Math.abs(curX - targetX) > 0.5 || Math.abs(curY - targetY) > 0.5) {
                     // v1.6: 明确的"交换"动画 — 滑动到新位置
                     tween(node)
-                        .to(0.22, { position: new Vec3(targetX, 0, 0) })
+                        .to(0.22, { position: new Vec3(targetX, targetY, 0) })
                         .start();
                 }
             }

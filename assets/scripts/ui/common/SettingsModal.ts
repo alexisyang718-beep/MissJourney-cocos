@@ -1,18 +1,19 @@
-import { _decorator, Button, Component, Node, tween, Vec3 } from 'cc';
-import { GAME_CONFIG } from '../../core/Constants';
+import { _decorator, Button, Component, Node, Sprite, tween, UIOpacity, Vec3 } from 'cc';
+import { ScreenAdapter } from './ScreenAdapter';
+import { UI_LAYOUT } from './UILayoutConfig';
 import {
     bindPressScale,
     colorFromHex,
     createLabel,
     createNode,
-    drawCircle,
     drawRect,
+    loadSpriteFrameFromResources,
 } from './UiFactory';
 
 const { ccclass } = _decorator;
 
 const SETTINGS_KEY = 'tile-explorer:settings:v1';
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.86.1';
 
 export interface SettingsState {
     music: boolean;
@@ -64,8 +65,7 @@ export interface SettingsModalHandlers {
 }
 
 interface ToggleButtonRefs {
-    bg: Node;
-    glyphLabel: import('cc').Label;
+    iconOpacity: UIOpacity;
     /** 状态字段名 */
     field: keyof SettingsState;
 }
@@ -106,83 +106,91 @@ export class SettingsModal extends Component {
         this.node.removeAllChildren();
     }
 
+    private createSpriteNode(parent: Node, name: string, path: string, x: number, y: number, width: number, height: number): Node {
+        const node = createNode(parent, name, x, y, width, height);
+        const sprite = node.addComponent(Sprite);
+        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources(path, (frame) => {
+            if (frame) sprite.spriteFrame = frame;
+        });
+        return node;
+    }
+
     private buildMask(): void {
-        const mask = createNode(this.node, 'SettingsMask', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
-        drawRect(mask, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight, colorFromHex('#000000', 150), undefined, 0, 0);
+        const size = ScreenAdapter.fullSize();
+        const mask = createNode(this.node, 'SettingsMask', 0, 0, size.width, size.height);
+        drawRect(mask, size.width, size.height, colorFromHex('#000000', 150), undefined, 0, 0);
         // 点击遮罩 = 关闭
         mask.addComponent(Button);
         mask.on(Node.EventType.TOUCH_END, () => this.handlers?.onClose());
     }
 
     private buildPanel(): void {
-        const w = 880;
-        const h = 1200;
+        const cfg = UI_LAYOUT.modal.settings;
+        const w = cfg.width;
+        const h = cfg.height;
         const panel = createNode(this.node, 'SettingsPanel', 0, 0, w, h);
+        const fitScale = Math.min(
+            ScreenAdapter.contentWidth(cfg.horizontalMargin, w, 1) / w,
+            ScreenAdapter.contentHeight(cfg.verticalMargin, h, 1) / h,
+        );
+        const panelScale = fitScale * cfg.scale;
+        panel.setScale(new Vec3(panelScale, panelScale, 1));
         // 拦截透传：阻止点击穿到 mask
         panel.addComponent(Button);
         panel.on(Node.EventType.TOUCH_END, () => { /* swallow */ });
 
-        // 主体：奶油色背景
-        drawRect(panel, w, h, colorFromHex('#FFF6E5'), colorFromHex('#A57833'), 4, 36);
+        this.createSpriteNode(panel, 'SettingsBackground', cfg.backgroundPath, 0, 0, w, h);
 
-        // 顶部蓝色标题胶囊
-        const titleCap = createNode(panel, 'TitleCap', 0, h / 2 - 30, 360, 110);
-        drawRect(titleCap, 360, 110, colorFromHex('#4A82CC'), colorFromHex('#FFFFFF', 220), 4, 50);
-        createLabel(titleCap, 'TitleText', '设  置', 0, 0, 48, colorFromHex('#FFFFFF'), 360, 110);
+        const titleCfg = cfg.title;
+        createLabel(panel, 'TitleText', 'Settings', 0, h / 2 - titleCfg.yFromTop, titleCfg.fontSize, colorFromHex('#FFFFFF'), titleCfg.width, titleCfg.height);
 
-        // 关闭按钮（右上红圆 X）
-        const close = createNode(panel, 'CloseBtn', w / 2 - 50, h / 2 - 30, 80, 80);
+        const closeCfg = cfg.close;
+        const close = createNode(panel, 'CloseBtn', w / 2 - closeCfg.xInset, h / 2 - closeCfg.yFromTop, closeCfg.size, closeCfg.size);
         close.addComponent(Button);
         bindPressScale(close, 0.9);
         close.on(Node.EventType.TOUCH_END, () => this.handlers?.onClose());
-        drawCircle(createNode(close, 'Shadow', 0, -3), 36, colorFromHex('#7B2430', 180));
-        drawCircle(close, 36, colorFromHex('#E94457'), colorFromHex('#FFFFFF', 220), 3);
-        createLabel(close, 'X', '✕', 0, 0, 44, colorFromHex('#FFFFFF'), 80, 80);
 
-        // 第 1 块：5 个开关按钮（音乐/音效/语音/震动/通知）
-        const togglesY = h / 2 - 220;
+        const togglesY = h / 2 - cfg.toggles.yFromTop;
         this.buildToggleRow(panel, 0, togglesY);
 
-        // 第 2 块：加入我们（FB / 朋友）
-        const socialY = togglesY - 250;
+        const socialY = togglesY - cfg.social.yGapFromToggles;
         this.buildSocialRow(panel, 0, socialY);
 
-        // 第 3 块：语言 / 客户支持
-        const langY = socialY - 260;
+        const langY = socialY - cfg.actions.yGapFromSocial;
         this.buildLanguageRow(panel, 0, langY);
 
-        // 第 4 块：底部链接
-        const linkY = -h / 2 + 130;
-        createLabel(panel, 'PrivacyLink', '[ 隐私政策 ]', -160, linkY, 26, colorFromHex('#7A4A1E', 200), 240, 48);
-        createLabel(panel, 'TermsLink', '[ 服务条款 ]', 160, linkY, 26, colorFromHex('#7A4A1E', 200), 240, 48);
+        const linkCfg = cfg.links;
+        const linkY = -h / 2 + linkCfg.yFromBottom;
+        createLabel(panel, 'PrivacyLink', 'Privacy Policy', linkCfg.policyX, linkY, linkCfg.linkFontSize, colorFromHex('#515766'), linkCfg.linkWidth, linkCfg.linkHeight);
+        createLabel(panel, 'TermsLink', 'Terms of Service', linkCfg.termsX, linkY, linkCfg.linkFontSize, colorFromHex('#515766'), linkCfg.linkWidth, linkCfg.linkHeight);
 
-        // 版本号
-        createLabel(panel, 'Version', `版本 ${APP_VERSION}`, 0, -h / 2 + 60, 24, colorFromHex('#A57833'), 400, 40);
+        createLabel(panel, 'Version', `Version ${APP_VERSION}`, 0, -h / 2 + linkCfg.versionYFromBottom, linkCfg.versionFontSize, colorFromHex('#B8AD9C'), 400, 40);
     }
 
     private buildToggleRow(parent: Node, x: number, y: number): void {
-        const items: Array<{ field: keyof SettingsState | null; glyph: string; tip?: string }> = [
-            { field: 'music', glyph: '♪' },
-            { field: 'sfx', glyph: '🔊' },
-            { field: 'voice', glyph: '🗣' },
-            { field: 'vibrate', glyph: '📳' },
-            { field: null, glyph: '🔔', tip: '通知功能敬请期待' }, // 通知占位
+        const cfg = UI_LAYOUT.modal.settings.toggles;
+        const items: Array<{ field: keyof SettingsState | null; path: string; tip?: string }> = [
+            { field: 'music', path: cfg.paths.music },
+            { field: 'sfx', path: cfg.paths.sfx },
+            { field: 'voice', path: cfg.paths.voice },
+            { field: 'vibrate', path: cfg.paths.vibrate },
+            { field: null, path: cfg.paths.notice, tip: 'Notifications coming soon' },
         ];
-        const btnSize = 130;
-        const gap = 18;
+        const btnSize = cfg.buttonSize;
+        const gap = cfg.gap;
         const totalW = items.length * btnSize + (items.length - 1) * gap;
         const startX = x - totalW / 2 + btnSize / 2;
         items.forEach((item, idx) => {
             const bx = startX + idx * (btnSize + gap);
-            const node = createNode(parent, `Toggle_${item.field ?? `n${idx}`}`, bx, y, btnSize, btnSize);
+            const node = this.createSpriteNode(parent, `Toggle_${item.field ?? `n${idx}`}`, item.path, bx, y, btnSize, btnSize);
             node.addComponent(Button);
             bindPressScale(node, 0.92);
-            const isOn = item.field ? this.state[item.field] : true;
-            this.drawToggleButton(node, btnSize / 2 - 8, isOn);
-            const label = createLabel(node, 'Glyph', item.glyph, 0, 4, 56, colorFromHex('#FFFFFF'), btnSize, btnSize);
+            const opacity = node.addComponent(UIOpacity);
+            opacity.opacity = item.field && !this.state[item.field] ? cfg.offOpacity : 255;
 
             if (item.field) {
-                const ref: ToggleButtonRefs = { bg: node, glyphLabel: label, field: item.field };
+                const ref: ToggleButtonRefs = { iconOpacity: opacity, field: item.field };
                 this.toggleRefs.push(ref);
                 const fieldName = item.field;
                 node.on(Node.EventType.TOUCH_END, () => {
@@ -192,75 +200,52 @@ export class SettingsModal extends Component {
                 });
             } else {
                 node.on(Node.EventType.TOUCH_END, () => this.toast(item.tip ?? ''));
-                // 红色角标 ×50
-                const badge = createNode(node, 'Badge', btnSize / 2 - 14, btnSize / 2 - 14, 56, 36);
-                drawRect(badge, 56, 36, colorFromHex('#E94457'), colorFromHex('#FFFFFF'), 2, 18);
-                createLabel(badge, 'BadgeText', '×50', 0, 0, 22, colorFromHex('#FFFFFF'), 56, 36);
             }
         });
     }
 
-    private drawToggleButton(node: Node, radius: number, isOn: boolean): void {
-        // clear 之前的 graphics 重画
-        const fill = isOn ? colorFromHex('#5DBE3F') : colorFromHex('#7C8A99');
-        const stroke = isOn ? colorFromHex('#2D7916') : colorFromHex('#566573');
-        drawCircle(node, radius, fill, stroke, 4);
-    }
-
     private refreshToggle(ref: ToggleButtonRefs): void {
         const isOn = this.state[ref.field];
-        this.drawToggleButton(ref.bg, 65 - 8, isOn);
-        // 文字颜色保持白；isOn=false 时淡化
-        ref.glyphLabel.color = colorFromHex('#FFFFFF', isOn ? 255 : 180);
+        ref.iconOpacity.opacity = isOn ? 255 : UI_LAYOUT.modal.settings.toggles.offOpacity;
     }
 
     private buildSocialRow(parent: Node, x: number, y: number): void {
-        const w = 700;
-        const h = 180;
-        const card = createNode(parent, 'SocialCard', x, y, w, h);
-        drawRect(card, w, h, colorFromHex('#FFFFFF', 230), colorFromHex('#A57833', 180), 2, 24);
-        createLabel(card, 'SocialTitle', '加入我们！', -240, 50, 30, colorFromHex('#7A4A1E'), 200, 50);
+        const cfg = UI_LAYOUT.modal.settings.social;
+        createLabel(parent, 'SocialTitle', 'Join us!', x + cfg.labelX, y + cfg.labelY, cfg.labelFontSize, colorFromHex('#515766'), cfg.labelWidth, cfg.labelHeight);
 
-        // FB 按钮
-        const fb = createNode(card, 'FbBtn', 110, 0, 140, 110);
+        const fb = this.createSpriteNode(parent, 'FbBtn', cfg.fbPath, x + cfg.fbX, y + cfg.iconY, cfg.buttonSize, cfg.buttonSize);
         fb.addComponent(Button);
         bindPressScale(fb, 0.92);
-        drawRect(fb, 140, 110, colorFromHex('#1877F2'), colorFromHex('#FFFFFF'), 2, 22);
-        createLabel(fb, 'FbText', 'F', 0, 4, 64, colorFromHex('#FFFFFF'), 140, 110);
-        fb.on(Node.EventType.TOUCH_END, () => this.toast('Facebook 分享功能敬请期待'));
+        fb.on(Node.EventType.TOUCH_END, () => this.toast('Facebook coming soon'));
 
-        // 朋友邀请
-        const friend = createNode(card, 'FriendBtn', 270, 0, 140, 110);
+        const friend = this.createSpriteNode(parent, 'FriendBtn', cfg.friendPath, x + cfg.friendX, y + cfg.iconY, cfg.buttonSize, cfg.buttonSize);
         friend.addComponent(Button);
         bindPressScale(friend, 0.92);
-        drawRect(friend, 140, 110, colorFromHex('#3D89F5'), colorFromHex('#FFFFFF'), 2, 22);
-        createLabel(friend, 'FriendIcon', '👥', 0, 4, 56, colorFromHex('#FFFFFF'), 140, 110);
-        friend.on(Node.EventType.TOUCH_END, () => this.toast('朋友邀请功能敬请期待'));
+        friend.on(Node.EventType.TOUCH_END, () => this.toast('Friends coming soon'));
     }
 
     private buildLanguageRow(parent: Node, x: number, y: number): void {
-        // 语言（橙色长按钮）
-        const langBtn = createNode(parent, 'LangBtn', x, y + 60, 600, 100);
+        const cfg = UI_LAYOUT.modal.settings.actions;
+
+        const langBtn = createNode(parent, 'LangBtn', x, y + cfg.languageOffsetY, cfg.labelWidth, cfg.labelHeight);
         langBtn.addComponent(Button);
         bindPressScale(langBtn, 0.95);
-        drawRect(langBtn, 600, 100, colorFromHex('#FF8B3F'), colorFromHex('#B85819'), 3, 28);
-        createLabel(langBtn, 'LangText', '语 言', 0, 4, 38, colorFromHex('#FFFFFF'), 600, 100);
-        langBtn.on(Node.EventType.TOUCH_END, () => this.toast('多语言切换敬请期待'));
+        createLabel(langBtn, 'LangText', 'LANGUAGE', 0, 2, cfg.fontSize, colorFromHex('#FFFFFF'), cfg.labelWidth, cfg.labelHeight);
+        langBtn.on(Node.EventType.TOUCH_END, () => this.toast('Language coming soon'));
 
-        // 客户支持（蓝色长按钮）
-        const supportBtn = createNode(parent, 'SupportBtn', x, y - 60, 600, 100);
+        const supportBtn = createNode(parent, 'SupportBtn', x, y + cfg.supportOffsetY, cfg.labelWidth, cfg.labelHeight);
         supportBtn.addComponent(Button);
         bindPressScale(supportBtn, 0.95);
-        drawRect(supportBtn, 600, 100, colorFromHex('#4A82CC'), colorFromHex('#244F8B'), 3, 28);
-        createLabel(supportBtn, 'SupportText', '客户支持', 0, 4, 38, colorFromHex('#FFFFFF'), 600, 100);
-        supportBtn.on(Node.EventType.TOUCH_END, () => this.toast('客服功能敬请期待'));
+        createLabel(supportBtn, 'SupportText', 'SUPPORT', 0, 2, cfg.fontSize, colorFromHex('#FFFFFF'), cfg.labelWidth, cfg.labelHeight);
+        supportBtn.on(Node.EventType.TOUCH_END, () => this.toast('Support coming soon'));
     }
 
     private toast(text: string): void {
         if (!text) return;
-        const node = createNode(this.node, 'SettingsToast', 0, 700, 600, 100);
-        drawRect(node, 600, 100, colorFromHex('#1F2A50', 220), colorFromHex('#FFFFFF', 200), 2, 24);
-        createLabel(node, 'Text', text, 0, 0, 32, colorFromHex('#FFFFFF'), 600, 100);
+        const cfg = UI_LAYOUT.modal.settings.toast;
+        const node = createNode(this.node, 'SettingsToast', 0, cfg.y, cfg.width, cfg.height);
+        drawRect(node, cfg.width, cfg.height, colorFromHex('#1F2A50', 220), colorFromHex('#FFFFFF', 200), 2, cfg.radius);
+        createLabel(node, 'Text', text, 0, 0, cfg.fontSize, colorFromHex('#FFFFFF'), cfg.width, cfg.height);
         setTimeout(() => {
             if (node.isValid) node.destroy();
         }, 1500);

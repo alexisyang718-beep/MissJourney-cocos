@@ -1,6 +1,7 @@
 import { _decorator, Component, EventTouch, Input, Node, Sprite, UITransform, Vec3, director, input, tween } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
+import { resolveLevelTheme } from '../../config/LevelThemeResolver';
 import { GameState } from '../../core/GameState';
 import { BoosterType, LevelId, TileId, TileSelectionResult, BoosterUseResult } from '../../core/Types';
 import { ChapterRepository } from '../../data/repositories/ChapterRepository';
@@ -9,12 +10,16 @@ import { LevelRepository } from '../../data/repositories/LevelRepository';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
 import { ChapterTransitionContext } from '../../data/models/ChapterModel';
 import { LevelModel } from '../../data/models/LevelModel';
+import { ResolvedLevelTheme, ShakeLevel } from '../../data/models/LevelThemeModel';
 import { BoardManager } from '../board/BoardManager';
 import { SlotManager } from '../slot/SlotManager';
 import { HudView } from '../../ui/hud/HudView';
 import { ResultView } from '../../ui/result/ResultView';
+import { LevelTransitionView } from '../../ui/transition/LevelTransitionView';
 import { AudioFeedback } from '../feedback/AudioFeedback';
-import { colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
+import { colorFromHex, createLabel, createNode, drawCircle, drawRect, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
+import { ScreenAdapter } from '../../ui/common/ScreenAdapter';
+import { UI_LAYOUT } from '../../ui/common/UILayoutConfig';
 import { MatchEffect } from '../../ui/effects/MatchEffect';
 import { ComboFeedback } from '../../ui/effects/ComboFeedback';
 import { GameSession, GameSnapshot } from './GameSession';
@@ -38,7 +43,10 @@ export class LevelFlowController extends Component {
     private slot!: SlotManager;
     private hud!: HudView;
     private result!: ResultView;
+    private transitionView!: LevelTransitionView;
     private audio!: AudioFeedback;
+    private comboFeedback: ComboFeedback | null = null;
+    private currentTheme: ResolvedLevelTheme | null = null;
     /** 顶层特效层（碎片爆裂 + Combo 文字） */
     private effectLayer!: Node;
 
@@ -79,6 +87,7 @@ export class LevelFlowController extends Component {
         this.onReturnHome = cb;
     }
 
+
     /** v1.5：外层显式启动入口（替代 start 自动 bootstrap） */
     async boot(levelId: LevelId = GAME_CONFIG.defaultLevelId): Promise<GameSnapshot> {
         MatchEffect.preload();
@@ -104,7 +113,7 @@ export class LevelFlowController extends Component {
         const AppFlowCtor = mod.AppFlowController;
         // 在父节点上挂 AppFlowController（而不是同节点，避免组件冲突）
         const parent = this.node.parent ?? this.node;
-        const appNode = createNode(parent, 'AppFlow', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        const appNode = ScreenAdapter.createFullscreenNode(parent, 'AppFlow');
         appNode.layer = this.node.layer;
         appNode.addComponent(AppFlowCtor);
         // 隐藏自身节点，让 AppFlow 完全接管渲染
@@ -127,26 +136,39 @@ export class LevelFlowController extends Component {
             ConfigRepository.loadTileTypes(),
         ]);
 
+        this.currentTheme = resolveLevelTheme(level);
+        this.audio.configure(this.currentTheme.audio);
+        this.audio.playBgm();
+        MatchEffect.configure(this.currentTheme.effects.match);
+        this.comboFeedback?.configure(this.currentTheme.effects.combo);
+
         // 关卡所在章节解锁（首次进入即视为已解锁）
         if (level.chapterId) {
             ProgressRepository.unlockChapter(level.chapterId);
         }
-        // 刷新背景图：优先关卡级 background，回退章节默认
-        await this.applyLevelBackground(level);
+        await this.applyLevelBackground(level, this.currentTheme);
+
+        // 每次进关随机重排 type 分配，只改 type 映射，不改棋盘结构和各 type 数量。
+        this.shuffleLevelTypes(level);
 
         // v1.5.3：应用本关玩法机制（覆盖标记 / 金色标记），在 board.setup 之前完成
         this.applyLevelMechanicsBeforeBoard(level);
 
         this.session.start(level, boosters);
         this.result.hide();
+        this.slot.configureTheme(
+            this.currentTheme.tileBase,
+            this.currentTheme.effects.mechanics,
+            this.currentTheme.effects.hubShake,
+        );
         // v1.5.3：配置收集槽容量 + 锁死最右
         this.slot.configureForLevel(
             level.slotCapacity ?? GAME_CONFIG.slotCapacity,
             level.mechanics?.slotLockRight ?? 0,
         );
         this.slot.reset();
-        this.board.setup(level, tileTypes, (tile) => this.handleTilePicked(tile.id));
-        director.emit(EventKeys.LevelLoaded, level.id);
+        this.board.setup(level, tileTypes, (tile) => this.handleTilePicked(tile.id), this.currentTheme);
+        director.emit(EventKeys.LevelLoaded, level.id, this.currentTheme);
         this.syncSnapshot('Pick tiles and match three of a kind.');
 
         // v1.5.3：黑乌鸦机制（带动画飞入收集槽）—— 在 board 渲染之后运行
@@ -155,6 +177,19 @@ export class LevelFlowController extends Component {
             this.runCrowSnatch(crowCount);
         }
         return this.getSnapshot();
+    }
+
+    private shuffleLevelTypes(level: LevelModel): void {
+        const intTiles = level.tiles.filter(
+            (t) => Number.isInteger(t.row) && Number.isInteger(t.col),
+        );
+        if (intTiles.length < 2) return;
+        const types = intTiles.map((t) => t.type);
+        for (let i = types.length - 1; i > 0; i -= 1) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [types[i], types[j]] = [types[j], types[i]];
+        }
+        intTiles.forEach((t, i) => { t.type = types[i]; });
     }
 
     /**
@@ -181,7 +216,16 @@ export class LevelFlowController extends Component {
 
         const goldenCount = m.goldenTileCount ?? 0;
         if (goldenCount > 0) {
-            const candidates = level.tiles.filter((tile) => !tile.covered);
+            const candidates = level.tiles.filter((tile) => {
+                if (tile.covered) return false;
+                const goldenLayer = tile.layer + 1;
+                return !level.tiles.some((other) => {
+                    if (other.id === tile.id || other.covered || other.layer <= goldenLayer) return false;
+                    const rowGap = Math.abs(other.row - (tile.row + 0.5));
+                    const colGap = Math.abs(other.col - (tile.col - 0.5));
+                    return rowGap < 1 && colGap < 1;
+                });
+            });
             const targets = this.pickRandomTrue(candidates, goldenCount);
             let goldenMaxLayer = maxLayer;
             targets.forEach((target, idx) => {
@@ -221,19 +265,26 @@ export class LevelFlowController extends Component {
         const targets = this.board.pickBottomTilesForCrow(count);
         if (targets.length === 0) return;
         const slotPos = this.slot?.node?.getWorldPosition?.();
+        const crowCfg = this.currentTheme?.effects?.mechanics?.crow;
         targets.forEach((tile, idx) => {
             const fromPos = this.board.getTileWorldPosition(tile.id);
             if (!fromPos) return;
-            const crowNode = createNode(this.node, `Crow_${tile.id}`, fromPos.x, fromPos.y, 90, 90);
+            const size = crowCfg?.size ?? 90;
+            const crowNode = createNode(this.node, `Crow_${tile.id}`, fromPos.x, fromPos.y, size, size);
             crowNode.setSiblingIndex(999);
-            drawCircle(crowNode, 45, colorFromHex('#1B1F2A'), colorFromHex('#FFD54F', 200), 3);
-            createLabel(crowNode, 'crow', '🐦', 0, 0, 50, colorFromHex('#FFFFFF'), 90, 90);
+            if (crowCfg?.enabled !== false) {
+                drawCircle(crowNode, size / 2,
+                    colorFromHex(crowCfg?.bodyColor ?? '#1B1F2A'),
+                    colorFromHex(crowCfg?.strokeColor ?? '#FFD54F', crowCfg?.strokeAlpha ?? 200),
+                    crowCfg?.strokeWidth ?? 3);
+                createLabel(crowNode, 'crow', crowCfg?.emoji ?? '🐦', 0, 0, crowCfg?.fontSize ?? 50, colorFromHex('#FFFFFF'), size, size);
+            }
 
             const slotX = slotPos ? slotPos.x : 0;
             const slotY = slotPos ? slotPos.y : 650;
             setTimeout(() => {
                 tween(crowNode)
-                    .to(0.6 + idx * 0.05, { worldPosition: new Vec3(slotX, slotY, 0) })
+                    .to((crowCfg?.flyDurationBase ?? 0.6) + idx * (crowCfg?.flyDurationStep ?? 0.05), { worldPosition: new Vec3(slotX, slotY, 0) })
                     .call(() => {
                         const snatched = this.board.forceSnatchTile(tile.id);
                         if (snatched) {
@@ -250,7 +301,7 @@ export class LevelFlowController extends Component {
                         if (crowNode.isValid) crowNode.destroy();
                     })
                     .start();
-            }, 200 + idx * 120);
+            }, (crowCfg?.delayBaseMs ?? 200) + idx * (crowCfg?.delayStepMs ?? 120));
         });
     }
 
@@ -290,7 +341,7 @@ export class LevelFlowController extends Component {
         }
 
         if (type === 'hint') {
-            const target = this.board.getHintTile(this.slot.getCurrentTypes());
+            const target = this.board.getHintTile(this.slot.getCurrentMatchKeys());
             if (!target) {
                 this.session.refundBooster(type);
                 this.syncSnapshot('No available tile to hint.');
@@ -327,12 +378,20 @@ export class LevelFlowController extends Component {
         this.syncSnapshot(win ? 'Level cleared.' : 'Tray is full.');
         director.emit(win ? EventKeys.LevelWin : EventKeys.LevelLose, this.session.level?.id ?? null);
 
+        const currentLevelId = this.session.level?.id ?? GAME_CONFIG.defaultLevelId;
         this.result.show(win, {
             onNext: () => { void this.advanceAfterWin(); },
             onRetry: () => { void this.restartLevel(); },
             onHome: () => this.backToHome(),
             onRevive: () => this.reviveAndContinue(),
             stuckTypes: this.slot?.getCurrentTypes?.() ?? [],
+            winData: win ? {
+                nextLevelId: currentLevelId + 1,
+                rewardCoins: 50,
+                chestProgress: 12,
+                chestTarget: 16,
+                backgroundPath: this.currentTheme?.background ?? this.session.level?.background,
+            } : undefined,
         });
         return this.getSnapshot();
     }
@@ -348,10 +407,7 @@ export class LevelFlowController extends Component {
     }
 
     /**
-     * v2: 通关后流程：
-     * 1. 如本关是当前章节最后一关 + 存在下一章 → 触发章节切换（占位事件，等 C 实现介绍页）
-     * 2. 否则直接进入下一关（levelId + 1）
-     * 3. 加载不到下一关 → 回首页
+     * 通关后先展示下一关目的地过渡页，再进入下一关。
      */
     private async advanceAfterWin(): Promise<void> {
         const currentLevel = this.session.level;
@@ -360,71 +416,84 @@ export class LevelFlowController extends Component {
             return;
         }
 
-        const transition = await ChapterRepository.detectChapterTransition(currentLevel.id);
-        if (transition) {
+        const chapterTransition = await ChapterRepository.detectChapterTransition(currentLevel.id);
+        if (chapterTransition) {
             await this.runChapterTransition({
-                fromChapter: transition.from,
-                toChapter: transition.to,
+                fromChapter: chapterTransition.from,
+                toChapter: chapterTransition.to,
                 triggerLevelId: currentLevel.id,
             });
             return;
         }
 
-        const nextLevelId = currentLevel.id + 1;
-        try {
-            await this.startLevel(nextLevelId);
-        } catch (_error) {
-            // 下一关不存在，回首页
-            this.backToHome();
-        }
+        await this.showTransitionThenStart(currentLevel.id + 1);
     }
 
     /**
-     * 触发章节切换：先广播事件让 UI（C）展示章节介绍页，
-     * 当前 MVP 没有介绍页 UI，直接立即进入下一章第一关。
+     * 章节切换时也使用下一关背景作为过渡页，并保留章节解锁事件。
      */
     private async runChapterTransition(ctx: ChapterTransitionContext): Promise<void> {
         this.session.state = GameState.ChapterTransition;
         director.emit(EventKeys.ChapterTransitionStart, ctx);
         ProgressRepository.unlockChapter(ctx.toChapter.id);
         director.emit(EventKeys.ChapterUnlocked, ctx.toChapter.id);
-
         director.emit(EventKeys.ChapterTransitionEnd, ctx);
+        await this.showTransitionThenStart(ctx.toChapter.levelRange[0]);
+    }
+
+    private async showTransitionThenStart(levelId: LevelId): Promise<void> {
+        let nextLevel: LevelModel;
         try {
-            await this.startLevel(ctx.toChapter.levelRange[0]);
+            nextLevel = await LevelRepository.loadLevel(levelId);
         } catch (_error) {
             this.backToHome();
+            return;
+        }
+
+        this.result.hide();
+        try {
+            this.transitionView.show(nextLevel, {
+                onContinue: () => {
+                    this.transitionView.hide();
+                    void this.startLevel(levelId);
+                },
+            });
+        } catch (_error) {
+            void this.startLevel(levelId);
         }
     }
 
     private buildRuntimeView(): void {
         this.node.removeAllChildren();
         this.audio = new AudioFeedback(this.node);
-        this.audio.playBgm(0.22);
-        ensureTransform(this.node, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        ScreenAdapter.applyFullscreen(this.node);
         this.fitDesignToCanvas();
         this.drawGameBackground();
 
-        // Slot：v1.5.7 中心 y 650→610（下移 40，更接近棋盘上方留给刘海/HUD 的空间）
-        const SLOT_Y = 610, SLOT_H = 134;
-        const slotNode = createNode(this.node, 'Slot', 0, SLOT_Y, 980, SLOT_H);
+        const layout = UI_LAYOUT.game;
+        const contentWidth = ScreenAdapter.contentWidth(layout.content.horizontalPadding, layout.content.maxWidth, layout.content.minWidth);
+        const SLOT_Y = layout.slot.y;
+        const SLOT_H = layout.slot.height;
+        const slotNode = createNode(this.node, 'Slot', 0, SLOT_Y, contentWidth, SLOT_H);
         slotNode.setSiblingIndex(10);
         this.slot = slotNode.addComponent(SlotManager);
+        this.slot.configureLayout(contentWidth, SLOT_H);
 
-        const BOARD_Y = 50;
-        const boardNode = createNode(this.node, 'Board', 0, BOARD_Y, 980, 1120);
+        const BOARD_Y = layout.board.y;
+        const boardNode = createNode(this.node, 'Board', 0, BOARD_Y, contentWidth, layout.board.height);
         boardNode.setSiblingIndex(20);
         this.board = boardNode.addComponent(BoardManager);
-        // v1.5.6：BoardManager 内部坐标系以 Board 节点为原点。
-        // Slot/Booster 的坐标是 GameRoot 全局坐标，传给 BoardManager 前必须减去 BOARD_Y。
-        // 注意：这里传"真实边界"，不要预先加 SAFETY_GAP；BoardManager 会按左右同款 margin
-        // 自己内缩，保证棋盘到托盘/道具的上下距离和左右边距同理。
-        // v1.5.7：Booster 中心 -792 → -752（上移 40），顶边 = -752 + 100 = -652
-        const SLOT_VISUAL_BOTTOM = SLOT_Y - SLOT_H / 2 - 20;
-        const BOOSTER_VISUAL_TOP = -752 + 100;
+        this.board.setAvailableWidth(contentWidth);
+        // BoardManager 内部坐标系以 Board 节点为原点。
+        const BOARD_GAP = layout.board.verticalGap;
+        const SLOT_VISUAL_BOTTOM = SLOT_Y - SLOT_H / 2 - BOARD_GAP;
+        const BOOSTER_VISUAL_TOP = ScreenAdapter.bottomY(UI_LAYOUT.hud.boosters.bottomInset)
+            + UI_LAYOUT.hud.boosters.buttonSize * UI_LAYOUT.hud.boosters.scale / 2
+            + BOARD_GAP;
+        const SAFETY_GAP = layout.board.safetyGap;
         this.board.setSafeArea(
-            SLOT_VISUAL_BOTTOM - BOARD_Y,
-            BOOSTER_VISUAL_TOP - BOARD_Y,
+            SLOT_VISUAL_BOTTOM - BOARD_Y - SAFETY_GAP,
+            BOOSTER_VISUAL_TOP - BOARD_Y + SAFETY_GAP,
         );
         this.bindCanvasPointerFallback();
 
@@ -436,39 +505,44 @@ export class LevelFlowController extends Component {
             onRestart: () => { void this.restartLevel(); },
             onTileDebugSelect: (tileId) => this.selectTile(tileId),
             onBooster: (type) => this.useBooster(type),
-            onGotoLevel: (levelId) => { void this.startLevel(Math.max(1, levelId)); },
+            onGotoLevel: (levelId) => { void this.showTransitionThenStart(Math.max(1, levelId)); },
             onSetting: () => director.emit(EventKeys.AppOpenSettings),
         });
 
-        const resultNode = createNode(this.node, 'Result', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        const resultNode = ScreenAdapter.createFullscreenNode(this.node, 'Result');
         resultNode.setSiblingIndex(40);
         this.result = resultNode.addComponent(ResultView);
         this.result.hide();
 
-        // 顶层特效层（碎片爆裂 + Combo 文字 + 序列帧动画），全屏覆盖，最高 sibling
-        const effectLayer = createNode(this.node, 'EffectLayer', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        // 顶层特效层（碎片爆裂 + Combo 文字 + 序列帧动画）
+        const effectLayer = ScreenAdapter.createFullscreenNode(this.node, 'EffectLayer');
         effectLayer.setSiblingIndex(50);
         this.effectLayer = effectLayer;
+
+        const transitionNode = ScreenAdapter.createFullscreenNode(this.node, 'LevelTransition');
+        transitionNode.setSiblingIndex(60);
+        this.transitionView = transitionNode.addComponent(LevelTransitionView);
+        this.transitionView.hide();
         // ComboFeedback 监听 EventKeys.TileMatched 自动弹文字
-        effectLayer.addComponent(ComboFeedback);
+        this.comboFeedback = effectLayer.addComponent(ComboFeedback);
         // 预加载碎片图（异步，第一次三消时基本已就绪）
         MatchEffect.preload();
     }
 
     private fitDesignToCanvas(): void {
-        // Canvas 已经按 ResolutionPolicy.SHOW_ALL 把 1080x1920 设计区
-        // 自适应到 viewport, 所以 GameRoot 只需保持 scale=1。
+        // Canvas 已经按 ResolutionPolicy.SHOW_ALL 把当前设计区自适应到 viewport，业务根节点保持 1:1。
         this.node.setScale(1, 1, 1);
     }
 
     private bgSprite: Sprite | null = null;
 
     private drawGameBackground(): void {
-        const fallback = createNode(this.node, 'SkyFallback', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        const size = ScreenAdapter.fullSize();
+        const fallback = createNode(this.node, 'SkyFallback', 0, 0, size.width, size.height);
         fallback.setSiblingIndex(0);
-        drawRect(fallback, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight, colorFromHex('#86C9F8'), undefined, 0, 0);
+        drawRect(fallback, size.width, size.height, colorFromHex('#86C9F8'), undefined, 0, 0);
 
-        const bgNode = createNode(this.node, 'ChapterBackground', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        const bgNode = createNode(this.node, 'ChapterBackground', 0, 0, size.width, size.height);
         bgNode.setSiblingIndex(1);
         const sprite = bgNode.addComponent(Sprite);
         sprite.sizeMode = Sprite.SizeMode.CUSTOM;
@@ -480,14 +554,16 @@ export class LevelFlowController extends Component {
     /**
      * v3：按关卡级 background 加载背景，回退到章节默认，再回退到 france。
      */
-    private async applyLevelBackground(level: { background?: string; chapterId?: string }): Promise<void> {
+    private async applyLevelBackground(level: { background?: string; chapterId?: string }, theme?: ResolvedLevelTheme): Promise<void> {
         if (!this.bgSprite) return;
-        // 1. 优先关卡级 background
+        if (theme?.background) {
+            this.loadBackgroundSpriteByPath(theme.background, 'art/bg/levelbg_france');
+            return;
+        }
         if (level.background) {
             this.loadBackgroundSpriteByPath(level.background, 'art/bg/levelbg_france');
             return;
         }
-        // 2. 章节默认
         await this.applyChapterBackground(level.chapterId);
     }
 
@@ -579,38 +655,46 @@ export class LevelFlowController extends Component {
             this.pendingFlyCount = Math.max(0, this.pendingFlyCount - 1);
             const slotResult = this.slot.addTile(tile);
 
-            if (isGolden) {
-                // v7.11：金色 tile 消除规则
+            if (isGolden && !slotResult.matched) {
+                // 金色 tile 消除规则（仅当未触发三消时执行）：
                 //   ① 取槽内紧邻金色的相邻 type 作为目标 type；若无邻居则兜底 goldenTargetType
                 //   ② 棋盘上找离金色 tile 物理坐标最近的 *2 张* 该 type tile，移除
                 //   ③ 槽内清掉「金色自己 + 紧邻金色那 1 张同 type tile」
                 //   总效果：1 张槽内邻居 + 2 张棋盘最近同 type + 金色自己 = 4 个对象消失
-                const targetType = this.slot.getNeighborTypeOfTile(tile.id) ?? this.board.getGoldenTargetType(tileId);
-                if (targetType && targetType !== 'golden') {
-                    // 棋盘上离金色 tile 最近的 2 张同 type
-                    const nearestIds = this.board.getNearestTilesOfType(targetType, tileId, 2);
+                //
+                //   若金色入槽触发了三消（slotResult.matched），则走普通三消流程，
+                //   不再执行金色特殊消除，避免双重消除导致逻辑混乱。
+                const targetMatchKey = this.slot.getNeighborMatchKeyOfTile(tile.id) ?? this.board.getGoldenTargetMatchKey(tileId);
+                if (targetMatchKey) {
+                    const nearestIds = this.board.getNearestTilesOfMatchKey(targetMatchKey, tileId, 2);
                     if (nearestIds.length > 0) {
                         this.board.forceRemoveTiles(nearestIds);
                     }
-                    // 槽内只清掉金色自己 + 「紧邻金色的 1 张同 type tile」
                     const slotIds = this.slot.getTileIds();
-                    const slotTypes = this.slot.getCurrentTypes();
+                    const slotMatchKeys = this.slot.getCurrentMatchKeys();
                     const goldenIdx = slotIds.indexOf(tile.id);
                     let neighborSlotId: TileId | null = null;
                     if (goldenIdx >= 0) {
-                        if (slotTypes[goldenIdx + 1] === targetType) neighborSlotId = slotIds[goldenIdx + 1];
-                        else if (slotTypes[goldenIdx - 1] === targetType) neighborSlotId = slotIds[goldenIdx - 1];
+                        if (slotMatchKeys[goldenIdx + 1] === targetMatchKey) neighborSlotId = slotIds[goldenIdx + 1];
+                        else if (slotMatchKeys[goldenIdx - 1] === targetMatchKey) neighborSlotId = slotIds[goldenIdx - 1];
                     }
                     this.slot.removeTilesByPredicate((slotTile) =>
                         slotTile.id === tile.id || slotTile.id === neighborSlotId,
                     );
+                    const boardIdsToRemove: TileId[] = [tile.id];
+                    if (neighborSlotId) boardIdsToRemove.push(neighborSlotId);
+                    this.board.forceRemoveTiles(boardIdsToRemove);
                     this.audio.play('match', 1.0);
                     this.playMatchEffect([this.slot.getSlotWorldPosition(Math.max(0, this.slot.getCount()))]);
-                    this.syncSnapshot(`Golden cleared 2 nearest ${targetType}.`);
+                    this.syncSnapshot('Golden cleared 2 nearest tiles.');
                 } else {
                     this.slot.removeTilesByPredicate((slotTile) => slotTile.id === tile.id);
+                    this.board.forceRemoveTiles([tile.id]);
                     this.syncSnapshot('Golden vanished (no target).');
                 }
+            } else if (isGolden && slotResult.matched) {
+                // 金色 tile 触发了三消：棋盘上也移除金色 tile（它已经被 collectTile 标记 selected）
+                this.board.forceRemoveTiles([tile.id]);
             }
 
             if (slotResult.matched) {
@@ -675,24 +759,26 @@ export class LevelFlowController extends Component {
      * @param slotResult addTile 返回结果
      */
     private applyHubShake(slotResult: { matched: boolean; countBeforeMatch: number }): void {
+        const hubCfg = this.currentTheme?.effects?.hubShake;
+        if (hubCfg?.enabled === false) return;
         const now = director.getTotalTime() / 1000;
         if (slotResult.matched) {
-            // combo 计数: 距上次匹配 < 1.5s 累加, 否则重置为 1
-            if (now - this.lastMatchTime > LevelFlowController.COMBO_WINDOW_SEC) {
+            const comboWindow = this.currentTheme?.effects?.combo?.comboWindowSec ?? LevelFlowController.COMBO_WINDOW_SEC;
+            if (now - this.lastMatchTime > comboWindow) {
                 this.comboCount = 1;
             } else {
                 this.comboCount += 1;
             }
             this.lastMatchTime = now;
-            // combo 1 → medium, combo 2+ → large
-            this.slot.playShake(this.comboCount >= 2 ? 'large' : 'medium');
+            const level: ShakeLevel = this.comboCount >= 2
+                ? (hubCfg?.rules?.matchedCombo ?? 'large')
+                : (hubCfg?.rules?.matchedFirst ?? 'medium');
+            this.slot.playShake(level);
             return;
         }
-        // 未 match: 按槽内总数判定
         const n = slotResult.countBeforeMatch;
-        if (n === 4) this.slot.playShake('small');
-        else if (n === 5) this.slot.playShake('medium');
-        else if (n === 6) this.slot.playShake('large');
+        const level = hubCfg?.rules?.unmatchedCounts?.[n];
+        if (level) this.slot.playShake(level);
     }
 
     /**

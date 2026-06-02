@@ -5,9 +5,8 @@
   "chapterId": "france",
   "rows": 5,
   "cols": 5,
-  "layers": 2,
+  "layers": 3,
   "background": "art/bg/levelbg_france",
-  "tileBase": "art/tile_base/base_white",
   "slotCapacity": 7,
   "masked": [],
   "allowedBoosters": [
@@ -33,170 +32,170 @@
   "tiles": [
     {
       "id": "L001_T001",
-      "type": "gem_purple",
-      "row": 2,
-      "col": 2,
+      "type": "apple",
+      "row": 0,
+      "col": 0,
       "layer": 0
     },
     {
       "id": "L001_T002",
-      "type": "snowflake",
-      "row": 1,
-      "col": 2,
+      "type": "apple",
+      "row": 0,
+      "col": 1,
       "layer": 0
     },
     {
       "id": "L001_T003",
-      "type": "snowflake",
-      "row": 3,
+      "type": "apple",
+      "row": 0,
       "col": 2,
       "layer": 0
     },
     {
       "id": "L001_T004",
-      "type": "gem_purple",
-      "row": 2,
-      "col": 1,
-      "layer": 0
-    },
-    {
-      "id": "L001_T005",
-      "type": "kiwi_half",
-      "row": 2,
+      "type": "apple",
+      "row": 0,
       "col": 3,
       "layer": 0
     },
     {
-      "id": "L001_T006",
-      "type": "chili",
+      "id": "L001_T005",
+      "type": "apple",
       "row": 0,
-      "col": 2,
+      "col": 4,
+      "layer": 0
+    },
+    {
+      "id": "L001_T006",
+      "type": "apple",
+      "row": 1,
+      "col": 0,
       "layer": 0
     },
     {
       "id": "L001_T007",
-      "type": "kiwi_half",
-      "row": 4,
-      "col": 2,
+      "type": "carrot",
+      "row": 1,
+      "col": 1,
       "layer": 0
     },
     {
       "id": "L001_T008",
-      "type": "chili",
+      "type": "carrot",
+      "row": 1,
+      "col": 2,
+      "layer": 0
+    },
+    {
+      "id": "L001_T009",
+      "type": "carrot",
+      "row": 1,
+      "col": 3,
+      "layer": 0
+    },
+    {
+      "id": "L001_T010",
+      "type": "carrot",
+      "row": 1,
+      "col": 4,
+      "layer": 0
+    },
+    {
+      "id": "L001_T011",
+      "type": "carrot",
       "row": 2,
       "col": 0,
       "layer": 0
     },
     {
-      "id": "L001_T009",
-      "type": "mangosteen",
-      "row": 2,
-      "col": 4,
-      "layer": 0
-    },
-    {
-      "id": "L001_T010",
-      "type": "chili",
-      "row": 1,
-      "col": 1,
-      "layer": 0
-    },
-    {
-      "id": "L001_T011",
-      "type": "chili",
-      "row": 1,
-      "col": 3,
-      "layer": 0
-    },
-    {
       "id": "L001_T012",
-      "type": "snowflake",
-      "row": 3,
+      "type": "carrot",
+      "row": 2,
       "col": 1,
       "layer": 0
     },
     {
       "id": "L001_T013",
-      "type": "gem_purple",
-      "row": 3,
-      "col": 3,
+      "type": "chili",
+      "row": 2,
+      "col": 2,
       "layer": 0
     },
     {
       "id": "L001_T014",
       "type": "chili",
-      "row": 0,
-      "col": 1,
+      "row": 2,
+      "col": 3,
       "layer": 0
     },
     {
       "id": "L001_T015",
-      "type": "gem_purple",
-      "row": 0,
-      "col": 3,
+      "type": "chili",
+      "row": 2,
+      "col": 4,
       "layer": 0
     },
     {
       "id": "L001_T016",
-      "type": "mangosteen",
-      "row": 4,
-      "col": 1,
+      "type": "chili",
+      "row": 3,
+      "col": 0,
       "layer": 0
     },
     {
       "id": "L001_T017",
-      "type": "gem_purple",
-      "row": 4,
-      "col": 3,
+      "type": "chili",
+      "row": 3,
+      "col": 1,
       "layer": 0
     },
     {
       "id": "L001_T018",
-      "type": "ice",
-      "row": 1,
-      "col": 0,
+      "type": "chili",
+      "row": 3,
+      "col": 2,
       "layer": 0
     },
     {
       "id": "L001_T019",
-      "type": "kiwi_half",
-      "row": 1,
-      "col": 4,
+      "type": "gem_purple",
+      "row": 3,
+      "col": 3,
       "layer": 0
     },
     {
       "id": "L001_T020",
-      "type": "snowflake",
+      "type": "gem_purple",
       "row": 3,
-      "col": 0,
+      "col": 4,
       "layer": 0
     },
     {
       "id": "L001_T021",
-      "type": "mangosteen",
-      "row": 3,
-      "col": 4,
+      "type": "gem_purple",
+      "row": 4,
+      "col": 0,
       "layer": 0
     },
     {
       "id": "L001_T022",
       "type": "gem_purple",
-      "row": 0,
-      "col": 0,
+      "row": 4,
+      "col": 1,
       "layer": 0
     },
     {
       "id": "L001_T023",
-      "type": "snowflake",
-      "row": 0,
-      "col": 4,
+      "type": "gem_purple",
+      "row": 4,
+      "col": 2,
       "layer": 0
     },
     {
       "id": "L001_T024",
-      "type": "mangosteen",
+      "type": "gem_purple",
       "row": 4,
-      "col": 0,
+      "col": 3,
       "layer": 0
     },
     {
@@ -208,122 +207,122 @@
     },
     {
       "id": "L001_T026",
-      "type": "mangosteen",
-      "row": 2,
-      "col": 2,
+      "type": "ice",
+      "row": 1,
+      "col": 0,
       "layer": 1
     },
     {
       "id": "L001_T027",
-      "type": "kiwi_half",
+      "type": "ice",
       "row": 1,
-      "col": 2,
+      "col": 1,
       "layer": 1
     },
     {
       "id": "L001_T028",
-      "type": "mangosteen",
-      "row": 2,
-      "col": 1,
+      "type": "kiwi_half",
+      "row": 1,
+      "col": 2,
       "layer": 1
     },
     {
       "id": "L001_T029",
-      "type": "ice",
-      "row": 3,
-      "col": 2,
+      "type": "kiwi_half",
+      "row": 1,
+      "col": 3,
       "layer": 1
     },
     {
       "id": "L001_T030",
-      "type": "ice",
-      "row": 2,
-      "col": 3,
-      "layer": 1
-    },
-    {
-      "id": "L001_T031",
-      "type": "kiwi_half",
-      "row": 2,
-      "col": 4,
-      "layer": 1
-    },
-    {
-      "id": "L001_T032",
-      "type": "kiwi_half",
-      "row": 3,
-      "col": 1,
-      "layer": 1
-    },
-    {
-      "id": "L001_T033",
-      "type": "ice",
-      "row": 0,
-      "col": 2,
-      "layer": 1
-    },
-    {
-      "id": "L001_T034",
-      "type": "ice",
-      "row": 1,
-      "col": 3,
-      "layer": 1
-    },
-    {
-      "id": "L001_T035",
-      "type": "kiwi_half",
-      "row": 1,
-      "col": 1,
-      "layer": 1
-    },
-    {
-      "id": "L001_T036",
       "type": "kiwi_half",
       "row": 2,
       "col": 0,
       "layer": 1
     },
     {
-      "id": "L001_T037",
-      "type": "snowflake",
-      "row": 4,
+      "id": "L001_T031",
+      "type": "mangosteen",
+      "row": 2,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L001_T032",
+      "type": "mangosteen",
+      "row": 2,
       "col": 2,
       "layer": 1
     },
     {
-      "id": "L001_T038",
+      "id": "L001_T033",
+      "type": "mangosteen",
+      "row": 2,
+      "col": 3,
+      "layer": 1
+    },
+    {
+      "id": "L001_T034",
+      "type": "peach",
+      "row": 3,
+      "col": 0,
+      "layer": 1
+    },
+    {
+      "id": "L001_T035",
+      "type": "peach",
+      "row": 3,
+      "col": 1,
+      "layer": 1
+    },
+    {
+      "id": "L001_T036",
+      "type": "peach",
+      "row": 3,
+      "col": 2,
+      "layer": 1
+    },
+    {
+      "id": "L001_T037",
       "type": "snowflake",
       "row": 3,
       "col": 3,
       "layer": 1
     },
     {
+      "id": "L001_T038",
+      "type": "snowflake",
+      "row": 4,
+      "col": 0,
+      "layer": 1
+    },
+    {
       "id": "L001_T039",
       "type": "snowflake",
-      "row": 0,
+      "row": 4,
       "col": 1,
       "layer": 1
     },
     {
       "id": "L001_T040",
-      "type": "snowflake",
-      "row": 3,
-      "col": 4,
+      "type": "watermelon",
+      "row": 4,
+      "col": 2,
       "layer": 1
     },
     {
       "id": "L001_T041",
-      "type": "kiwi_half",
+      "type": "watermelon",
       "row": 4,
       "col": 3,
       "layer": 1
     },
     {
       "id": "L001_T042",
-      "type": "chili",
-      "row": 1,
-      "col": 0,
-      "layer": 1
+      "type": "watermelon",
+      "row": 3,
+      "col": 1,
+      "layer": 2
     }
   ]
 }

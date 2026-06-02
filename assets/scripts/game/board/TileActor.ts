@@ -1,11 +1,16 @@
-import { _decorator, Component, Graphics, Label, Node, Sprite, tween, Vec3 } from 'cc';
+import { _decorator, Component, Graphics, Label, Node, Sprite, SpriteFrame, tween, Vec3 } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
+import { MechanicEffectConfig } from '../../data/models/LevelThemeModel';
 import { TileRuntimeModel } from '../../data/models/TileModel';
 import { colorFromHex, createLabel, createNode, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 
 const { ccclass } = _decorator;
 
-const TILE_TRAY_ASSET = 'art/ui/tray_5';
+const TILE_BASE_SOURCE_WIDTH = 136;
+const TILE_BASE_SOURCE_HEIGHT = 151;
+const TILE_MAIN_SOURCE_SIZE = 136;
+const TILE_VISUAL_HEIGHT_SCALE = TILE_BASE_SOURCE_HEIGHT / TILE_BASE_SOURCE_WIDTH;
+const TILE_MAIN_CENTER_OFFSET_SCALE = (TILE_BASE_SOURCE_HEIGHT - TILE_MAIN_SOURCE_SIZE) / TILE_BASE_SOURCE_WIDTH / 2;
 
 @ccclass('TileActor')
 export class TileActor extends Component {
@@ -14,8 +19,9 @@ export class TileActor extends Component {
     private iconSprite: Sprite | null = null;
     private baseSprite: Sprite | null = null;
     private fallbackBg: Graphics | null = null;
-    private shadowNode: Node | null = null;
     private faceNode: Node | null = null;
+    private currentMainSize = GAME_CONFIG.tileWidth;
+    private currentMainCenterY = 0;
     /** v1.5.3: 覆盖遮罩节点（covered=true 时显示 ?） */
     private coverNode: Node | null = null;
     /** v1.5.3: 金色光晕节点 */
@@ -29,32 +35,30 @@ export class TileActor extends Component {
      */
     private flying = false;
 
-    setup(tile: TileRuntimeModel, onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number): void {
+    setup(tile: TileRuntimeModel, onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number, mechanicsTheme?: MechanicEffectConfig): void {
         this.tile = tile;
         this.node.removeAllChildren();
         const size = tileSize ?? GAME_CONFIG.tileWidth;
-        ensureTransform(this.node, size + 16, size + 16);
+        const visualHeight = size * TILE_VISUAL_HEIGHT_SCALE;
+        const baseCenterY = -size * TILE_MAIN_CENTER_OFFSET_SCALE;
+        this.currentMainSize = size;
+        this.currentMainCenterY = 0;
+        ensureTransform(this.node, size + 16, visualHeight + 16);
 
-        // v1.5.6：参考原版，砖块下方投影（柔和阴影）。
-        // 旧版（5,-7 偏移 + 浓灰 70 alpha）效果太硬；删除后又过于扁平。
-        // 现版：正下方 -6px 偏移 + 弱 alpha 50 + 大圆角，模拟原版立体感。
-        this.shadowNode = createNode(this.node, 'Shadow', 0, -6, size, size);
-        drawRect(this.shadowNode, size, size, colorFromHex('#1F2A50', 50), undefined, 0, Math.round(size * 0.22));
-
-        // faceNode 容器
-        this.faceNode = createNode(this.node, 'Face', 0, 0, size, size);
+        // faceNode 容器：底图按 136×151 显示，主体交互/图标区域仍按 136×136 对齐
+        this.faceNode = createNode(this.node, 'Face', 0, 0, size, visualHeight);
 
         // 兜底白底（base sprite 没加载前显示，加载成功后销毁）
         const fbNode = createNode(this.faceNode, 'FallbackBg', 0, 0, size, size);
         this.fallbackBg = fbNode.getComponent(Graphics) ?? fbNode.addComponent(Graphics);
-        // v1.5.3: 金色 tile 用更亮的金色 + 描边更醒目
-        const bgFill = tile.golden ? colorFromHex('#FFD700') : colorFromHex('#FFFDF8');
-        const bgStroke = tile.golden ? colorFromHex('#FF6F00', 255) : colorFromHex('#687189', 150);
+        const goldenCfg = mechanicsTheme?.golden;
+        const bgFill = tile.golden ? colorFromHex(goldenCfg?.fallbackFill ?? '#FFD700') : colorFromHex('#FFFDF8');
+        const bgStroke = tile.golden ? colorFromHex(goldenCfg?.fallbackStroke ?? '#FF6F00', 255) : colorFromHex('#687189', 150);
         const bgStrokeW = tile.golden ? 5 : 2;
         drawRect(fbNode, size, size, bgFill, bgStroke, bgStrokeW, Math.round(size * 0.2));
 
-        // 底板 sprite
-        const baseNode = createNode(this.faceNode, 'BaseSprite', 0, 0, size, size);
+        // 底板 sprite：保持素材 136×151 原比例，不再压成正方形
+        const baseNode = createNode(this.faceNode, 'BaseSprite', 0, baseCenterY, size, visualHeight);
         this.baseSprite = baseNode.addComponent(Sprite);
         this.baseSprite.sizeMode = Sprite.SizeMode.CUSTOM;
         if (!tile.golden) {
@@ -62,8 +66,8 @@ export class TileActor extends Component {
             this.loadBase(tileBasePath, fbNode);
         }
 
-        // 图标（按 size 比例缩放，70% 大小）
-        const iconSize = Math.round(size * 0.7);
+        // 图标：等比缩放，并与底图上方 136×136 主体区域居中对齐
+        const iconSize = Math.round(size * 0.82);
         const iconNode = createNode(this.faceNode, 'IconSprite', 0, 2, iconSize, iconSize);
         this.iconSprite = iconNode.addComponent(Sprite);
         this.iconSprite.sizeMode = Sprite.SizeMode.CUSTOM;
@@ -76,9 +80,10 @@ export class TileActor extends Component {
 
         // v1.5.3: 金色光晕（小星标）
         if (tile.golden) {
+            const starScale = goldenCfg?.starScale ?? 0.32;
             this.goldenAura = createNode(this.faceNode, 'GoldenStar',
                 size * 0.32, size * 0.32, Math.round(size * 0.35), Math.round(size * 0.35));
-            createLabel(this.goldenAura, 'star', '⭐', 0, 0, Math.round(size * 0.32),
+            createLabel(this.goldenAura, 'star', goldenCfg?.star ?? '⭐', 0, 0, Math.round(size * starScale),
                 colorFromHex('#FFFFFF'), size * 0.4, size * 0.4);
         }
 
@@ -106,7 +111,7 @@ export class TileActor extends Component {
         if (!this.faceNode) return;
         if (this.coverNode && this.coverNode.isValid) return;
         this.applyCoverVisibility(true);
-        this.coverNode = createNode(this.faceNode, 'CoverMask', 0, 0, size + 4, size + 4);
+        this.coverNode = createNode(this.faceNode, 'CoverMask', 0, this.currentMainCenterY, size + 4, size + 4);
         drawRect(this.coverNode, size + 4, size + 4,
             colorFromHex('#344262', 255), colorFromHex('#1E2944', 255),
             3, Math.round(size * 0.2));
@@ -126,7 +131,7 @@ export class TileActor extends Component {
         if (!this.tile) return;
         this.tile.covered = covered;
         if (covered) {
-            this.buildCoverMask(GAME_CONFIG.tileWidth);
+            this.buildCoverMask(this.currentMainSize);
         } else if (this.coverNode && this.coverNode.isValid) {
             const oldCover = this.coverNode;
             this.coverNode = null;
@@ -226,6 +231,15 @@ export class TileActor extends Component {
         });
     }
 
+    private applySpriteFrameContain(sprite: Sprite, frame: SpriteFrame, maxWidth: number, maxHeight: number): void {
+        sprite.spriteFrame = frame;
+        const original = frame.originalSize;
+        const sourceWidth = Math.max(1, original.width || maxWidth);
+        const sourceHeight = Math.max(1, original.height || maxHeight);
+        const scale = Math.min(maxWidth / sourceWidth, maxHeight / sourceHeight);
+        ensureTransform(sprite.node, sourceWidth * scale, sourceHeight * scale);
+    }
+
     /** v5：shuffle 后调用，重新加载图标 + 更新 label */
     reloadAfterShuffle(tile: TileRuntimeModel): void {
         this.tile = tile;
@@ -243,7 +257,8 @@ export class TileActor extends Component {
         if (!tile.iconAsset || !this.iconSprite) return;
         loadSpriteFrameFromResources(tile.iconAsset, (frame) => {
             if (!frame || !this.iconSprite) return;
-            this.iconSprite.spriteFrame = frame;
+            const maxIconSize = this.currentMainSize * 0.82;
+            this.applySpriteFrameContain(this.iconSprite, frame, maxIconSize, maxIconSize);
             this.iconSprite.node.active = this.tile?.covered !== true;
             if (this.label) this.label.node.active = false;
         });

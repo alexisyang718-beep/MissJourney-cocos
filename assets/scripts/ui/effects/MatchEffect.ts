@@ -1,4 +1,5 @@
 import { _decorator, Color, Component, Node, Sprite, SpriteFrame, UITransform, Vec3, resources } from 'cc';
+import { MatchEffectConfig, MatchEmitterConfig } from '../../data/models/LevelThemeModel';
 const { ccclass } = _decorator;
 
 /**
@@ -26,32 +27,7 @@ const ORIGINAL_PREFAB_JSON = {
     fragmentIceMat:       -3600217064710581631,
 };
 
-interface EmitterCfg {
-    /** 单个发射器的总碎片数 */
-    totalCount: number;
-    /** 用哪个贴图池 */
-    pool: 'shards' | 'sand' | 'line' | 'crystal' | 'drip';
-    /** 大小范围 */
-    sizeMin: number;
-    sizeMax: number;
-    /** 生命周期 (碎片活多久) */
-    lifeMin: number;
-    lifeMax: number;
-    /** 初始水平速度 (向左, 负值) */
-    vxMin: number;
-    vxMax: number;
-    /** 初始垂直速度 */
-    vyMin: number;
-    vyMax: number;
-    /** 通道宽度 (起点 X 抖动范围, 越小越聚拢) */
-    spreadX: number;
-    /** 起点 Y 抖动 */
-    spreadY: number;
-    /** 旋转速度幅度 */
-    rotSpeedAmp: number;
-    /** 用 white 还是 color 贴图 */
-    colorTint?: { r: number; g: number; b: number };
-}
+type EmitterCfg = MatchEmitterConfig;
 
 @ccclass('MatchEffect')
 export class MatchEffect extends Component {
@@ -60,6 +36,7 @@ export class MatchEffect extends Component {
     };
     private static loaded = false;
 
+    private static enabled = true;
     /** 全局重力 (v6.2: 1.5x 下落速度, -1100 → -2475) */
     private static GRAVITY = -2475;
     /** 持续发射时间 (秒) */
@@ -71,7 +48,7 @@ export class MatchEffect extends Component {
      * 多发射器配置: 主+辅助叠加
      * 总碎片 = sum(totalCount) ≈ 200 / tile, 在 2s 内匀速发射
      */
-    private static EMITTERS: EmitterCfg[] = [
+    private static readonly DEFAULT_EMITTERS: EmitterCfg[] = [
         // 主白瓷砖碎片 (主体, 大碎片)
         {
             totalCount: 60, pool: 'shards',
@@ -127,6 +104,14 @@ export class MatchEffect extends Component {
         // (移除 v6.3) 水滴 (drip) — 用户要求移除红色辅助粒子,
         // aux_drip.png 主色 rgb(230,87,72) 是红橙色, 故剔除该发射器
     ];
+    private static EMITTERS: EmitterCfg[] = [...MatchEffect.DEFAULT_EMITTERS];
+
+    static configure(config?: MatchEffectConfig): void {
+        this.enabled = config?.enabled !== false;
+        this.GRAVITY = config?.gravity ?? -2475;
+        this.EMIT_DURATION = config?.emitDuration ?? 0.8;
+        this.EMITTERS = config?.emitters ? [...config.emitters] : [...this.DEFAULT_EMITTERS];
+    }
 
     private static driver: MatchEffect | null = null;
     private shards: ShardState[] = [];
@@ -160,6 +145,7 @@ export class MatchEffect extends Component {
 
     /** 三消瞬间在世界坐标启动瀑布发射器 (持续 2s) */
     static playAt(worldPos: Vec3, effectLayer: Node): void {
+        if (!this.enabled) return;
         if (!effectLayer || !effectLayer.isValid) return;
         if (!this.loaded) {
             // 资源还没加载完（首次三消时偶发），触发一次 preload 完成后重试

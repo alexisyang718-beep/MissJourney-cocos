@@ -1,5 +1,4 @@
 import { _decorator, Component, Node, director } from 'cc';
-import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { LevelId } from '../../core/Types';
 import { ChapterRepository } from '../../data/repositories/ChapterRepository';
@@ -9,7 +8,7 @@ import { HomeView } from '../../ui/home/HomeView';
 import { LevelSelectView } from '../../ui/level-select/LevelSelectView';
 import { SettingsModal } from '../../ui/common/SettingsModal';
 import { ProfileModal } from '../../ui/common/ProfileModal';
-import { createNode, ensureTransform } from '../../ui/common/UiFactory';
+import { ScreenAdapter } from '../../ui/common/ScreenAdapter';
 import { LevelFlowController } from './LevelFlowController';
 
 const { ccclass } = _decorator;
@@ -47,33 +46,48 @@ export class AppFlowController extends Component {
 
     private currentScene: AppScene = 'home';
 
+    protected onEnable(): void {
+        ScreenAdapter.onResize(this.handleResize, this);
+    }
+
+    protected onDisable(): void {
+        ScreenAdapter.offResize(this.handleResize, this);
+    }
+
     protected start(): void {
-        ensureTransform(this.node, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        ScreenAdapter.applyFullscreen(this.node);
         this.buildSceneRoots();
         void this.boot();
     }
 
+    private handleResize = (): void => {
+        ScreenAdapter.applyFullscreen(this.node);
+        [this.homeRoot, this.mapRoot, this.gameRoot, this.settingsRoot, this.profileRoot]
+            .filter(Boolean)
+            .forEach((root) => ScreenAdapter.applyFullscreen(root));
+    };
+
     private buildSceneRoots(): void {
-        this.homeRoot = createNode(this.node, 'HomeRoot', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.homeRoot = ScreenAdapter.createFullscreenNode(this.node, 'HomeRoot');
         this.homeRoot.setSiblingIndex(10);
         this.homeView = this.homeRoot.addComponent(HomeView);
 
-        this.mapRoot = createNode(this.node, 'MapRoot', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.mapRoot = ScreenAdapter.createFullscreenNode(this.node, 'MapRoot');
         this.mapRoot.setSiblingIndex(20);
         this.mapView = this.mapRoot.addComponent(LevelSelectView);
 
-        this.gameRoot = createNode(this.node, 'GameRoot', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.gameRoot = ScreenAdapter.createFullscreenNode(this.node, 'GameRoot');
         this.gameRoot.setSiblingIndex(30);
         this.gameFlow = this.gameRoot.addComponent(LevelFlowController);
         this.gameFlow.setAutoBoot(false);
         this.gameFlow.setReturnHomeHandler(() => this.goHome());
 
-        this.settingsRoot = createNode(this.node, 'SettingsRoot', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.settingsRoot = ScreenAdapter.createFullscreenNode(this.node, 'SettingsRoot');
         this.settingsRoot.setSiblingIndex(50);
         this.settingsModal = this.settingsRoot.addComponent(SettingsModal);
         this.settingsRoot.active = false;
 
-        this.profileRoot = createNode(this.node, 'ProfileRoot', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
+        this.profileRoot = ScreenAdapter.createFullscreenNode(this.node, 'ProfileRoot');
         this.profileRoot.setSiblingIndex(51);
         this.profileModal = this.profileRoot.addComponent(ProfileModal);
         this.profileRoot.active = false;
@@ -114,7 +128,7 @@ export class AppFlowController extends Component {
      * 调试模式 — 首页关卡按钮永远显示「关卡 1」。
      * 上线前置 false，让玩家从已通关的下一关开始。
      */
-    private static readonly HOME_DEBUG_FORCE_LEVEL_1 = false;
+    private static readonly HOME_DEBUG_FORCE_LEVEL_1 = true;
     /** v1.5.3：同事 D 关卡已扩到 1-20，首页/进度封顶同步改为 20。 */
     private static readonly HOME_LEVEL_MAX = 20;
     /** v1.5.3：地图章节按 chapters.json 的 unlockAfterLevel 正常解锁。 */

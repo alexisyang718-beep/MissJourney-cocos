@@ -1,9 +1,21 @@
-import { _decorator, Button, Component, Node, Sprite, tween, Vec3 } from 'cc';
+import { _decorator, Button, Component, Graphics, Node, Sprite, tween, Vec3 } from 'cc';
 import { TileTypeId } from '../../core/Types';
-import { bindPressScale, colorFromHex, createLabel, createNode, drawCircle, drawRect, ensureTransform, loadSpriteFrameFromResources } from '../common/UiFactory';
+import { ScreenAdapter } from '../common/ScreenAdapter';
+import { UI_LAYOUT } from '../common/UILayoutConfig';
+import { bindPressScale, colorFromHex, createLabel, createNode, drawCircle, drawRect, loadSpriteFrameFromResources } from '../common/UiFactory';
 import { SpineAnims, spawnSpineAnim } from '../effects/SpineAnimRegistry';
 
 const { ccclass } = _decorator;
+
+export interface ResultWinData {
+    nextLevelId?: number;
+    rewardCoins?: number;
+    chestProgress?: number;
+    chestTarget?: number;
+    title?: string;
+    message?: string;
+    backgroundPath?: string;
+}
 
 export interface ResultHandlers {
     onNext: () => void;
@@ -13,7 +25,11 @@ export interface ResultHandlers {
     onRevive?: () => void;
     /** 死亡时槽内堆积的瓷砖类型, 用来在死亡画面预览"卡住的 7 张" */
     stuckTypes?: TileTypeId[];
+    /** 胜利页展示数据: 第一版允许使用默认值 */
+    winData?: ResultWinData;
 }
+
+const WIN_TITLES = ['GENIUS', 'BRILLIANT', 'AMAZING', 'PERFECT', 'EXCELLENT'];
 
 const TILE_ICON_PATHS: Record<string, string> = {
     cherry: 'art/tiles/cherry',
@@ -40,15 +56,16 @@ export class ResultView extends Component {
     show(win: boolean, handlers: ResultHandlers): void {
         this.node.active = true;
         this.node.removeAllChildren();
-        this.node.setScale(new Vec3(0.6, 0.6, 1));
-        ensureTransform(this.node, 1080, 1920);
+        ScreenAdapter.applyFullscreen(this.node);
 
         if (win) {
+            this.node.setScale(new Vec3(1, 1, 1));
             this.renderWin(handlers);
-        } else {
-            this.renderLose(handlers);
+            return;
         }
 
+        this.node.setScale(new Vec3(0.6, 0.6, 1));
+        this.renderLose(handlers);
         tween(this.node)
             .to(0.22, { scale: new Vec3(1.04, 1.04, 1) })
             .to(0.1, { scale: new Vec3(1, 1, 1) })
@@ -63,8 +80,9 @@ export class ResultView extends Component {
     // ============ 失败画面 (按截图重做) ============
     private renderLose(handlers: ResultHandlers): void {
         // 整屏深色蒙版
-        const overlay = createNode(this.node, 'Overlay', 0, 0, 1080, 1920);
-        drawRect(overlay, 1080, 1920, colorFromHex('#0B1020', 215), undefined, 0, 0);
+        const size = ScreenAdapter.fullSize();
+        const overlay = createNode(this.node, 'Overlay', 0, 0, size.width, size.height);
+        drawRect(overlay, size.width, size.height, colorFromHex('#0B1020', 215), undefined, 0, 0);
 
         // 背景板: result_lose_panel.png (源 1076x759, 紫色 difficulty banner)
         // 面板尺寸保持 960x677, 中心 y=80 (用户要求不调整大小)
@@ -197,6 +215,7 @@ export class ResultView extends Component {
     }
 
     private createPillButton(opts: {
+        parent?: Node;
         name: string;
         text: string;
         x: number; y: number;
@@ -207,8 +226,8 @@ export class ResultView extends Component {
         iconSymbol?: string;
         onClick: () => void;
     }): Node {
-        const { name, text, x, y, width, height, fillHex, strokeHex, textHex, iconSymbol, onClick } = opts;
-        const node = createNode(this.node, name, x, y, width, height);
+        const { parent, name, text, x, y, width, height, fillHex, strokeHex, textHex, iconSymbol, onClick } = opts;
+        const node = createNode(parent ?? this.node, name, x, y, width, height);
         // 底部阴影
         const shadow = createNode(node, 'Shadow', 0, -8, width, height);
         drawRect(shadow, width, height, colorFromHex(strokeHex, 200), undefined, 0, height / 2);
@@ -235,78 +254,154 @@ export class ResultView extends Component {
         return node;
     }
 
-    // ============ 胜利画面 (保留原有, 简化) ============
+    // ============ 胜利画面 (新版英文通关页) ============
     private renderWin(handlers: ResultHandlers): void {
-        const overlay = createNode(this.node, 'Overlay', 0, 0, 1080, 1920);
-        drawRect(overlay, 1080, 1920, colorFromHex('#0B1020', 200), undefined, 0, 0);
+        const size = ScreenAdapter.fullSize();
+        const data = handlers.winData ?? {};
+        this.renderWinBackground(data.backgroundPath ?? 'art/bg/levelbg_france', size.width, size.height);
 
-        // 背景板: result_win_panel.png (源 1074x664, 金色 coin level banner)
-        // 替换原 Graphics 主面板, 等比缩放到 920x569, 居中
-        const panelW = 920, panelH = 569;
-        const panel = createNode(this.node, 'Panel', 0, 100, panelW, panelH);
-        const panelSprite = panel.addComponent(Sprite);
-        panelSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/result_win_panel', (frame) => {
-            if (frame) panelSprite.spriteFrame = frame;
-            else drawRect(panel, panelW, panelH, colorFromHex('#162044', 240), colorFromHex('#FFFFFF', 180), 3, 36);
-        });
+        const chestTarget = Math.max(1, data.chestTarget ?? 16);
+        const chestProgress = Math.max(0, Math.min(chestTarget, data.chestProgress ?? 12));
+        const rewardCoins = data.rewardCoins ?? 50;
+        const title = data.title ?? WIN_TITLES[Math.floor(Math.random() * WIN_TITLES.length)];
+        const message = data.message ?? "Incredible win! You're a true match master!";
 
-        // 顶部装饰
-        const decoNode = createNode(panel, 'TopDeco', 0, 210, 320, 110);
-        const decoSprite = decoNode.addComponent(Sprite);
-        decoSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/deco_rainbow', (frame) => { if (frame) decoSprite.spriteFrame = frame; });
+        const content = createNode(this.node, 'WinContent', 0, 0, 1080, 1920);
+        content.setScale(new Vec3(0.88, 0.88, 1));
 
-        const medalNode = createNode(panel, 'Medal', 0, 200, 140, 140);
-        const medalSprite = medalNode.addComponent(Sprite);
-        medalSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/deco_medal', (frame) => { if (frame) medalSprite.spriteFrame = frame; });
+        this.renderStaticTrumpet(content, title);
+        const messageLabel = createLabel(content, 'WinMessage', message, 0, 246, 36, colorFromHex('#FFF0D0'), 920, 72);
+        messageLabel.fontFamily = 'Arial Rounded MT Bold';
 
-        createLabel(panel, 'Title', 'LEVEL CLEAR', 0, 90, 56, colorFromHex('#6AFF8A'), 620, 86);
-        createLabel(panel, 'Tip', 'All tiles matched!', 0, 20, 30, colorFromHex('#FFFFFF'), 620, 54);
+        this.renderChestProgress(content, chestProgress, chestTarget, 0, 70);
+        this.renderCoinReward(content, rewardCoins, 0, -205);
+        this.createHomeStyleButton(content, 'NEXT LEVEL', handlers.onNext);
 
-        this.createRewardIcon(panel, -120, -40, 'art/ui/icon_star');
-        this.createRewardIcon(panel, 0, -40, 'art/ui/icon_trophy');
-        this.createRewardIcon(panel, 120, -40, 'art/ui/icon_star');
-
-        this.createPillButton({
-            name: 'RetryButton', text: '重玩',
-            x: -150, y: -200, width: 240, height: 100,
-            fillHex: '#F4F0E6', strokeHex: '#9A8C7A', textHex: '#3A3A3A',
-            onClick: handlers.onRetry,
-        });
-        this.createPillButton({
-            name: 'NextButton', text: '下一关',
-            x: 150, y: -200, width: 240, height: 100,
-            fillHex: '#4CD96A', strokeHex: '#2C7B3D', textHex: '#FFFFFF',
-            onClick: handlers.onNext,
-        });
-
-        // === Spine 动画 (SPINE_ANIMATION_IDEAS.md 第三节 胜利画面) ===
-        // 1. Trumpet/Appear - 胜利对话框头上 (panel center y=100, panelH=569 → top y≈385)
-        spawnSpineAnim(this.node, SpineAnims.WIN_TRUMPET, 0, 480, 360, { loop: true });
-        // 2. FlowerInFullBloom/Appera - 屏幕 3-5 处随机位置
-        const flowerCount = 3 + Math.floor(Math.random() * 3);  // 3-5
-        for (let i = 0; i < flowerCount; i++) {
-            const fx = -480 + Math.random() * 960;
-            const fy = -800 + Math.random() * 1500;
-            spawnSpineAnim(this.node, SpineAnims.WIN_FLOWER, fx, fy, 280, { autoDestroy: true });
-        }
-        // 3. ClearCelebrateBottom/Celebration - 画面左侧 + 右侧镜像
-        spawnSpineAnim(this.node, SpineAnims.WIN_CELEBRATE, -380, -300, 480, { loop: true });
-        spawnSpineAnim(this.node, SpineAnims.WIN_CELEBRATE, 380, -300, 480, { loop: true, flipX: true });
-    }
-
-    private createRewardIcon(parent: Node, x: number, y: number, iconPath: string): void {
-        const node = createNode(parent, `Reward_${iconPath.split('/').pop()}`, x, y, 80, 80);
-        const sprite = node.addComponent(Sprite);
-        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources(iconPath, (frame) => { if (frame) sprite.spriteFrame = frame; });
-        node.setScale(new Vec3(0.2, 0.2, 1));
-        tween(node)
-            .delay(0.15)
-            .to(0.18, { scale: new Vec3(1.15, 1.15, 1) })
+        tween(content)
+            .to(0.2, { scale: new Vec3(1.04, 1.04, 1) })
             .to(0.1, { scale: new Vec3(1, 1, 1) })
             .start();
+    }
+
+    private renderWinBackground(path: string, width: number, height: number): void {
+        const bg = createNode(this.node, 'WinBackground', 0, 0, width, height);
+        const bgSprite = bg.addComponent(Sprite);
+        bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources(path, (frame) => {
+            if (frame) bgSprite.spriteFrame = frame;
+            else drawRect(bg, width, height, colorFromHex('#1E3046'), undefined, 0, 0);
+        });
+
+        const overlay = createNode(this.node, 'Overlay', 0, 0, width, height);
+        drawRect(overlay, width, height, colorFromHex('#0B1020', 190), undefined, 0, 0);
+    }
+
+    private renderStaticTrumpet(parent: Node, title: string): void {
+        const titleW = 1080;
+        const titleH = Math.round(titleW * 470 / 912);
+        const titleNode = createNode(parent, 'WinTitleArt', 0, 575, titleW, titleH);
+        const sprite = titleNode.addComponent(Sprite);
+        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources('art/ui/result_title', (frame) => { if (frame) sprite.spriteFrame = frame; });
+        this.createStrokeLabel(parent, 'WinTitle', title, 0, 505, 68, 620, 104, '#F6D17A', '#75421E', 3);
+    }
+
+    private createStrokeLabel(parent: Node, name: string, text: string, x: number, y: number, fontSize: number, width: number, height: number, fillHex: string, strokeHex: string, strokeOffset = 3): void {
+        const group = createNode(parent, name, x, y, width, height);
+        const offsets = [[-strokeOffset, 0], [strokeOffset, 0], [0, -strokeOffset], [0, strokeOffset], [-strokeOffset, -strokeOffset], [strokeOffset, strokeOffset]];
+        offsets.forEach(([dx, dy], index) => {
+            const label = createLabel(group, `${name}Stroke_${index}`, text, dx, dy, fontSize, colorFromHex(strokeHex), width, height);
+            label.fontFamily = 'Arial Rounded MT Bold';
+        });
+        const label = createLabel(group, `${name}Text`, text, 0, 0, fontSize, colorFromHex(fillHex), width, height);
+        label.fontFamily = 'Arial Rounded MT Bold';
+    }
+
+    private renderChestProgress(parent: Node, progress: number, target: number, x: number, y: number): void {
+        const width = 620;
+        const height = 54;
+        const group = createNode(parent, 'ChestProgressGroup', x, y, width + 150, 120);
+        const bg = createNode(group, 'ProgressBg', -30, 0, width, height);
+        drawRect(bg, width, height, colorFromHex('#273431', 245), colorFromHex('#D9E9E9', 230), 4, height / 2);
+
+        const segmentCount = target;
+        const gap = 5;
+        const segmentW = (width - 28 - gap * (segmentCount - 1)) / segmentCount;
+        const startX = -30 - width / 2 + 14 + segmentW / 2;
+        for (let i = 0; i < segmentCount; i += 1) {
+            const segment = createNode(group, `ProgressSegment_${i}`, startX + i * (segmentW + gap), 0, segmentW, height - 16);
+            const active = i < progress;
+            drawRect(segment, segmentW, height - 16, colorFromHex(active ? '#5EEB69' : '#1E302D', active ? 255 : 245), undefined, 0, 8);
+            if (active) {
+                segment.setScale(new Vec3(0.15, 1, 1));
+                tween(segment)
+                    .delay(0.03 * i)
+                    .to(0.12, { scale: new Vec3(1, 1, 1) })
+                    .start();
+            }
+        }
+
+        const chestW = 92;
+        const chestH = Math.round(chestW * 372 / 430);
+        const chestNode = createNode(group, 'ChestIcon', width / 2 + 30, 2, chestW, chestH);
+        const chestSprite = chestNode.addComponent(Sprite);
+        chestSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources('art/ui/result_chest_common', (frame) => { if (frame) chestSprite.spriteFrame = frame; });
+    }
+
+    private renderCoinReward(parent: Node, coins: number, x: number, y: number): void {
+        const boxW = 640;
+        const boxH = Math.round(boxW * 559 / 1712);
+        const box = createNode(parent, 'CoinRewardBox', x, y, boxW, boxH);
+        const sprite = box.addComponent(Sprite);
+        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources('art/ui/result_coins_box', (frame) => { if (frame) sprite.spriteFrame = frame; });
+
+        this.createStrokeLabel(box, 'CoinAmount', `x${coins}`, 150, -2, 62, 210, 100, '#FFFFFF', '#22252B', 2);
+    }
+
+    private drawRewardFrame(node: Node, width: number, height: number): void {
+        const g = node.getComponent(Graphics) ?? node.addComponent(Graphics);
+        const x = -width / 2;
+        const y = -height / 2;
+        const topR = 56;
+        const bottomR = 28;
+        g.clear();
+        g.fillColor = colorFromHex('#10131A', 118);
+        g.strokeColor = colorFromHex('#E9F0FF', 235);
+        g.lineWidth = 5;
+        g.moveTo(x + bottomR, y);
+        g.lineTo(x + width - bottomR, y);
+        g.quadraticCurveTo(x + width, y, x + width, y + bottomR);
+        g.lineTo(x + width, y + height - topR);
+        g.quadraticCurveTo(x + width, y + height, x + width - topR, y + height);
+        g.lineTo(x + topR, y + height);
+        g.quadraticCurveTo(x, y + height, x, y + height - topR);
+        g.lineTo(x, y + bottomR);
+        g.quadraticCurveTo(x, y, x + bottomR, y);
+        g.close();
+        g.fill();
+        g.stroke();
+    }
+
+    private createHomeStyleButton(parent: Node, text: string, onClick: () => void): Node {
+        const cfg = UI_LAYOUT.home.playButton;
+        const w = ScreenAdapter.responsiveWidth(cfg.width, cfg.horizontalPadding, cfg.minWidth);
+        const h = cfg.height;
+        const node = createNode(parent, 'NextButton', cfg.x, cfg.y, w, h);
+        node.setScale(new Vec3(cfg.scale, cfg.scale, 1));
+        node.addComponent(Button);
+        bindPressScale(node, 0.94);
+
+        const bgNode = createNode(node, 'PlayBg', 0, 0, w, h);
+        const bgSprite = bgNode.addComponent(Sprite);
+        bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        bgSprite.type = Sprite.Type.SIMPLE;
+        loadSpriteFrameFromResources('art/ui/home/btn_play_clean_v4', (frame) => { if (frame) bgSprite.spriteFrame = frame; });
+
+        const label = createLabel(node, 'PlayText', text, 0, Math.round(h * 0.03), Math.round(h * 0.37), colorFromHex('#FFFFFF'), w, h);
+        label.fontFamily = 'Arial Rounded MT Bold';
+        node.on(Node.EventType.TOUCH_END, onClick);
+        return node;
     }
 }

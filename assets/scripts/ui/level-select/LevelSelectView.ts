@@ -1,18 +1,59 @@
-import { _decorator, Button, Component, Node, ScrollView, Sprite, view } from 'cc';
-import { GAME_CONFIG } from '../../core/Constants';
+import { _decorator, Button, Component, Node, ScrollView, Sprite, SpriteFrame, Vec3 } from 'cc';
 import { LevelId } from '../../core/Types';
 import { ChapterModel } from '../../data/models/ChapterModel';
+import { ScreenAdapter } from '../common/ScreenAdapter';
+import { UI_LAYOUT } from '../common/UILayoutConfig';
 import {
     bindPressScale,
     colorFromHex,
     createLabel,
     createNode,
-    drawCircle,
     drawRect,
+    ensureTransform,
     loadSpriteFrameFromResources,
 } from '../common/UiFactory';
 
 const { ccclass } = _decorator;
+
+const MAP_FONT_FAMILY = 'Arial Rounded MT Bold';
+
+const CHAPTER_NAMES: Record<string, string> = {
+    france: 'France',
+    argentina: 'Argentina',
+    sweden: 'Sweden',
+    usa: 'United States',
+};
+
+const CHAPTER_THUMB_IMAGES: Record<string, string[]> = {
+    france: [
+        'art/ui/map/chapter_thumbs/france_1',
+        'art/ui/map/chapter_thumbs/france_2',
+        'art/ui/map/chapter_thumbs/france_3',
+    ],
+    argentina: [
+        'art/ui/map/chapter_thumbs/argentina_1',
+        'art/ui/map/chapter_thumbs/argentina_2',
+        'art/ui/map/chapter_thumbs/argentina_3',
+        'art/ui/map/chapter_thumbs/argentina_4',
+        'art/ui/map/chapter_thumbs/argentina_5',
+    ],
+    sweden: [
+        'art/ui/map/chapter_thumbs/sweden_1',
+        'art/ui/map/chapter_thumbs/sweden_2',
+        'art/ui/map/chapter_thumbs/sweden_3',
+        'art/ui/map/chapter_thumbs/sweden_4',
+        'art/ui/map/chapter_thumbs/sweden_5',
+        'art/ui/map/chapter_thumbs/sweden_6',
+    ],
+    usa: [
+        'art/ui/map/chapter_thumbs/usa_1',
+        'art/ui/map/chapter_thumbs/usa_2',
+        'art/ui/map/chapter_thumbs/usa_3',
+        'art/ui/map/chapter_thumbs/usa_4',
+        'art/ui/map/chapter_thumbs/usa_5',
+        'art/ui/map/chapter_thumbs/usa_6',
+    ],
+};
 
 export interface MapHandlers {
     onBack: () => void;
@@ -37,6 +78,19 @@ interface ChapterDisplay {
 export class LevelSelectView extends Component {
     private handlers: MapHandlers | null = null;
     private chapters: ChapterDisplay[] = [];
+
+    protected onEnable(): void {
+        ScreenAdapter.onResize(this.handleResize, this);
+    }
+
+    protected onDisable(): void {
+        ScreenAdapter.offResize(this.handleResize, this);
+    }
+
+    private handleResize = (): void => {
+        if (!this.node.activeInHierarchy || this.chapters.length === 0) return;
+        this.rebuild();
+    };
 
     bind(handlers: MapHandlers): void {
         this.handlers = handlers;
@@ -63,18 +117,26 @@ export class LevelSelectView extends Component {
     private rebuild(): void {
         this.node.removeAllChildren();
 
-        // 蓝色背景
-        const bg = createNode(this.node, 'MapBg', 0, 0, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight);
-        drawRect(bg, GAME_CONFIG.designWidth, GAME_CONFIG.designHeight, colorFromHex('#3A6BB8'), undefined, 0, 0);
+        // 地图页背景
+        const bgSize = ScreenAdapter.fullSize();
+        const bgColor = createNode(this.node, 'MapBgColor', 0, 0, bgSize.width, bgSize.height);
+        drawRect(bgColor, bgSize.width, bgSize.height, colorFromHex('#3A6BB8'), undefined, 0, 0);
+        const bg = createNode(this.node, 'MapBg', 0, 0, bgSize.width, bgSize.height);
+        const bgSprite = bg.addComponent(Sprite);
+        bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources(UI_LAYOUT.map.backgroundPath, (frame) => {
+            if (frame) bgSprite.spriteFrame = frame;
+        });
 
         // 顶部条：返回按钮 + LOGO
-        const topY = view.getVisibleSize().height / 2 - 150;   // v1.5.7：安全缝 120→150 进一步避让刘海
-        const edgeX = view.getVisibleSize().width / 2 - 70;   // 适配窄屏
-        this.makeBackButton(-edgeX, topY);
-        const logoNode = createNode(this.node, 'MapLogo', 0, topY, 380, 100);
+        const topCfg = UI_LAYOUT.map.topBar;
+        const topY = ScreenAdapter.topY(topCfg.topInset);
+        this.makeBackButton(ScreenAdapter.leftX(topCfg.leftInset), topY, topCfg.backScale);
+        const logoNode = createNode(this.node, 'MapLogo', topCfg.logoX, topY + topCfg.logoYOffset, topCfg.logoWidth, topCfg.logoHeight);
+        logoNode.setScale(new Vec3(topCfg.logoScale, topCfg.logoScale, 1));
         const logoSprite = logoNode.addComponent(Sprite);
         logoSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/logo', (frame) => {
+        loadSpriteFrameFromResources('art/ui/home/logo_clean_v4', (frame) => {
             if (frame) logoSprite.spriteFrame = frame;
         });
 
@@ -82,20 +144,17 @@ export class LevelSelectView extends Component {
         this.buildChapterScroll();
     }
 
-    private makeBackButton(x: number, y: number): void {
-        const radius = 38;
-        const node = createNode(this.node, 'MapBack', x, y, radius * 2 + 12, radius * 2 + 12);
+    private makeBackButton(x: number, y: number, scale = 1): void {
+        const size = UI_LAYOUT.map.topBar.buttonSize;
+        const node = createNode(this.node, 'MapBack', x, y, size, size);
+        node.setScale(new Vec3(scale, scale, 1));
         node.addComponent(Button);
         bindPressScale(node, 0.9);
         node.on(Node.EventType.TOUCH_END, () => this.handlers?.onBack());
-        drawCircle(createNode(node, 'Shadow', 0, -3), radius, colorFromHex('#1F2A50', 130));
-        drawCircle(node, radius, colorFromHex('#3D4E78', 230), colorFromHex('#FFFFFF', 200), 2);
 
-        const iconNode = createNode(node, 'Icon', 0, 2, 44, 44);
-        const sp = iconNode.addComponent(Sprite);
+        const sp = node.addComponent(Sprite);
         sp.sizeMode = Sprite.SizeMode.CUSTOM;
-        sp.color = colorFromHex('#FFFFFF');
-        loadSpriteFrameFromResources('art/ui/hud_back', (frame) => {
+        loadSpriteFrameFromResources('art/ui/home/icon_back_crisp_128', (frame) => {
             if (frame) sp.spriteFrame = frame;
         });
     }
@@ -105,106 +164,83 @@ export class LevelSelectView extends Component {
      * 卡片高 380，间距 30，3 章节总高 ~1230，留 buffer。
      */
     private buildChapterScroll(): void {
-        const viewW = 980;
-        const viewH = 1500;
-        // 滚动视图主体（中心 y 略偏下，不挡顶部）
-        const scrollNode = createNode(this.node, 'MapScroll', 0, -80, viewW, viewH);
+        const cfg = UI_LAYOUT.map.scroll;
+        const cardCfg = UI_LAYOUT.map.card;
+        const viewW = ScreenAdapter.contentWidth(cfg.horizontalPadding, cfg.maxWidth, cfg.minWidth);
+        const viewH = ScreenAdapter.contentHeight(cfg.verticalPadding, cfg.maxHeight, cfg.minHeight);
+        const cardW = Math.max(220, viewW - cfg.cardHorizontalInset);
+        const scrollNode = createNode(this.node, 'MapScroll', cfg.x, cfg.y, viewW, viewH);
         const scrollView = scrollNode.addComponent(ScrollView);
         scrollView.vertical = true;
         scrollView.horizontal = false;
 
-        // ScrollView 需要 view 子节点（mask 区）和 content 子节点
-        const view = createNode(scrollNode, 'view', 0, 0, viewW, viewH);
-        view.layer = scrollNode.layer;
-        // mask 简化：直接用 UITransform 做裁切边界
+        const scrollViewport = createNode(scrollNode, 'view', 0, 0, viewW, viewH);
+        scrollViewport.layer = scrollNode.layer;
         const cardCount = this.chapters.length;
-        const cardH = 380;
-        const gap = 30;
-        const totalH = cardCount * cardH + (cardCount - 1) * gap + 60;
+        const cardH = Math.round(Math.max(cardCfg.minHeight, Math.min(cardCfg.maxHeight, cardW * cardCfg.heightRatio)));
+        const gap = cardCfg.gap;
+        const totalH = cardCount * cardH + (cardCount - 1) * gap + 32;
 
-        const content = createNode(view, 'content', 0, 0, viewW, totalH);
-        // ScrollView 默认从 content 顶部开始，我们手工把每张卡放在合适位置
-        // 设计坐标系：content 中心(0,0)，向上 y 增大
-        // 顶部第一张卡片中心 y = totalH/2 - cardH/2 - 30
-        let curY = totalH / 2 - cardH / 2 - 30;
+        const content = createNode(scrollViewport, 'content', 0, 0, viewW, totalH);
+        let curY = totalH / 2 - cardH / 2 - 16;
         this.chapters.forEach((chapterInfo) => {
-            this.buildChapterCard(content, 0, curY, chapterInfo);
+            this.buildChapterCard(content, 0, curY, chapterInfo, cardW, cardH);
             curY -= cardH + gap;
         });
 
         scrollView.content = content;
     }
 
-    private buildChapterCard(parent: Node, x: number, y: number, info: ChapterDisplay): void {
-        const cardW = 920;
-        const cardH = 360;
+    private buildChapterCard(parent: Node, x: number, y: number, info: ChapterDisplay, cardW: number, cardH: number): void {
+        const cfg = UI_LAYOUT.map.card;
         const card = createNode(parent, `Chapter_${info.chapter.id}`, x, y, cardW, cardH);
+        drawRect(card, cardW, cardH, colorFromHex('#5A8FD8', cfg.bgAlpha), colorFromHex('#FFFFFF', 90), 1, cfg.radius);
 
-        // 卡片底（半透明浅蓝）
-        drawRect(card, cardW, cardH, colorFromHex('#5A8FD8', 230), colorFromHex('#FFFFFF', 200), 3, 28);
-
-        // 章节标题
-        createLabel(
+        const range = info.chapter.levelRange;
+        const titleLabel = createLabel(
             card,
             'ChapterTitle',
-            `${info.chapter.flagEmoji ?? ''} ${info.chapter.name}`,
+            CHAPTER_NAMES[info.chapter.id] ?? info.chapter.name,
             0,
-            120,
-            48,
+            cardH * cfg.titleYRatio,
+            cfg.titleFontSize,
             colorFromHex('#FFFFFF'),
             cardW,
-            70,
+            Math.round(cardH * 0.18),
         );
-        // 关卡范围胶囊
-        const rangeNode = createNode(card, 'RangeCap', 0, 50, 280, 56);
-        drawRect(rangeNode, 280, 56, colorFromHex('#FFE9B0'), colorFromHex('#A57833'), 2, 28);
-        const range = info.chapter.levelRange;
-        createLabel(rangeNode, 'RangeText', `关卡 ${range[0]}-${range[1]}`, 0, 0, 28, colorFromHex('#7A4A1E'), 280, 56);
+        titleLabel.fontFamily = MAP_FONT_FAMILY;
 
-        // 缩略图（5 张并排，已通关彩色，未通关灰色 + 锁）
-        const thumbStartX = -cardW / 2 + 110;
-        const thumbW = 130;
-        const thumbH = 140;
-        const thumbGap = 30;
-        const thumbY = -90;
-        const sampleCount: number = 5;
-        // 章节 → 地标缩略图索引映射（从 chap1/2 中精选）
-        // chap1_010 巴黎钟楼 / chap1_011 罗马斗兽场 / chap1_009 红屋顶 / chap1_001 瀑布 / chap1_028 白教堂
-        // chap1_034 北极冰川 / chap1_028 山谷 / chap1_038 海湾 / chap1_004 富士山 / chap1_017 哥特教堂
-        // chap2_055 富士山 / chap2_004 自由女神 / chap2_046 比萨斜塔 / chap2_058 新天鹅堡 / chap2_009 红屋小镇
-        const thumbIdsByChapter: Record<string, string[]> = {
-            france: ['art/ui/map/chap1_010', 'art/ui/map/chap1_011', 'art/ui/map/chap1_009', 'art/ui/map/chap1_017', 'art/ui/map/chap1_023'],
-            argentina: ['art/ui/map/chap1_001', 'art/ui/map/chap1_016', 'art/ui/map/chap1_021', 'art/ui/map/chap1_024', 'art/ui/map/chap1_036'],
-            sweden: ['art/ui/map/chap1_034', 'art/ui/map/chap1_007', 'art/ui/map/chap2_004', 'art/ui/map/chap2_058', 'art/ui/map/chap2_046'],
-        };
-        const thumbIds = thumbIdsByChapter[info.chapter.id] ?? [];
+        const rangeNode = createNode(card, 'RangeCap', 0, cardH * cfg.rangeYRatio, cfg.rangeWidth, cfg.rangeHeight);
+        drawRect(rangeNode, cfg.rangeWidth, cfg.rangeHeight, colorFromHex('#FFE9B0'), undefined, 0, cfg.rangeHeight / 2);
+        const rangeLabel = createLabel(rangeNode, 'RangeText', `LEVEL ${range[0]}-${range[1]}`, 0, 0, cfg.rangeFontSize, colorFromHex('#7A4A1E'), cfg.rangeWidth, cfg.rangeHeight);
+        rangeLabel.fontFamily = MAP_FONT_FAMILY;
 
-        // 该章节内 5 个采样关卡：均匀分布
-        const span = range[1] - range[0];
+        const thumbIds = CHAPTER_THUMB_IMAGES[info.chapter.id] ?? [info.chapter.mapThumbnail ?? info.chapter.backgroundImage];
+        const levelCount = Math.max(1, range[1] - range[0] + 1);
+        const sampleCount = Math.min(levelCount, thumbIds.length);
+        const thumbScale = sampleCount >= 6 ? 0.84 : 1;
+        const thumbW = Math.round(cfg.thumbnailWidth * thumbScale);
+        const thumbH = Math.round(cfg.thumbnailHeight * thumbScale);
+        const thumbGap = Math.round(cfg.thumbnailGap * thumbScale);
+        const thumbStartX = -((sampleCount - 1) * (thumbW + thumbGap)) / 2;
+        const thumbY = cardH * cfg.thumbnailYRatio;
         for (let i = 0; i < sampleCount; i += 1) {
-            const t = sampleCount === 1 ? 0 : i / (sampleCount - 1);
-            const sampleLevelId = range[0] + Math.round(span * t);
-            const cleared = sampleLevelId <= info.clearedMaxLevel;
-            const locked = info.locked;
             const tx = thumbStartX + i * (thumbW + thumbGap);
-            const thumbPath = thumbIds[i] ?? info.chapter.mapThumbnail ?? info.chapter.backgroundImage;
-            this.buildThumbnail(card, tx, thumbY, thumbW, thumbH, thumbPath, sampleLevelId, locked, cleared);
+            this.buildThumbnail(card, tx, thumbY, thumbW, thumbH, thumbIds[i], range[0] + i, info.locked);
         }
 
-        // 整张卡可点：锁定时只 toast，解锁时进入章节首关
         if (!info.locked) {
             card.addComponent(Button);
             bindPressScale(card, 0.98);
-            card.on(Node.EventType.TOUCH_END, () => {
-                // 进入该章节"当前应玩"的关卡：clearedMaxLevel + 1，但不能超过 levelRange[1]
+            card.on(Node.EventType.TOUCH_END, (event: EventTouch) => {
+                let cursor: Node | null = event.target as Node | null;
+                while (cursor && cursor !== card) {
+                    if (cursor.name.startsWith('Thumb_')) return;
+                    cursor = cursor.parent;
+                }
                 const next = Math.min(range[1], Math.max(range[0], info.clearedMaxLevel + 1));
                 this.handlers?.onSelectLevel(next);
             });
-        } else {
-            // 锁定章节做半透明遮罩
-            const veil = createNode(card, 'LockedVeil', 0, 0, cardW, cardH);
-            drawRect(veil, cardW, cardH, colorFromHex('#0E1F3D', 180), undefined, 0, 28);
-            createLabel(veil, 'LockedText', '🔒 锁定', 0, 0, 60, colorFromHex('#FFFFFF', 240), cardW, cardH);
         }
     }
 
@@ -215,38 +251,50 @@ export class LevelSelectView extends Component {
         w: number,
         h: number,
         thumbPath: string,
-        sampleLevelId: LevelId,
+        levelId: LevelId,
         locked: boolean,
-        cleared: boolean,
     ): void {
-        const node = createNode(parent, `Thumb_${sampleLevelId}`, x, y, w, h);
-        drawRect(node, w, h, colorFromHex('#FFFFFF', 230), colorFromHex('#2C3D6E', 200), 2, 16);
+        const cfg = UI_LAYOUT.map.card;
+        const node = createNode(parent, `Thumb_${Math.round(x)}_${Math.round(y)}`, x, y, w, h);
+        drawRect(node, w, h, colorFromHex('#FFFFFF', 235), colorFromHex('#FFFFFF', 235), 1, cfg.radius);
 
-        // 缩略图（按章节预设的精选地标）
-        const inner = createNode(node, 'Inner', 0, 6, w - 16, h - 36);
+        const innerW = Math.max(8, w * cfg.thumbnailInnerScale);
+        const innerH = Math.max(8, h * cfg.thumbnailInnerScale);
+        const inner = createNode(node, 'Inner', 0, 0, innerW, innerH);
         const sp = inner.addComponent(Sprite);
         sp.sizeMode = Sprite.SizeMode.CUSTOM;
         loadSpriteFrameFromResources(thumbPath, (frame) => {
-            if (frame) sp.spriteFrame = frame;
+            if (frame) this.applySpriteFrameContain(sp, frame, innerW, innerH);
         });
+        const overlay = createNode(node, 'ThumbOverlay', 0, 0, innerW, innerH);
+        drawRect(overlay, innerW, innerH, colorFromHex('#2F6BFF', cfg.thumbnailOverlayAlpha), undefined, 0, cfg.radius);
 
-        // 锁定/未通关：盖灰色遮罩
-        if (locked || !cleared) {
-            const veil = createNode(node, 'ThumbVeil', 0, 6, w - 16, h - 36);
-            drawRect(veil, w - 16, h - 36, colorFromHex('#000000', locked ? 160 : 80), undefined, 0, 8);
-            if (locked) {
-                createLabel(veil, 'Lock', '🔒', 0, 0, 44, colorFromHex('#FFFFFF', 240), w, h);
-            }
+        if (!locked) {
+            node.addComponent(Button);
+            bindPressScale(node, 0.96);
+            node.on(Node.EventType.TOUCH_END, () => {
+                this.handlers?.onSelectLevel(levelId);
+            });
         }
 
-        // 底部关号
-        createLabel(node, 'LevelNum', String(sampleLevelId), 0, -h / 2 + 18, 22, colorFromHex('#2C3D6E'), w, 32);
-
-        // 已通关角标
-        if (cleared) {
-            const badge = createNode(node, 'Cleared', w / 2 - 18, h / 2 - 18, 36, 36);
-            drawCircle(badge, 16, colorFromHex('#5DBE3F'), colorFromHex('#FFFFFF'), 2);
-            createLabel(badge, 'Check', '✓', 0, 1, 22, colorFromHex('#FFFFFF'), 36, 36);
+        if (locked) {
+            const veil = createNode(node, 'ThumbLockVeil', 0, 0, innerW, innerH);
+            drawRect(veil, innerW, innerH, colorFromHex('#0E1F3D', 145), undefined, 0, cfg.radius);
+            const lock = createNode(veil, 'LockIcon', 0, 0, cfg.lockIconSize, cfg.lockIconSize);
+            const lockSprite = lock.addComponent(Sprite);
+            lockSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+            loadSpriteFrameFromResources('art/ui/map/icon_lock', (frame) => {
+                if (frame) lockSprite.spriteFrame = frame;
+            });
         }
+    }
+
+    private applySpriteFrameContain(sprite: Sprite, frame: SpriteFrame, maxWidth: number, maxHeight: number): void {
+        sprite.spriteFrame = frame;
+        const original = frame.originalSize;
+        const sourceWidth = Math.max(1, original.width || maxWidth);
+        const sourceHeight = Math.max(1, original.height || maxHeight);
+        const scale = Math.min(maxWidth / sourceWidth, maxHeight / sourceHeight);
+        ensureTransform(sprite.node, sourceWidth * scale, sourceHeight * scale);
     }
 }

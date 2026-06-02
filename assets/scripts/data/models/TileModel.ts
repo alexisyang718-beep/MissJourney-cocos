@@ -25,6 +25,10 @@ export interface TileRuntimeModel extends TileConfig {
     icon: string;
     iconAsset?: string;
     color: string;
+    /** 本关内稳定匹配键；不依赖 kiwi/flower 等语义 type 名 */
+    matchKey: string;
+    /** 金色 tile 的兜底目标匹配键 */
+    goldenTargetMatchKey?: string;
     layoutX: number;
     layoutY: number;
     clickable: boolean;
