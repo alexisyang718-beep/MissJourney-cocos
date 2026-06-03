@@ -1,4 +1,4 @@
-import { Button, Color, Graphics, ImageAsset, Label, Node, resources, SpriteFrame, Texture2D, tween, UITransform, Vec3 } from 'cc';
+import { Button, Color, Graphics, ImageAsset, Label, Node, resources, SpriteFrame, Texture2D, Tween, tween, UITransform, Vec3 } from 'cc';
 
 export function colorFromHex(hex: string, alpha = 255): Color {
     const raw = hex.replace('#', '').trim();
@@ -103,9 +103,9 @@ export function createRoundButton(parent: Node, name: string, icon: string, x: n
 }
 
 export function bindPressScale(node: Node, pressedScale = 0.92): void {
-    let baseScale = node.scale.clone();
+    const baseScale = node.scale.clone();
     node.on(Node.EventType.TOUCH_START, () => {
-        baseScale = node.scale.clone();
+        Tween.stopAllByTarget(node);
         tween(node).to(0.06, { scale: new Vec3(baseScale.x * pressedScale, baseScale.y * pressedScale, baseScale.z) }).start();
     });
     node.on(Node.EventType.TOUCH_CANCEL, () => tween(node).to(0.08, { scale: baseScale }).start());
