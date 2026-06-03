@@ -1,5 +1,5 @@
 import { _decorator, Component, EventTouch, Input, Node, Sprite, UITransform, Vec3, director, input, tween } from 'cc';
-import { calcLevelWinCoins, GAME_CONFIG } from '../../core/Constants';
+import { calcLevelWinCoins, ECONOMY_CONFIG, GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { resolveLevelTheme } from '../../config/LevelThemeResolver';
 import { GameState } from '../../core/GameState';
@@ -416,15 +416,23 @@ export class LevelFlowController extends Component {
             return { success: false, type, message: this.session.message };
         }
 
+        // 优先消耗免费次数，库存为0时走金币购买
         const consumedInventory = this.session.consumeBooster(type);
+        let paidWithCoins = false;
         if (!consumedInventory) {
-            this.syncSnapshot(`No ${type} left.`);
-            return { success: false, type, message: this.session.message };
+            const price = ECONOMY_CONFIG.boosterPrice[type] ?? 999;
+            if (!ProgressRepository.hasCoins(price)) {
+                this.syncSnapshot(`Not enough coins (need ${price}).`);
+                return { success: false, type, message: this.session.message };
+            }
+            ProgressRepository.spendCoins(price);
+            director.emit(EventKeys.CoinsChanged, { coins: ProgressRepository.getCoins(), delta: -price, reason: `booster-${type}` });
+            paidWithCoins = true;
         }
         this.updateHud();
 
         if (type === 'hint') {
-            return this.useHintClear3();
+            return this.useHintClear3(paidWithCoins);
         }
 
         if (type === 'shuffle') {
@@ -436,7 +444,7 @@ export class LevelFlowController extends Component {
 
         const restored = this.slot.undoLast();
         if (!restored) {
-            this.session.refundBooster(type);
+            this.refundBoosterOrCoins(type, paidWithCoins);
             this.syncSnapshot('Nothing to undo.');
             return { success: false, type, message: this.session.message };
         }
@@ -446,15 +454,26 @@ export class LevelFlowController extends Component {
         return { success: true, type, message: this.session.message };
     }
 
+    /** 退款：免费次数退回次数，金币购买退回金币 */
+    private refundBoosterOrCoins(type: BoosterType, paidWithCoins: boolean): void {
+        if (paidWithCoins) {
+            const price = ECONOMY_CONFIG.boosterPrice[type] ?? 0;
+            const coins = ProgressRepository.addCoins(price);
+            director.emit(EventKeys.CoinsChanged, { coins, delta: price, reason: `booster-refund-${type}` });
+        } else {
+            this.session.refundBooster(type);
+        }
+    }
+
     /**
      * Hint 道具改为 Clear3：取托盘最左 1 个 tile 的 matchKey，凑齐 3 个同 matchKey 消除。
      * 优先从托盘拿，不够从棋盘补；凑不够 3 个则退款失败。
      */
-    private useHintClear3(): BoosterUseResult {
+    private useHintClear3(paidWithCoins = false): BoosterUseResult {
         const type: BoosterType = 'hint';
 
         if (this.slot.getCount() < 1) {
-            this.session.refundBooster(type);
+            this.refundBoosterOrCoins(type, paidWithCoins);
             this.syncSnapshot('Tray is empty.');
             return { success: false, type, message: this.session.message };
         }
@@ -462,7 +481,7 @@ export class LevelFlowController extends Component {
         const leftmostId = this.slot.getTileIds()[0];
         const leftmostTile = this.slot.getTileById(leftmostId);
         if (!leftmostTile) {
-            this.session.refundBooster(type);
+            this.refundBoosterOrCoins(type, paidWithCoins);
             this.syncSnapshot('Tray error.');
             return { success: false, type, message: this.session.message };
         }
@@ -483,7 +502,7 @@ export class LevelFlowController extends Component {
             : [];
 
         if (slotKillIds.length + boardKillIds.length < need) {
-            this.session.refundBooster(type);
+            this.refundBoosterOrCoins(type, paidWithCoins);
             this.syncSnapshot(`Not enough ${targetMatchKey} tiles.`);
             return { success: false, type, message: this.session.message };
         }
