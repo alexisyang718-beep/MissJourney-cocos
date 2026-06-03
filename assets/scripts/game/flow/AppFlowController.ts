@@ -9,6 +9,7 @@ import { LevelSelectView } from '../../ui/level-select/LevelSelectView';
 import { SettingsModal } from '../../ui/common/SettingsModal';
 import { ProfileModal } from '../../ui/common/ProfileModal';
 import { ScreenAdapter } from '../../ui/common/ScreenAdapter';
+import { ShopView } from '../../ui/shop/ShopView';
 import { LevelFlowController } from './LevelFlowController';
 
 const { ccclass } = _decorator;
@@ -43,6 +44,8 @@ export class AppFlowController extends Component {
     private settingsModal!: SettingsModal;
     private profileModal!: ProfileModal;
     private profileRoot!: Node;
+    private shopRoot!: Node;
+    private shopView!: ShopView;
 
     private currentScene: AppScene = 'home';
 
@@ -62,7 +65,7 @@ export class AppFlowController extends Component {
 
     private handleResize = (): void => {
         ScreenAdapter.applyFullscreen(this.node);
-        [this.homeRoot, this.mapRoot, this.gameRoot, this.settingsRoot, this.profileRoot]
+        [this.homeRoot, this.mapRoot, this.gameRoot, this.settingsRoot, this.profileRoot, this.shopRoot]
             .filter(Boolean)
             .forEach((root) => ScreenAdapter.applyFullscreen(root));
     };
@@ -91,6 +94,11 @@ export class AppFlowController extends Component {
         this.profileRoot.setSiblingIndex(51);
         this.profileModal = this.profileRoot.addComponent(ProfileModal);
         this.profileRoot.active = false;
+
+        this.shopRoot = ScreenAdapter.createFullscreenNode(this.node, 'ShopRoot');
+        this.shopRoot.setSiblingIndex(52);
+        this.shopView = this.shopRoot.addComponent(ShopView);
+        this.shopRoot.active = false;
     }
 
     private async boot(): Promise<void> {
@@ -98,13 +106,15 @@ export class AppFlowController extends Component {
         await ChapterRepository.loadAll();
         this.bindHome();
         this.bindMap();
-        // 监听游戏内 HUD 设置按钮
+        // 监听全局设置/商城入口
         director.on(EventKeys.AppOpenSettings, this.openSettings, this);
+        director.on(EventKeys.AppOpenShop, this.openShop, this);
         this.goHome();
     }
 
     protected onDestroy(): void {
         director.off(EventKeys.AppOpenSettings, this.openSettings, this);
+        director.off(EventKeys.AppOpenShop, this.openShop, this);
     }
 
     private bindHome(): void {
@@ -112,7 +122,7 @@ export class AppFlowController extends Component {
             onPlay: (levelId) => { void this.startLevel(levelId); },
             onOpenMap: () => this.goMap(),
             onOpenSettings: () => this.openSettings(),
-            onShop: () => { /* v1.5 占位，HomeView 内自行 toast */ },
+            onShop: () => this.openShop(),
             onOpenProfile: () => this.openProfile(),
         });
     }
@@ -202,6 +212,16 @@ export class AppFlowController extends Component {
                 this.profileRoot.active = false;
                 // 关闭后重新刷首页头像（ProfileStore 已在弹窗内 save）
                 this.homeView.refreshAvatar();
+            },
+        });
+    }
+
+    private openShop(): void {
+        this.shopRoot.active = true;
+        this.shopView.show({
+            onClose: () => {
+                this.shopView.hide();
+                this.shopRoot.active = false;
             },
         });
     }

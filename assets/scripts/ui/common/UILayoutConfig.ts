@@ -54,8 +54,8 @@ export const UI_LAYOUT = {
             titleHeight: sy(56),
         },
         levelSwitch: {
-            prevX: sx(-60),
-            nextX: sx(60),
+            prevX: sx(-50),
+            nextX: sx(50),
             buttonSize: smin(46),
             radius: smin(10),
             fontSize: smin(10),

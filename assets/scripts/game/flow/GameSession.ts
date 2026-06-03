@@ -1,3 +1,6 @@
+import { director } from 'cc';
+import { calcLevelWinCoins } from '../../core/Constants';
+import { EventKeys } from '../../core/EventKeys';
 import { GameState } from '../../core/GameState';
 import { BoosterType, ChapterId, LevelId, TileId } from '../../core/Types';
 import { BoosterConfig, BoosterInventory } from '../../data/models/BoosterModel';
@@ -85,6 +88,9 @@ export class GameSession {
         this.state = win ? GameState.Win : GameState.Lose;
         if (win && this.level) {
             ProgressRepository.markLevelCleared(this.level.id, { moves: this.moves });
+            const delta = calcLevelWinCoins(this.level.id);
+            const coins = ProgressRepository.addCoins(delta);
+            director.emit(EventKeys.CoinsChanged, { coins, delta, reason: 'level-win' });
         }
     }
 

@@ -199,7 +199,7 @@
     },
     {
       "id": "L018_T019",
-      "type": "golden",
+      "type": "apple",
       "row": 4,
       "col": 1,
       "layer": 0
@@ -269,14 +269,14 @@
     },
     {
       "id": "L018_T029",
-      "type": "golden",
+      "type": "apple",
       "row": 6,
       "col": 0,
       "layer": 0
     },
     {
       "id": "L018_T030",
-      "type": "golden",
+      "type": "apple",
       "row": 6,
       "col": 1,
       "layer": 0
@@ -311,7 +311,7 @@
     },
     {
       "id": "L018_T035",
-      "type": "golden",
+      "type": "ginkgo",
       "row": 1,
       "col": 0,
       "layer": 1
@@ -381,7 +381,7 @@
     },
     {
       "id": "L018_T045",
-      "type": "golden",
+      "type": "ginkgo",
       "row": 4,
       "col": 3,
       "layer": 1
@@ -437,7 +437,7 @@
     },
     {
       "id": "L018_T053",
-      "type": "golden",
+      "type": "ginkgo",
       "row": 3,
       "col": 0,
       "layer": 2

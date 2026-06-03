@@ -166,7 +166,8 @@ export class BoardManager extends Component {
      * v1.5.2：播放 tile 飞入槽位的贝塞尔动画（从 feat/ui 移植，与上方 playFlyToSlot 合并保留）
      */
     shuffleRemaining(): void {
-        const alive = this.tiles.filter((tile) => !tile.removed && !tile.selected);
+        // 金色 tile 不参与洗牌；它的特殊逻辑依赖 type/matchKey 保持为 golden。
+        const alive = this.tiles.filter((tile) => !tile.removed && !tile.selected && !tile.golden);
         if (alive.length === 0) return;
         const visuals = alive.map((tile) => ({
             type: tile.type,
@@ -336,6 +337,11 @@ export class BoardManager extends Component {
     getRemainingCount(): number {
         // 已飞入槽内但尚未完成结算的 tile，视觉上已经离开棋盘，不应继续计入剩余数量。
         return this.tiles.filter((tile) => !tile.removed && !tile.selected).length;
+    }
+
+    /** 棋盘上仍存活的非金色 tile 数量。 */
+    countAliveNonGolden(): number {
+        return this.tiles.filter((tile) => !tile.removed && !tile.selected && !tile.golden).length;
     }
 
     pickNearestAtRootPosition(rootX: number, rootY: number): TileRuntimeModel | null {
@@ -539,8 +545,10 @@ export class BoardManager extends Component {
         // 先把每张 tile 归一化到 tileSize=1 的坐标系，再整体减去 bbox 中心。
         // 这样不管一行 6/7/8 个、golden 临时增加层、小猪 2x2，都能保证视觉 bbox 居中。
         const ratio = this.getTileStepRatio();
-        const centerXUnit = tile.col * ratio + tile.layer * ratio / 2;
-        const centerYUnit = -tile.row * ratio + tile.layer * ratio / 2;
+        // 金色 tile 需要 100% 盖在目标牌上：layer 仍高一层，但 stagger 计算按 target 层处理。
+        const staggerLayer = (tile.golden && tile.goldenTargetId) ? tile.layer - 1 : tile.layer;
+        const centerXUnit = tile.col * ratio + staggerLayer * ratio / 2;
+        const centerYUnit = -tile.row * ratio + staggerLayer * ratio / 2;
         const px = (centerXUnit - this.layoutCenterXUnit) * this.currentTileSize;
         const py = (centerYUnit - this.layoutCenterYUnit) * this.currentTileSize + this.currentBoardOffsetY;
         return new Vec3(px, py, 0);
@@ -724,6 +732,54 @@ export class BoardManager extends Component {
             return da - db;
         });
         return candidates.slice(0, count).map((t) => t.id);
+    }
+
+    /**
+     * 金色 tile 的 fallback 选牌逻辑。
+     * 在棋盘与 hub 合并后，找一个总数至少为 3 的 matchKey，优先返回距金色最近的棋盘目标。
+     */
+    findGoldenClearTargets(goldenTileId: TileId, hubMatchKeyCounts: Map<string, number>): { boardIds: TileId[]; targetMatchKey: string } | null {
+        const golden = this.findTile(goldenTileId);
+        if (!golden) return null;
+
+        const aliveBoard = this.tiles.filter((tile) =>
+            !tile.removed && !tile.selected && !tile.golden && tile.id !== goldenTileId,
+        );
+        const sorted = [...aliveBoard].sort((a, b) => {
+            const da = (a.layoutX - golden.layoutX) ** 2 + (a.layoutY - golden.layoutY) ** 2;
+            const db = (b.layoutX - golden.layoutX) ** 2 + (b.layoutY - golden.layoutY) ** 2;
+            return da - db;
+        });
+
+        const keyCount = new Map<string, number>();
+        sorted.forEach((tile) => keyCount.set(tile.matchKey, (keyCount.get(tile.matchKey) ?? 0) + 1));
+        hubMatchKeyCounts.forEach((count, key) => {
+            keyCount.set(key, (keyCount.get(key) ?? 0) + count);
+        });
+
+        const seed = sorted.find((tile) => (keyCount.get(tile.matchKey) ?? 0) >= 3);
+        if (!seed) {
+            for (const [key, count] of hubMatchKeyCounts) {
+                if (count >= 3) return { boardIds: [], targetMatchKey: key };
+            }
+            return null;
+        }
+
+        const needFromBoard = 3 - (hubMatchKeyCounts.get(seed.matchKey) ?? 0);
+        const boardIds = sorted
+            .filter((tile) => tile.matchKey === seed.matchKey)
+            .slice(0, Math.max(0, needFromBoard))
+            .map((tile) => tile.id);
+        return { boardIds, targetMatchKey: seed.matchKey };
+    }
+
+    /** Hint/Clear3 道具：按 matchKey 从棋盘挑选 count 个未选中/未消除 tile（优先顶层）。 */
+    pickBoardTilesByMatchKey(matchKey: string, count: number): TileId[] {
+        const candidates = this.tiles.filter(
+            (tile) => !tile.removed && !tile.selected && tile.matchKey === matchKey,
+        );
+        candidates.sort((a, b) => b.layer - a.layer);
+        return candidates.slice(0, count).map((tile) => tile.id);
     }
 
     /** v1.5.3 直接强行标记移除（用于金色 tile 全消，不走 selected → matched 流程） */

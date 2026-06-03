@@ -29,6 +29,24 @@ const ORIGINAL_PREFAB_JSON = {
 
 type EmitterCfg = MatchEmitterConfig;
 
+interface MatchEffectPlayOptions {
+    countScale?: number;
+    speedScale?: number;
+    xSpeedScale?: number;
+    ySpeedScale?: number;
+    spreadScale?: number;
+    spreadXScale?: number;
+    spreadYScale?: number;
+    lifeScale?: number;
+    emitDurationScale?: number;
+    /** 让后发射的碎片继承发射器已经经过的时间，避免晚生成碎片永远停在横向起点 */
+    initialAgeScale?: number;
+    /** 横向越往左飞，额外向下压得越多，用来形成右上到左下的三角结构 */
+    diagonalFallStrength?: number;
+    xOffset?: number;
+    yOffset?: number;
+}
+
 @ccclass('MatchEffect')
 export class MatchEffect extends Component {
     private static framePools: Record<string, SpriteFrame[]> = {
@@ -37,68 +55,70 @@ export class MatchEffect extends Component {
     private static loaded = false;
 
     private static enabled = true;
-    /** 全局重力 (v6.2: 1.5x 下落速度, -1100 → -2475) */
-    private static GRAVITY = -2475;
+    private static readonly DEFAULT_GRAVITY = -5600;
+    private static readonly DEFAULT_EMIT_DURATION = 0.62;
+    /** 全局重力 (绝对值越大，下落越快) */
+    private static GRAVITY = MatchEffect.DEFAULT_GRAVITY;
     /** 持续发射时间 (秒) */
-    private static EMIT_DURATION = 0.6;
+    private static EMIT_DURATION = MatchEffect.DEFAULT_EMIT_DURATION;
     /** 终点 Y 偏移 (相对起点 worldPos), 让碎片瀑布到画面底部 */
     private static FALL_TARGET_Y_OFFSET = -1600;
 
     /**
-     * v1.5.7: 缩小并下移到槽下方 — 碎片更小、数量更少、发射点集中在槽下方
-     * 总碎片 ≈ 60 / tile (原 200), 尺寸减半, 横向扩散收敛
+     * 多发射器配置: 主+辅助叠加
+     * 统一用“小碎片”：去掉大块和极小颗粒，保留密度与铺开
      */
     private static readonly DEFAULT_EMITTERS: EmitterCfg[] = [
-        // 主白瓷砖碎片 (主体, 大碎片) — 数量砍半, 尺寸缩小
+        // 主瓷片：增加数量和尺寸权重，减少“太碎”的感觉
         {
-            totalCount: 20, pool: 'shards',
-            sizeMin: 22, sizeMax: 48,
-            lifeMin: 1.0, lifeMax: 1.6,
-            vxMin: -120, vxMax: 120,
-            vyMin: -60, vyMax: 60,
-            spreadX: 40, spreadY: 20,
-            rotSpeedAmp: 360,
+            totalCount: 230, pool: 'shards',
+            sizeMin: 40, sizeMax: 68,
+            lifeMin: 0.95, lifeMax: 1.35,
+            vxMin: -980, vxMax: 120,
+            vyMin: -120, vyMax: 760,
+            spreadX: 220, spreadY: 170,
+            rotSpeedAmp: 1280,
         },
-        // 主白瓷砖碎片 (中小, 数量更多) — 数量砍半
+        // 次级主瓷片：保留密度，但仍以可见瓷片为主
         {
-            totalCount: 24, pool: 'shards',
-            sizeMin: 14, sizeMax: 30,
-            lifeMin: 0.8, lifeMax: 1.4,
-            vxMin: -160, vxMax: 160,
-            vyMin: -80, vyMax: 80,
-            spreadX: 50, spreadY: 25,
-            rotSpeedAmp: 480,
+            totalCount: 220, pool: 'shards',
+            sizeMin: 36, sizeMax: 56,
+            lifeMin: 0.85, lifeMax: 1.25,
+            vxMin: -1050, vxMax: 160,
+            vyMin: -180, vyMax: 820,
+            spreadX: 240, spreadY: 190,
+            rotSpeedAmp: 1580,
         },
-        // 沙状小颗粒 (sand): 密集小颗粒尾随主流 — 数量砍半
+        // 小沙粒：减少占比，只做填缝
         {
-            totalCount: 12, pool: 'sand',
-            sizeMin: 10, sizeMax: 20,
-            lifeMin: 0.7, lifeMax: 1.2,
-            vxMin: -100, vxMax: 100,
-            vyMin: -40, vyMax: 60,
-            spreadX: 30, spreadY: 15,
-            rotSpeedAmp: 360,
+            totalCount: 105, pool: 'sand',
+            sizeMin: 24, sizeMax: 38,
+            lifeMin: 0.75, lifeMax: 1.12,
+            vxMin: -1100, vxMax: 180,
+            vyMin: -220, vyMax: 700,
+            spreadX: 230, spreadY: 180,
+            rotSpeedAmp: 980,
         },
-        // 线状光纹 (line): 拉丝感, 半透明 — 数量砍半
+        // 小线状光纹：减少占比，避免过碎
         {
-            totalCount: 6, pool: 'line',
-            sizeMin: 28, sizeMax: 52,
-            lifeMin: 0.9, lifeMax: 1.4,
-            vxMin: -100, vxMax: 100,
-            vyMin: -30, vyMax: 50,
-            spreadX: 25, spreadY: 12,
-            rotSpeedAmp: 180,
+            totalCount: 80, pool: 'line',
+            sizeMin: 36, sizeMax: 64,
+            lifeMin: 0.78, lifeMax: 1.15,
+            vxMin: -1120, vxMax: 80,
+            vyMin: -120, vyMax: 740,
+            spreadX: 220, spreadY: 155,
+            rotSpeedAmp: 520,
             colorTint: { r: 255, g: 255, b: 255 }, // 保白
         },
-        // 水晶碎片 (crystal): 略偏蓝, 装饰 — 数量砍半
+        // 小水晶点缀：少量保留
         {
-            totalCount: 5, pool: 'crystal',
-            sizeMin: 18, sizeMax: 36,
-            lifeMin: 1.0, lifeMax: 1.5,
-            vxMin: -90, vxMax: 90,
-            vyMin: -40, vyMax: 60,
-            spreadX: 30, spreadY: 15,
-            rotSpeedAmp: 360,
+            totalCount: 35, pool: 'crystal',
+            sizeMin: 26, sizeMax: 42,
+            lifeMin: 0.8, lifeMax: 1.2,
+            vxMin: -920, vxMax: 120,
+            vyMin: -160, vyMax: 620,
+            spreadX: 210, spreadY: 160,
+            rotSpeedAmp: 980,
             colorTint: { r: 220, g: 235, b: 255 },
         },
     ];
@@ -106,8 +126,8 @@ export class MatchEffect extends Component {
 
     static configure(config?: MatchEffectConfig): void {
         this.enabled = config?.enabled !== false;
-        this.GRAVITY = config?.gravity ?? -2475;
-        this.EMIT_DURATION = config?.emitDuration ?? 0.8;
+        this.GRAVITY = config?.gravity ?? this.DEFAULT_GRAVITY;
+        this.EMIT_DURATION = config?.emitDuration ?? this.DEFAULT_EMIT_DURATION;
         this.EMITTERS = config?.emitters ? [...config.emitters] : [...this.DEFAULT_EMITTERS];
     }
 
@@ -141,14 +161,14 @@ export class MatchEffect extends Component {
         }
     }
 
-    /** 三消瞬间在世界坐标启动瀑布发射器 (持续 2s) */
-    static playAt(worldPos: Vec3, effectLayer: Node): void {
+    /** 三消瞬间在世界坐标启动瀑布发射器 */
+    static playAt(worldPos: Vec3, effectLayer: Node, options: MatchEffectPlayOptions = {}): void {
         if (!this.enabled) return;
         if (!effectLayer || !effectLayer.isValid) return;
         if (!this.loaded) {
             // 资源还没加载完（首次三消时偶发），触发一次 preload 完成后重试
             this.preload(() => {
-                if (this.loaded) this.playAt(worldPos, effectLayer);
+                if (this.loaded) this.playAt(worldPos, effectLayer, options);
             });
             return;
         }
@@ -157,15 +177,47 @@ export class MatchEffect extends Component {
             this.driver = effectLayer.getComponent(MatchEffect) ?? effectLayer.addComponent(MatchEffect);
         }
 
-        // 为每个 EmitterCfg 启动一个持续发射器
+        const countScale = options.countScale ?? 1;
+        const speedScale = options.speedScale ?? 1;
+        const xSpeedScale = options.xSpeedScale ?? 1;
+        const ySpeedScale = options.ySpeedScale ?? 1;
+        const spreadScale = options.spreadScale ?? 1;
+        const spreadXScale = options.spreadXScale ?? 1;
+        const spreadYScale = options.spreadYScale ?? 1;
+        const lifeScale = options.lifeScale ?? 1;
+        const emitDurationScale = options.emitDurationScale ?? 1;
+        const initialAgeScale = options.initialAgeScale ?? 0;
+        const diagonalFallStrength = options.diagonalFallStrength ?? 0;
+        const spawnPos = new Vec3(
+            worldPos.x + (options.xOffset ?? 0),
+            worldPos.y + (options.yOffset ?? 0),
+            worldPos.z,
+        );
+
+        // 为每个 EmitterCfg 启动一个持续发射器，可按单块砖做数量/速度差异
         for (const cfg of this.EMITTERS) {
+            const scaledCfg: EmitterCfg = {
+                ...cfg,
+                totalCount: Math.max(1, Math.round(cfg.totalCount * countScale)),
+                lifeMin: cfg.lifeMin * lifeScale,
+                lifeMax: cfg.lifeMax * lifeScale,
+                vxMin: cfg.vxMin * speedScale * xSpeedScale,
+                vxMax: cfg.vxMax * speedScale * xSpeedScale,
+                vyMin: cfg.vyMin * speedScale * ySpeedScale,
+                vyMax: cfg.vyMax * speedScale * ySpeedScale,
+                spreadX: cfg.spreadX * spreadScale * spreadXScale,
+                spreadY: cfg.spreadY * spreadScale * spreadYScale,
+                rotSpeedAmp: cfg.rotSpeedAmp * speedScale,
+            };
             this.driver.emitters.push({
-                cfg,
-                worldPos: worldPos.clone(),
+                cfg: scaledCfg,
+                worldPos: spawnPos.clone(),
                 layer: effectLayer,
                 t: 0,
                 emittedCount: 0,
-                duration: this.EMIT_DURATION,
+                duration: this.EMIT_DURATION * emitDurationScale,
+                initialAgeScale,
+                diagonalFallStrength,
             });
         }
     }
@@ -192,13 +244,21 @@ export class MatchEffect extends Component {
         // #3 减少扩散: spreadX/Y 控制起点抖动幅度
         const startX = em.worldPos.x + (Math.random() - 0.5) * cfg.spreadX;
         const startY = em.worldPos.y + (Math.random() - 0.5) * cfg.spreadY;
-        node.setWorldPosition(startX, startY, 0);
 
         const vx = cfg.vxMin + Math.random() * (cfg.vxMax - cfg.vxMin);
-        const vy = cfg.vyMin + Math.random() * (cfg.vyMax - cfg.vyMin);
         const life = cfg.lifeMin + Math.random() * (cfg.lifeMax - cfg.lifeMin);
+        const leftPower = cfg.vxMax !== cfg.vxMin
+            ? Math.max(0, Math.min(1, (cfg.vxMax - vx) / (cfg.vxMax - cfg.vxMin)))
+            : 0;
+        const vyBase = cfg.vyMin + Math.random() * (cfg.vyMax - cfg.vyMin);
+        const vy = vyBase - leftPower * em.diagonalFallStrength;
+        const initialT = Math.min(life * 0.72, Math.max(0, em.t * em.initialAgeScale + Math.random() * 0.035));
+        const initialX = startX + vx * initialT;
+        const initialY = startY + vy * initialT + 0.5 * MatchEffect.GRAVITY * initialT * initialT;
+        node.setWorldPosition(initialX, initialY, 0);
+
         const rotSpeed = (Math.random() - 0.5) * cfg.rotSpeedAmp;
-        node.angle = Math.random() * 360;
+        node.angle = Math.random() * 360 + rotSpeed * initialT;
 
         const tint = cfg.colorTint ?? { r: 255, g: 255, b: 255 };
 
@@ -206,7 +266,7 @@ export class MatchEffect extends Component {
             node, sprite: sp,
             startX, startY,
             vx, vy,
-            t: 0, life,
+            t: initialT, life,
             rotSpeed,
             size,
             tintR: tint.r, tintG: tint.g, tintB: tint.b,
@@ -280,6 +340,8 @@ interface ActiveEmitter {
     t: number;
     emittedCount: number;
     duration: number;
+    initialAgeScale: number;
+    diagonalFallStrength: number;
 }
 
 interface ShardState {

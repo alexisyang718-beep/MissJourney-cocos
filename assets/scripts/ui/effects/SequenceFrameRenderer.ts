@@ -73,6 +73,7 @@ export class SequenceFrameRenderer extends Component {
     private _playing: boolean = false;
     private _loop: boolean = true;
     private _onComplete: (() => void) | null = null;
+    private _speedScale: number = 1;
 
     /**
      * 加载资源 (resource meta + 全部 PNG 帧)
@@ -139,7 +140,7 @@ export class SequenceFrameRenderer extends Component {
     /**
      * 播放指定动画
      */
-    public play(animationName?: string, opts?: { loop?: boolean; onComplete?: () => void }): void {
+    public play(animationName?: string, opts?: { loop?: boolean; speedScale?: number; onComplete?: () => void }): void {
         if (!this._resourceMeta || !this._sprite) {
             console.warn('[SeqFrame] play before load');
             return;
@@ -161,10 +162,18 @@ export class SequenceFrameRenderer extends Component {
         this._accumTime = 0;
         this._playing = true;
         this._loop = opts?.loop ?? true;
+        this._speedScale = opts?.speedScale ?? 1;
         this._onComplete = opts?.onComplete || null;
 
         // UITransform 用动画自己的尺寸 (有些动画大小可能不同)
-        if (this._ut) this._ut.setContentSize(seq.meta.width, seq.meta.height);
+        // 但如果节点已经有自定义尺寸（如 SpineAnimRegistry 传入的 size），则保留
+        if (this._ut) {
+            const currentW = this._ut.width;
+            const currentH = this._ut.height;
+            if (currentW <= 0 || currentH <= 0) {
+                this._ut.setContentSize(seq.meta.width, seq.meta.height);
+            }
+        }
         // 显示第 0 帧
         if (seq.sprites[0]) this._sprite.spriteFrame = seq.sprites[0];
     }
@@ -179,7 +188,7 @@ export class SequenceFrameRenderer extends Component {
 
     update(dt: number): void {
         if (!this._playing || !this._currentSeq || !this._sprite) return;
-        this._accumTime += dt;
+        this._accumTime += dt * this._speedScale;
         const fd = this._currentSeq.meta.frameDuration;
         while (this._accumTime >= fd) {
             this._accumTime -= fd;

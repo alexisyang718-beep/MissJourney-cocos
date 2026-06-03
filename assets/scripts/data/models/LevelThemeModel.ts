@@ -143,6 +143,31 @@ export interface ComboLabelStyleConfig {
     exitScale?: number;
 }
 
+export interface ComboTextCelebrationConfig {
+    enabled?: boolean;
+    minComboCount?: number;
+    texts?: string[];
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    fontSize?: number;
+    textColor?: string;
+    outlineColor?: string;
+    outlineWidth?: number;
+    shadowColor?: string;
+    shadowOffsetX?: number;
+    shadowOffsetY?: number;
+    enterDuration?: number;
+    holdDuration?: number;
+    exitDuration?: number;
+    enterScale?: number;
+    settleScale?: number;
+    exitScale?: number;
+    starCount?: number;
+    starSize?: number;
+}
+
 export interface ComboEffectConfig {
     enabled?: boolean;
     comboWindowSec?: number;
@@ -151,7 +176,14 @@ export interface ComboEffectConfig {
     /** combo 数 -> 飞字 spriteFrame 路径 */
     labelPaths?: Record<number, string>;
     labelStyle?: ComboLabelStyleConfig;
+    comboTextCelebration?: ComboTextCelebrationConfig;
     randomAnimations?: ComboRandomAnimConfig[];
+    /** 每连续多少次 match 触发一次随机动画（默认 1 = 每次） */
+    randomAnimationInterval?: number;
+    /** 随机动画不与上次重复（默认 false） */
+    randomAnimationNoRepeat?: boolean;
+    /** 随机动画播放速度倍率（默认 1，>1 加速，<1 减速） */
+    randomAnimationSpeedScale?: number;
 }
 
 export interface HubShakeLevelConfig {
@@ -195,7 +227,13 @@ export interface MechanicEffectConfig {
         emoji?: string;
         fontScale?: number;
     };
+    cover?: {
+        iconAsset?: string;
+        fallbackFill?: string;
+        fallbackStroke?: string;
+    };
     golden?: {
+        iconAsset?: string;
         fallbackFill?: string;
         fallbackStroke?: string;
         star?: string;

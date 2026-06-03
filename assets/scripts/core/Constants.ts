@@ -40,6 +40,41 @@ export const GAME_CONFIG = {
     animationSlow: 0.36,
 } as const;
 
+// ==================== v1.6 金币体系 ====================
+/**
+ * 金币经济配置。
+ * 先合并数据层与基础规则，UI/入口后续按版本节奏接入。
+ */
+export const ECONOMY_CONFIG = {
+    /** 新玩家初始金币 */
+    initialCoins: 500,
+    /** 道具单价（金币） */
+    boosterPrice: {
+        undo: 100,
+        hint: 200,
+        shuffle: 150,
+    } as Record<string, number>,
+    /**
+     * 通关产金阶梯（按关卡 id 分段）
+     * [maxLevel, coinsPerWin]
+     */
+    levelWinCoinTiers: [
+        { maxLevelId: 5, coins: 50 },
+        { maxLevelId: 10, coins: 80 },
+        { maxLevelId: 15, coins: 100 },
+        { maxLevelId: 20, coins: 150 },
+        { maxLevelId: 9999, coins: 150 },
+    ] as ReadonlyArray<{ maxLevelId: number; coins: number }>,
+} as const;
+
+/** 计算某关通关产金 */
+export function calcLevelWinCoins(levelId: number): number {
+    for (const tier of ECONOMY_CONFIG.levelWinCoinTiers) {
+        if (levelId <= tier.maxLevelId) return tier.coins;
+    }
+    return 50;
+}
+
 export const RESOURCE_PATHS = {
     levels: 'config/levels',
     boosters: 'config/game/boosters',

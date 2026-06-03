@@ -19,6 +19,9 @@ export const EventKeys = {
     AppGoMap: 'app:go-map',
     AppStartLevel: 'app:start-level',
     AppOpenSettings: 'app:open-settings',
+    // 金币体系
+    CoinsChanged: 'coins:changed',
+    AppOpenShop: 'app:open-shop',
 } as const;
 
 export type EventKey = typeof EventKeys[keyof typeof EventKeys];

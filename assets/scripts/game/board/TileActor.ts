@@ -26,6 +26,7 @@ export class TileActor extends Component {
     private coverNode: Node | null = null;
     /** v1.5.3: 金色光晕节点 */
     private goldenAura: Node | null = null;
+    private mechanicsTheme: MechanicEffectConfig | null = null;
     /**
      * v1.5.5：是否处于飞行动效中。
      * 飞行 0.35s 期间，BoardManager 可能因其他 tile 被点而调用 refreshActors，
@@ -37,6 +38,7 @@ export class TileActor extends Component {
 
     setup(tile: TileRuntimeModel, onTap?: (tile: TileRuntimeModel) => void, tileBasePath?: string, tileSize?: number, mechanicsTheme?: MechanicEffectConfig): void {
         this.tile = tile;
+        this.mechanicsTheme = mechanicsTheme ?? null;
         this.node.removeAllChildren();
         const size = tileSize ?? GAME_CONFIG.tileWidth;
         const visualHeight = size * TILE_VISUAL_HEIGHT_SCALE;
@@ -61,14 +63,12 @@ export class TileActor extends Component {
         const baseNode = createNode(this.faceNode, 'BaseSprite', 0, baseCenterY, size, visualHeight);
         this.baseSprite = baseNode.addComponent(Sprite);
         this.baseSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        if (!tile.golden) {
-            // v1.5.3: 金色 tile 不加载普通底板贴图（保持金色显眼）
-            this.loadBase(tileBasePath, fbNode);
-        }
+        // v7.17：金色 tile 也加载普通底板贴图，统一视觉大小（保留 goldenAura 星星作为唯一标识）
+        this.loadBase(tileBasePath, fbNode);
 
-        // 图标：等比缩放，并与底图上方 136×136 主体区域居中对齐
-        const iconSize = Math.round(size * 0.82);
-        const iconNode = createNode(this.faceNode, 'IconSprite', 0, 2, iconSize, iconSize);
+        // 图标：普通瓷砖显示内部 icon；金色星星瓷砖使用整张固定样式图。
+        const iconSize = Math.round(tile.golden ? size + 4 : size * 0.82);
+        const iconNode = createNode(this.faceNode, 'IconSprite', 0, tile.golden ? this.currentMainCenterY : 2, iconSize, iconSize);
         this.iconSprite = iconNode.addComponent(Sprite);
         this.iconSprite.sizeMode = Sprite.SizeMode.CUSTOM;
 
@@ -78,12 +78,13 @@ export class TileActor extends Component {
 
         this.loadIcon(tile);
 
-        // v1.5.3: 金色光晕（小星标）
-        if (tile.golden) {
-            const starScale = goldenCfg?.starScale ?? 0.32;
+        // v1.5.3: 金色光晕（小星标）；使用固定星星素材时可通过 star='' 关闭角标。
+        const goldenStar = goldenCfg?.star ?? '⭐';
+        const starScale = goldenCfg?.starScale ?? 0.32;
+        if (tile.golden && goldenStar && starScale > 0) {
             this.goldenAura = createNode(this.faceNode, 'GoldenStar',
                 size * 0.32, size * 0.32, Math.round(size * 0.35), Math.round(size * 0.35));
-            createLabel(this.goldenAura, 'star', goldenCfg?.star ?? '⭐', 0, 0, Math.round(size * starScale),
+            createLabel(this.goldenAura, 'star', goldenStar, 0, 0, Math.round(size * starScale),
                 colorFromHex('#FFFFFF'), size * 0.4, size * 0.4);
         }
 
@@ -111,12 +112,17 @@ export class TileActor extends Component {
         if (!this.faceNode) return;
         if (this.coverNode && this.coverNode.isValid) return;
         this.applyCoverVisibility(true);
-        this.coverNode = createNode(this.faceNode, 'CoverMask', 0, this.currentMainCenterY, size + 4, size + 4);
-        drawRect(this.coverNode, size + 4, size + 4,
-            colorFromHex('#344262', 255), colorFromHex('#1E2944', 255),
-            3, Math.round(size * 0.2));
-        createLabel(this.coverNode, 'q', '?', 0, 0, Math.round(size * 0.62),
-            colorFromHex('#FFD84D'), size + 4, size + 4);
+        const coverSize = size + 4;
+        const coverCfg = this.mechanicsTheme?.cover;
+        this.coverNode = createNode(this.faceNode, 'CoverMask', 0, this.currentMainCenterY, coverSize, coverSize);
+
+        const coverSprite = this.coverNode.addComponent(Sprite);
+        coverSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        const coverPath = coverCfg?.iconAsset ?? 'art/tile/question';
+        loadSpriteFrameFromResources(coverPath, (frame) => {
+            if (!frame || !this.coverNode?.isValid) return;
+            this.applySpriteFrameContain(coverSprite, frame, coverSize, coverSize);
+        });
         this.coverNode.setSiblingIndex(99);
     }
 
@@ -179,7 +185,7 @@ export class TileActor extends Component {
         const startScale = this.node.scale.x;
         const targetScale = 0.78;
         const startRot = this.node.angle;
-        const duration = 0.35;
+        const duration = 0.22;
         const midX = (startWorld.x + endWorld.x) / 2;
         const midY = Math.max(startWorld.y, endWorld.y) + 120;
         let t = 0;
@@ -254,10 +260,11 @@ export class TileActor extends Component {
     }
 
     private loadIcon(tile: TileRuntimeModel): void {
-        if (!tile.iconAsset || !this.iconSprite) return;
-        loadSpriteFrameFromResources(tile.iconAsset, (frame) => {
+        const iconAsset = tile.golden ? this.mechanicsTheme?.golden?.iconAsset ?? tile.iconAsset : tile.iconAsset;
+        if (!iconAsset || !this.iconSprite) return;
+        loadSpriteFrameFromResources(iconAsset, (frame) => {
             if (!frame || !this.iconSprite) return;
-            const maxIconSize = this.currentMainSize * 0.82;
+            const maxIconSize = tile.golden ? this.currentMainSize + 4 : this.currentMainSize * 0.82;
             this.applySpriteFrameContain(this.iconSprite, frame, maxIconSize, maxIconSize);
             this.iconSprite.node.active = this.tile?.covered !== true;
             if (this.label) this.label.node.active = false;

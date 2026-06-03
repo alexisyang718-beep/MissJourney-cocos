@@ -93,7 +93,7 @@
   "tiles": [
     {
       "id": "L016_T001",
-      "type": "golden",
+      "type": "apple",
       "row": 1,
       "col": 1,
       "layer": 0
@@ -107,7 +107,7 @@
     },
     {
       "id": "L016_T003",
-      "type": "golden",
+      "type": "apple",
       "row": 2,
       "col": 0,
       "layer": 0
@@ -268,7 +268,7 @@
     },
     {
       "id": "L016_T026",
-      "type": "golden",
+      "type": "apple",
       "row": 6,
       "col": 2,
       "layer": 0
@@ -408,7 +408,7 @@
     },
     {
       "id": "L016_T046",
-      "type": "golden",
+      "type": "lemon",
       "row": 3,
       "col": 4,
       "layer": 2
@@ -471,14 +471,14 @@
     },
     {
       "id": "L016_T055",
-      "type": "golden",
+      "type": "lemon",
       "row": 6,
       "col": 3,
       "layer": 2
     },
     {
       "id": "L016_T056",
-      "type": "golden",
+      "type": "lemon",
       "row": 7,
       "col": 2,
       "layer": 2

@@ -3,17 +3,19 @@ import { TileId } from '../../core/Types';
 import { TileRuntimeModel } from '../../data/models/TileModel';
 
 /**
- * 遮挡判定（v4）：
- *  - 使用逻辑坐标（row/col/layer）判定遮挡，而非视觉坐标（layoutX/layoutY）。
- *    layoutX/Y 含 stagger 偏移（高层向右上偏移营造3D立体感），用它们做 AABB 判定
- *    会导致高层 tile 的偏移 AABB 与底层 tile 重叠，误判底层为"被遮挡"。
- *    逻辑坐标只看 row/col/layer，上层压住同 row/col 的下层才是真正的遮挡。
+ * 遮挡判定（v7.18）：
+ *  - 用视觉坐标（layoutX/layoutY）+ AABB 重叠率判定，配合方向性硬约束。
+ *    旧版（v4）用逻辑坐标 row/col 判定，stagger 偏移大的高层 tile（layer 差 ≥ 2）
+ *    视觉上完全错开但仍被判"遮挡"，玩家看到"露出来"的 tile 却点不到。
+ *  - 规则：
+ *    1) 必须 upper.layer > lower.layer（同层不互相遮挡）
+ *    2) 视觉 AABB 重叠面积 / tile 面积 ≥ 10% 才算遮挡
  *  - 每次 tile 状态变化（入槽/撤销/消除）后由 BoardManager 调用 refreshClickable。
  */
 export class CoverSystem {
-    /** 逻辑坐标系下 tile 的归一化宽度（1 个 col 间距） */
-    private logicalTileSize = 1;
     private tileSize = GAME_CONFIG.tileWidth;
+    /** 重叠率阈值（v7.26）：覆盖 ≤ 10% 可点击下层；> 10% 则下层被判遮挡不可点。 */
+    private static readonly OVERLAP_THRESHOLD = 0.10;
 
     /** v4：设置 tile 实际像素尺寸（按 BoardManager 自适应计算） */
     setTileSize(size: number): void {
@@ -36,34 +38,21 @@ export class CoverSystem {
 
     /**
      * 判断 upper 是否遮挡 lower。
-     * 使用逻辑坐标（row/col/layer）计算 AABB 重叠，忽略 stagger 偏移。
-     * stagger 偏移是纯视觉效果（3D立体感），不应影响点击判定。
+     * - 必须 upper.layer > lower.layer（同层不参与遮挡判定）
+     * - 视觉 AABB 重叠面积 > tile 面积的 10% 才算遮挡
      */
     private isCovering(upper: TileRuntimeModel, lower: TileRuntimeModel): boolean {
         if (upper.id === lower.id) return false;
-        // 只让更高 layer 的 tile 遮挡下层。
-        // 同 layer 在当前本地 UI 布局里会有轻微视觉重叠，如果这里也参与遮挡，
-        // 会把同层大部分牌误判成不可点击。
-        // 同层"完全重叠堆叠"的情况由 BoardManager.refreshCover() 的同坐标分组逻辑单独处理。
         if (upper.layer <= lower.layer) return false;
 
-        // 使用逻辑坐标计算 AABB：stagger 偏移是视觉3D效果，不算遮挡
-        const halfW = this.logicalTileSize / 2;
-        const halfH = this.logicalTileSize / 2;
+        const dx = Math.abs(upper.layoutX - lower.layoutX);
+        const dy = Math.abs(upper.layoutY - lower.layoutY);
+        const overlapW = Math.max(0, this.tileSize - dx);
+        const overlapH = Math.max(0, this.tileSize - dy);
+        if (overlapW <= 0 || overlapH <= 0) return false;
 
-        const upperCX = upper.col;
-        const upperCY = -upper.row;
-        const lowerCX = lower.col;
-        const lowerCY = -lower.row;
-
-        const l1 = upperCX - halfW, r1 = upperCX + halfW;
-        const b1 = upperCY - halfH, t1 = upperCY + halfH;
-        const l2 = lowerCX - halfW, r2 = lowerCX + halfW;
-        const b2 = lowerCY - halfH, t2 = lowerCY + halfH;
-
-        const overlapW = Math.max(0, Math.min(r1, r2) - Math.max(l1, l2));
-        const overlapH = Math.max(0, Math.min(t1, t2) - Math.max(b1, b2));
-
-        return overlapW > 0 && overlapH > 0;
+        const tileArea = this.tileSize * this.tileSize;
+        const overlapArea = overlapW * overlapH;
+        return overlapArea / tileArea >= CoverSystem.OVERLAP_THRESHOLD;
     }
 }

@@ -21,6 +21,8 @@ export interface SlotAddResult {
     matchedTileIds: TileId[];
     /** v1.5：匹配触发瞬间，3 张被消除 tile 在槽内的世界坐标（给特效用） */
     matchedSlotPositions: Vec3[];
+    /** 匹配触发瞬间，3 张被消除 tile 所在槽位索引（给差异化碎片参数用） */
+    matchedSlotIndices: number[];
     full: boolean;
     /** v1.6：插入引发了已有瓷砖的位置交换 (新葡萄塞到第 1 个葡萄旁边, 把后面的瓷砖往后挤) */
     rearranged: boolean;
@@ -31,8 +33,10 @@ export interface SlotAddResult {
 @ccclass('SlotManager')
 export class SlotManager extends Component {
     private tiles: TileRuntimeModel[] = [];
-    private lastUnmatchedId: TileId | null = null;
-    /** v1.5.3：本关收集槽容量（由 LevelFlowController 注入） */
+    /** 可被 Undo 返回棋盘的 tile 点击历史。支持连续使用多次返回道具。 */
+    private undoStack: TileId[] = [];
+    /** 消除动画播放期间，已判定但尚未从 tiles 移除的砖块数。full 判定时需扣除，避免误判死亡。 */
+    private pendingRemoveCount = 0;
     private capacity: number = GAME_CONFIG.slotCapacity;
     /** v1.5.3：锁死最右 N 个槽位（不可放牌） */
     private lockedRight = 0;
@@ -83,7 +87,8 @@ export class SlotManager extends Component {
 
     reset(): void {
         this.tiles = [];
-        this.lastUnmatchedId = null;
+        this.undoStack = [];
+        this.pendingRemoveCount = 0;
         this.itemNodes.clear();
         this.node.removeAllChildren();
         this.staticBuilt = false;
@@ -91,6 +96,24 @@ export class SlotManager extends Component {
     }
 
     addTile(tile: TileRuntimeModel): SlotAddResult {
+        return this.addTileInternal(tile, true);
+    }
+
+    /**
+     * 数据层立即判定，但延迟视觉渲染。
+     * 用于"点击时即判定消除/满载，飞行结束后再渲染托盘"的流程。
+     * 调用后必须在飞行回调里调用 commitRender() 触发视觉更新。
+     */
+    addTileEager(tile: TileRuntimeModel): SlotAddResult {
+        return this.addTileInternal(tile, false);
+    }
+
+    /** 触发上一次 addTileEager 跳过的视觉渲染。 */
+    commitRender(): void {
+        this.render();
+    }
+
+    private addTileInternal(tile: TileRuntimeModel, renderNow: boolean): SlotAddResult {
         const item = { ...tile };
 
         // 同类聚拢：找到最后一个同类牌的位置，插入其后
@@ -102,29 +125,30 @@ export class SlotManager extends Component {
         } else {
             this.tiles.push(item);
         }
-        this.lastUnmatchedId = item.id;
 
         const countBeforeMatch = this.tiles.length;
 
         const sameTypeTiles = this.tiles.filter((slotTile) => slotTile.matchKey === item.matchKey);
         let matchedTileIds: TileId[] = [];
         let matchedSlotPositions: Vec3[] = [];
+        let matchedSlotIndices: number[] = [];
         if (sameTypeTiles.length >= GAME_CONFIG.matchCount) {
             matchedTileIds = sameTypeTiles.slice(0, GAME_CONFIG.matchCount).map((slotTile) => slotTile.id);
-            matchedSlotPositions = matchedTileIds.map((id) => {
-                const idx = this.tiles.findIndex((t) => t.id === id);
-                return this.computeSlotWorldPos(idx);
-            });
-            this.tiles = this.tiles.filter((slotTile) => !matchedTileIds.includes(slotTile.id));
-            this.lastUnmatchedId = null;
+            matchedSlotIndices = matchedTileIds.map((id) => this.tiles.findIndex((t) => t.id === id));
+            matchedSlotPositions = matchedSlotIndices.map((idx) => this.computeSlotWorldPos(idx));
+            this.removeUndoIds(matchedTileIds);
+        } else {
+            this.undoStack.push(item.id);
         }
 
-        this.render();
+        if (renderNow) this.render();
+        const matched = matchedTileIds.length === GAME_CONFIG.matchCount;
         return {
-            matched: matchedTileIds.length === GAME_CONFIG.matchCount,
+            matched,
             matchedTileIds,
             matchedSlotPositions,
-            full: this.tiles.length >= this.getEffectiveCapacity(),
+            matchedSlotIndices,
+            full: !matched && (this.tiles.length - this.pendingRemoveCount) >= this.getEffectiveCapacity(),
             rearranged: !isAppendToEnd,
             countBeforeMatch,
         };
@@ -175,17 +199,30 @@ export class SlotManager extends Component {
     }
 
     undoLast(): TileRuntimeModel | null {
-        if (!this.lastUnmatchedId) return null;
-        const index = this.tiles.findIndex((tile) => tile.id === this.lastUnmatchedId);
-        if (index < 0) return null;
-        const [tile] = this.tiles.splice(index, 1);
-        this.lastUnmatchedId = null;
-        this.render();
-        return tile;
+        while (this.undoStack.length > 0) {
+            const tileId = this.undoStack.pop();
+            const index = this.tiles.findIndex((tile) => tile.id === tileId);
+            if (index < 0) continue;
+            const [tile] = this.tiles.splice(index, 1);
+            this.render();
+            return tile;
+        }
+        return null;
+    }
+
+    private removeUndoIds(tileIds: TileId[]): void {
+        if (tileIds.length === 0 || this.undoStack.length === 0) return;
+        const removeSet = new Set(tileIds);
+        this.undoStack = this.undoStack.filter((id) => !removeSet.has(id));
     }
 
     getTileIds(): TileId[] {
         return this.tiles.map((tile) => tile.id);
+    }
+
+    /** 按 id 查找槽内 tile 的 runtime model（用于 Hint/Clear3 凑牌统计） */
+    getTileById(tileId: TileId): TileRuntimeModel | null {
+        return this.tiles.find((tile) => tile.id === tileId) ?? null;
     }
 
     getCurrentTypes(): TileTypeId[] {
@@ -206,12 +243,33 @@ export class SlotManager extends Component {
             return true;
         });
         if (removed.length > 0) {
-            if (this.lastUnmatchedId && removed.some((tile) => tile.id === this.lastUnmatchedId)) {
-                this.lastUnmatchedId = null;
-            }
+            this.removeUndoIds(removed.map((tile) => tile.id));
             this.render();
         }
         return removed;
+    }
+
+    /** 破碎开始时先把对应槽内砖块视觉删掉，等碎片快结束时再重排数据。 */
+    hideTileVisual(tileId: TileId): void {
+        const node = this.itemNodes.get(tileId);
+        if (!node) return;
+        this.itemNodes.delete(tileId);
+        if (node.isValid) node.destroy();
+    }
+
+    /** 消除动画开始时标记待移除数，full 判定时扣除，避免动画期间误判死亡。 */
+    markPendingRemove(count: number): void {
+        this.pendingRemoveCount += count;
+    }
+
+    /** 碎片快结束时真正移除匹配砖块并触发槽位重排。 */
+    finalizeMatchedTiles(tileIds: TileId[]): void {
+        if (!tileIds || tileIds.length === 0) return;
+        const idSet = new Set(tileIds);
+        this.pendingRemoveCount = Math.max(0, this.pendingRemoveCount - idSet.size);
+        this.tiles = this.tiles.filter((tile) => !idSet.has(tile.id));
+        this.removeUndoIds(tileIds);
+        this.render();
     }
 
     getNeighborTypeOfTile(tileId: TileId): TileTypeId | null {
@@ -234,6 +292,11 @@ export class SlotManager extends Component {
 
     getCount(): number {
         return this.tiles.length;
+    }
+
+    /** 扣除消除动画中待移除的砖块，反映槽的真实占用数，用于死亡判定。 */
+    getActiveCount(): number {
+        return Math.max(0, this.tiles.length - this.pendingRemoveCount);
     }
 
     /**
@@ -323,7 +386,7 @@ export class SlotManager extends Component {
             if (!currentIds.has(id)) {
                 if (node.isValid) {
                     tween(node)
-                        .to(0.18, { scale: new Vec3(0.2, 0.2, 1) })
+                        .to(0.12, { scale: new Vec3(0.2, 0.2, 1) })
                         .call(() => { if (node.isValid) node.destroy(); })
                         .start();
                 }
@@ -347,8 +410,8 @@ export class SlotManager extends Component {
                 // 入场动画
                 node.setScale(new Vec3(0.2, 0.2, 1));
                 tween(node)
-                    .to(0.14, { scale: new Vec3(1.08, 1.08, 1) })
-                    .to(0.08, { scale: new Vec3(1, 1, 1) })
+                    .to(0.10, { scale: new Vec3(1.08, 1.08, 1) })
+                    .to(0.06, { scale: new Vec3(1, 1, 1) })
                     .start();
             } else {
                 // 已有节点: 检查是否需要移动 (排序导致位置变化)
@@ -357,7 +420,7 @@ export class SlotManager extends Component {
                 if (Math.abs(curX - targetX) > 0.5 || Math.abs(curY - targetY) > 0.5) {
                     // v1.6: 明确的"交换"动画 — 滑动到新位置
                     tween(node)
-                        .to(0.22, { position: new Vec3(targetX, targetY, 0) })
+                        .to(0.14, { position: new Vec3(targetX, targetY, 0) })
                         .start();
                 }
             }

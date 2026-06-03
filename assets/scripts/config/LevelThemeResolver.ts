@@ -104,6 +104,11 @@ function mergeEffects(base?: LevelEffectTheme, override?: LevelEffectTheme): Lev
                 ...(base?.combo?.labelStyle ?? {}),
                 ...(override?.combo?.labelStyle ?? {}),
             },
+            comboTextCelebration: {
+                ...(base?.combo?.comboTextCelebration ?? {}),
+                ...(override?.combo?.comboTextCelebration ?? {}),
+                texts: override?.combo?.comboTextCelebration?.texts ?? base?.combo?.comboTextCelebration?.texts,
+            },
             randomAnimations: override?.combo?.randomAnimations ?? base?.combo?.randomAnimations,
         },
         hubShake: {

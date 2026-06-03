@@ -1,5 +1,7 @@
-import { _decorator, Button, Component, Graphics, Label, Node, Sprite, Vec3 } from 'cc';
+import { _decorator, Button, Component, Label, Node, Sprite, Vec3, director } from 'cc';
+import { EventKeys } from '../../core/EventKeys';
 import { BoosterType, TileId } from '../../core/Types';
+import { ProgressRepository } from '../../data/repositories/ProgressRepository';
 import { GameSnapshot } from '../../game/flow/GameSession';
 import { ScreenAdapter } from '../common/ScreenAdapter';
 import { UI_LAYOUT } from '../common/UILayoutConfig';
@@ -39,11 +41,14 @@ export class HudView extends Component {
     private titleLabel: Label | null = null;
     private comboLabel: Label | null = null;
     private boosterLabels: Partial<Record<BoosterType, Label>> = {};
+    private boosterBadgeNodes: Partial<Record<BoosterType, Node>> = {};
+    private boosterButtons: Partial<Record<BoosterType, Node>> = {};
     private handlers: HudHandlers | null = null;
     private currentLevelId = 1;
     private prevArrow: Node | null = null;
     private nextArrow: Node | null = null;
     private lastSnapshot: GameSnapshot | null = null;
+    private coinsLabel: Label | null = null;
 
     protected onEnable(): void {
         ScreenAdapter.onResize(this.handleResize, this);
@@ -53,9 +58,27 @@ export class HudView extends Component {
         ScreenAdapter.offResize(this.handleResize, this);
     }
 
+    protected onDestroy(): void {
+        director.off(EventKeys.CoinsChanged, this.onCoinsChanged, this);
+    }
+
     bind(handlers: HudHandlers): void {
         this.handlers = handlers;
+        director.off(EventKeys.CoinsChanged, this.onCoinsChanged, this);
+        director.on(EventKeys.CoinsChanged, this.onCoinsChanged, this);
         this.rebuild(handlers);
+    }
+
+    setBoosterPaidCounts(
+        _paidCoins: Record<BoosterType, number>,
+        _paidAds: Record<BoosterType, number>,
+    ): void {
+        (['hint', 'shuffle', 'undo'] as BoosterType[]).forEach((type) => this.refreshBoosterBadge(type));
+    }
+
+    private onCoinsChanged(): void {
+        if (this.coinsLabel) this.coinsLabel.string = String(ProgressRepository.getCoins());
+        (['hint', 'shuffle', 'undo'] as BoosterType[]).forEach((type) => this.refreshBoosterBadge(type));
     }
 
     private handleResize = (): void => {
@@ -67,8 +90,11 @@ export class HudView extends Component {
     private rebuild(handlers: HudHandlers): void {
         this.node.removeAllChildren();
         this.boosterLabels = {};
+        this.boosterBadgeNodes = {};
+        this.boosterButtons = {};
         this.prevArrow = null;
         this.nextArrow = null;
+        this.coinsLabel = null;
         this.createTopBar(handlers);
         this.createComboLabel();
         this.createBottomBoosters(handlers.onBooster);
@@ -108,6 +134,9 @@ export class HudView extends Component {
         this.titleLabel = createLabel(this.node, 'Title', 'Level 1', 0, topY + 2, cfg.titleFontSize, colorFromHex('#FFFFFF'), cfg.titleWidth, cfg.titleHeight);
         this.titleLabel.fontFamily = HUD_FONT_FAMILY;
 
+        this.createCoinsHud(topY, cfg.leftInset);
+        this.createShopButton(topY, cfg.leftInset);
+
         // 调试用左右跳关箭头（边界保护：updateSnapshot 时按 currentLevelId 切显隐）
         if (DEBUG_LEVEL_SWITCHER) {
             this.prevArrow = this.createDebugArrow('LevelPrev', switchCfg.prevX, topY, '◀', () => {
@@ -117,6 +146,52 @@ export class HudView extends Component {
                 if (this.currentLevelId < DEBUG_LEVEL_MAX) this.handlers?.onGotoLevel?.(this.currentLevelId + 1);
             }, switchCfg.buttonSize, switchCfg.radius, switchCfg.fontSize);
         }
+    }
+
+    private createCoinsHud(topY: number, rightInset: number): void {
+        const shopVisibleSize = UI_LAYOUT.hud.topBar.buttonSize * UI_LAYOUT.hud.topBar.iconScale;
+        const sourceHeight = 686;
+        const sourceWidth = 2038;
+        const coinScale = shopVisibleSize / sourceHeight;
+        const coinVisibleWidth = sourceWidth * coinScale;
+        const coinVisibleHeight = shopVisibleSize;
+        const gap = -80;
+        const shopX = ScreenAdapter.rightX(rightInset);
+        const capsuleX = shopX - shopVisibleSize / 2 - gap - coinVisibleWidth / 2;
+
+        const node = createNode(this.node, 'CoinsHud', capsuleX, topY, coinVisibleWidth, coinVisibleHeight);
+        const bgNode = createNode(node, 'CoinStatusImage', 0, 0, 2038, 686);
+        const scale = coinVisibleHeight / 686;
+        bgNode.setScale(new Vec3(scale, scale, 1));
+        const bgSprite = bgNode.addComponent(Sprite);
+        bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources('art/ui/hud_coin_status', (frame) => {
+            if (frame) bgSprite.spriteFrame = frame;
+        });
+
+        this.coinsLabel = createLabel(node, 'CoinsNum', String(ProgressRepository.getCoins()),
+            -15, 0, 45, colorFromHex('#FFFFFF'), 88, coinVisibleHeight);
+        this.coinsLabel.fontFamily = HUD_FONT_FAMILY;
+        (this.coinsLabel as unknown as { isBold?: boolean }).isBold = true;
+    }
+
+    private createShopButton(topY: number, rightInset: number): void {
+        const visibleSize = UI_LAYOUT.hud.topBar.buttonSize * UI_LAYOUT.hud.topBar.iconScale;
+        const x = ScreenAdapter.rightX(rightInset);
+        const node = createNode(this.node, 'ShopBtn', x, topY, visibleSize, visibleSize);
+        node.addComponent(Button);
+        bindPressScale(node, 0.92);
+        node.on(Node.EventType.TOUCH_END, () => {
+            director.emit(EventKeys.AppOpenShop);
+        });
+
+        const imageNode = createNode(node, 'ShopImage', 0, 0, 1270, 1270);
+        imageNode.setScale(new Vec3(visibleSize / 1270, visibleSize / 1270, 1));
+        const sprite = imageNode.addComponent(Sprite);
+        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        loadSpriteFrameFromResources('art/ui/hud_shop', (frame) => {
+            if (frame) sprite.spriteFrame = frame;
+        });
     }
 
     /** HUD 顶部图片按钮（返回 / 设置等） */
@@ -143,22 +218,11 @@ export class HudView extends Component {
     private showToast(text: string): void {
         const node = createNode(this.node, 'Toast', 0, 200, 600, 100);
         drawRect(node, 600, 100, colorFromHex('#1F2A50', 220), colorFromHex('#FFFFFF', 200), 2, 24);
-        const label = createLabel(node, 'ToastText', text, 0, 0, 36, colorFromHex('#FFFFFF'), 600, 100);
+        createLabel(node, 'ToastText', text, 0, 0, 36, colorFromHex('#FFFFFF'), 600, 100);
         // 简单淡入淡出：直接用 setTimeout 模拟（HudView 不引入 tween 复杂逻辑）
         setTimeout(() => {
             if (node.isValid) node.destroy();
         }, 1500);
-    }
-
-    private createIconCircleButton(name: string, x: number, y: number, glyph: string, onClick: () => void): Node {
-        const node = createNode(this.node, name, x, y, 76, 76);
-        node.addComponent(Button);
-        bindPressScale(node, 0.92);
-        node.on(Node.EventType.TOUCH_END, onClick);
-        drawCircle(createNode(node, 'Shadow', 0, -3), 36, colorFromHex('#1F2A50', 130));
-        drawCircle(node, 36, colorFromHex('#FFFFFF', 240), colorFromHex('#A6B4D6'), 2);
-        createLabel(node, 'Glyph', glyph, 0, 2, 36, colorFromHex('#3D4E78'), 60, 60);
-        return node;
     }
 
     private createDebugArrow(name: string, x: number, y: number, glyph: string, onClick: () => void, size: number, radius: number, fontSize: number): Node {
@@ -192,8 +256,38 @@ export class HudView extends Component {
 
     private createBoosterButton(type: BoosterType, x: number, y: number, onBooster: (type: BoosterType) => void, scale = 1): void {
         const button = this.createOriginalBoosterButton(`${type}Button`, x, y, () => onBooster(type), scale);
-        this.createSpriteIcon(button, `${type}Icon`, BOOSTER_ICON_PATHS[type]);
-        this.boosterLabels[type] = this.createBadge(button, `${type}Badge`, '0');
+        this.boosterButtons[type] = button;
+        this.createSpriteIcon(button, `${type}Icon`, BOOSTER_ICON_PATHS[type], () => {
+            this.refreshBoosterBadge(type);
+        });
+    }
+
+    private refreshBoosterBadge(type: BoosterType): void {
+        const button = this.boosterButtons[type];
+        if (!button || !button.isValid) return;
+
+        const oldBadge = this.boosterBadgeNodes[type];
+        if (oldBadge && oldBadge.isValid) oldBadge.destroy();
+        this.boosterLabels[type] = undefined;
+
+        const inventory = ProgressRepository.getBoosters()[type] ?? 0;
+
+        const badge = this.createInventoryBadge(button, `${type}Badge`, inventory);
+        this.boosterBadgeNodes[type] = badge;
+        // 保存 label 引用，供 updateSnapshot 更新
+        const labelNode = badge.getChildByName('Count');
+        if (labelNode) {
+            this.boosterLabels[type] = labelNode.getComponent(Label) ?? undefined;
+        }
+    }
+
+    private createInventoryBadge(parent: Node, name: string, count: number): Node {
+        const cfg = UI_LAYOUT.hud.boosters.badge;
+        const badge = createNode(parent, name, cfg.x, cfg.y, cfg.width, cfg.height);
+        const label = createLabel(badge, 'Count', String(count), 0, 0, cfg.fontSize, colorFromHex('#FFFFFF'), cfg.width, cfg.height);
+        label.fontFamily = HUD_FONT_FAMILY;
+        (label as unknown as { isBold?: boolean }).isBold = true;
+        return badge;
     }
 
     private createOriginalBoosterButton(name: string, x: number, y: number, onClick: () => void, scale = 1): Node {
@@ -206,35 +300,15 @@ export class HudView extends Component {
         return node;
     }
 
-    private createSpriteIcon(parent: Node, name: string, iconPath: string): void {
+    private createSpriteIcon(parent: Node, name: string, iconPath: string, onLoaded?: () => void): void {
         const size = UI_LAYOUT.hud.boosters.buttonSize;
         const iconNode = createNode(parent, name, 0, 0, size, size);
         const sprite = iconNode.addComponent(Sprite);
         sprite.sizeMode = Sprite.SizeMode.CUSTOM;
         loadSpriteFrameFromResources(iconPath, (frame) => {
             if (frame) sprite.spriteFrame = frame;
+            onLoaded?.();
         });
     }
 
-    private createBoltIcon(parent: Node): void {
-        const iconNode = createNode(parent, 'LightningIcon', 0, 8, 82, 92);
-        const graphics = iconNode.addComponent(Graphics);
-        graphics.fillColor = colorFromHex('#FFFFFF');
-        graphics.moveTo(14, 46);
-        graphics.lineTo(-24, 2);
-        graphics.lineTo(-4, 2);
-        graphics.lineTo(-16, -44);
-        graphics.lineTo(28, 10);
-        graphics.lineTo(6, 10);
-        graphics.close();
-        graphics.fill();
-    }
-
-    private createBadge(parent: Node, name: string, text: string): Label {
-        const cfg = UI_LAYOUT.hud.boosters.badge;
-        const label = createLabel(parent, name, text, cfg.x, cfg.y, cfg.fontSize, colorFromHex('#FFFFFF'), cfg.width, cfg.height);
-        label.fontFamily = HUD_FONT_FAMILY;
-        label.lineHeight = Math.round(cfg.height * 0.9);
-        return label;
-    }
 }

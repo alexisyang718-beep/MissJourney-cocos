@@ -66,6 +66,7 @@ export function spawnSpineAnim(
         flipX?: boolean;
         autoDestroy?: boolean;
         scale?: number;
+        speedScale?: number;
         name?: string;
         onComplete?: () => void;
     } = {},
@@ -86,6 +87,7 @@ export function spawnSpineAnim(
         }
         renderer.play(entry.animation, {
             loop: opts.loop ?? false,
+            speedScale: opts.speedScale,
             onComplete: () => {
                 if (opts.autoDestroy && node.isValid) node.destroy();
                 opts.onComplete?.();

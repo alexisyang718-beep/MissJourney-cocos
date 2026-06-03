@@ -1,13 +1,14 @@
-import { _decorator, Button, Component, Graphics, Node, Sprite, tween, Vec3 } from 'cc';
+import { _decorator, Button, Component, Graphics, Node, Sprite, UITransform, tween, Vec3 } from 'cc';
+import { calcLevelWinCoins } from '../../core/Constants';
 import { TileTypeId } from '../../core/Types';
 import { ScreenAdapter } from '../common/ScreenAdapter';
 import { UI_LAYOUT } from '../common/UILayoutConfig';
 import { bindPressScale, colorFromHex, createLabel, createNode, drawCircle, drawRect, loadSpriteFrameFromResources } from '../common/UiFactory';
-import { SpineAnims, spawnSpineAnim } from '../effects/SpineAnimRegistry';
 
 const { ccclass } = _decorator;
 
 export interface ResultWinData {
+    levelId?: number;
     nextLevelId?: number;
     rewardCoins?: number;
     chestProgress?: number;
@@ -64,12 +65,9 @@ export class ResultView extends Component {
             return;
         }
 
-        this.node.setScale(new Vec3(0.6, 0.6, 1));
+        // 失败页是全屏遮罩，不能缩放根节点；否则遮罩会变成窄长弹窗比例。
+        this.node.setScale(new Vec3(1, 1, 1));
         this.renderLose(handlers);
-        tween(this.node)
-            .to(0.22, { scale: new Vec3(1.04, 1.04, 1) })
-            .to(0.1, { scale: new Vec3(1, 1, 1) })
-            .start();
     }
 
     hide(): void {
@@ -79,75 +77,47 @@ export class ResultView extends Component {
 
     // ============ 失败画面 (按截图重做) ============
     private renderLose(handlers: ResultHandlers): void {
-        // 整屏深色蒙版
         const size = ScreenAdapter.fullSize();
         const overlay = createNode(this.node, 'Overlay', 0, 0, size.width, size.height);
-        drawRect(overlay, size.width, size.height, colorFromHex('#0B1020', 215), undefined, 0, 0);
+        drawRect(overlay, size.width, size.height, colorFromHex('#06111C', 245), undefined, 0, 0);
 
-        // 背景板: result_lose_panel.png (源 1076x759, 紫色 difficulty banner)
-        // 面板尺寸保持 960x677, 中心 y=80 (用户要求不调整大小)
-        const panelW = 960, panelH = 677;
-        const panelCenterY = 80;
-        const panelNode = createNode(this.node, 'LosePanel', 0, panelCenterY, panelW, panelH);
-        const panelSprite = panelNode.addComponent(Sprite);
-        panelSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/result_lose_panel', (frame) => {
-            if (frame) panelSprite.spriteFrame = frame;
-            else drawRect(panelNode, panelW, panelH, colorFromHex('#3A2960', 240), colorFromHex('#FFFFFF', 180), 3, 36);
-        });
-
-        // ① 标题"空间不足" 在面板上区 (分隔条上方) — 已删除感叹号
-        // 面板范围 y: -258 ~ +418, 上区中心约 y=300
-        const titleNode = createNode(this.node, 'StuckTitle', 0, 300, 720, 110);
-        const strokeOffsets = [[-3, 0], [3, 0], [0, -3], [0, 3]];
-        for (const [dx, dy] of strokeOffsets) {
-            createLabel(titleNode, `Stroke_${dx}_${dy}`, '空间不足', dx, dy, 70, colorFromHex('#1A1023'), 720, 110);
+        const titleNode = createNode(this.node, 'LoseTitle', 0, 650, 820, 120);
+        const titleStrokeOffsets = [[-4, 0], [4, 0], [0, -4], [0, 4], [-3, -3], [3, 3]];
+        for (const [dx, dy] of titleStrokeOffsets) {
+            const stroke = createLabel(titleNode, `TitleStroke_${dx}_${dy}`, 'OUT OF SPACE!', dx, dy, 66, colorFromHex('#5238AE'), 820, 120);
+            stroke.fontFamily = 'Arial Rounded MT Bold';
         }
-        createLabel(titleNode, 'Title', '空间不足', 0, 0, 70, colorFromHex('#FFD93D'), 720, 110);
+        const title = createLabel(titleNode, 'Title', 'OUT OF SPACE!', 0, 0, 66, colorFromHex('#F2F0FF'), 820, 120);
+        title.fontFamily = 'Arial Rounded MT Bold';
 
-        // ② 7 格瓷砖预览: 上移到黄框位置 (面板中部偏上)
-        this.renderStuckTilesPreview(handlers.stuckTypes ?? [], 130);
+        this.renderStuckTilesPreview(handlers.stuckTypes ?? [], 320);
 
-        // ③ "点击复活,继续游戏!" 紧贴瓷砖下方 (白框位置, 隔一行字距离)
-        createLabel(this.node, 'ReviveTip', '点击复活，继续游戏！', 0, 30, 36, colorFromHex('#FFD93D'), 800, 56);
+        const tip = createLabel(this.node, 'ReviveTip', 'Tap REVIVE to keep playing!', 0, 15, 51, colorFromHex('#FFF7C8'), 820, 60);
+        tip.fontFamily = 'Arial Rounded MT Bold';
 
-        // 绿色复活按钮: 面板下方主 CTA (y=-340)
-        const reviveBtn = this.createPillButton({
+        const reviveBtn = this.createImageButton(this.node, {
             name: 'ReviveButton',
-            text: '复活',
-            x: 0, y: -340,
-            width: 540, height: 140,
-            fillHex: '#4CD96A',
-            strokeHex: '#2C7B3D',
+            text: 'REVIVE',
+            assetPath: 'art/ui/home/btn_play_clean_v4',
+            x: 0, y: -320,
+            width: 560,
+            aspectRatio: 1168 / 399,
+            fontRatio: 0.34,
             textHex: '#FFFFFF',
-            iconSymbol: '▶',
             onClick: () => (handlers.onRevive ?? handlers.onRetry)(),
         });
-        tween(reviveBtn)
-            .repeatForever(
-                tween(reviveBtn)
-                    .to(0.6, { scale: new Vec3(1.05, 1.05, 1) })
-                    .to(0.6, { scale: new Vec3(1, 1, 1) })
-            )
-            .start();
 
-        // 灰白色重新开始按钮: 次 CTA (y=-510)
-        this.createPillButton({
+        this.createImageButton(this.node, {
             name: 'RestartButton',
-            text: '重新开始',
-            x: 0, y: -510,
-            width: 540, height: 130,
-            fillHex: '#F4F0E6',
-            strokeHex: '#9A8C7A',
-            textHex: '#3A3A3A',
+            text: 'RESTART',
+            assetPath: 'art/ui/home/btn_restart',
+            x: 0, y: -520,
+            width: 540,
+            aspectRatio: 1988 / 610,
+            fontRatio: 0.34,
+            textHex: '#FFFFFF',
             onClick: handlers.onRetry,
         });
-
-        // === Spine 动画 (SPINE_ANIMATION_IDEAS.md 第二节 死亡画面) ===
-        // 1. ReviveSorrowBird/Cry - 缩小到原 85% (480→408), 移到弹框正上方
-        //    panel center y=80, panelH=677 → 顶部 y≈418, 哭鸟半高 ≈204, 中心 y=620
-        spawnSpineAnim(this.node, SpineAnims.LOSE_BIRD, 0, 620, 408, { loop: true });
-        // 2. Thorn 上下两个荆棘动画 — 已按用户要求删除
     }
 
     private renderStuckTilesPreview(types: TileTypeId[], baseY: number = 180): void {
@@ -156,10 +126,10 @@ export class ResultView extends Component {
         if (list.length === 0) {
             list.push('cherry');
         }
-        // #2 整体缩小: 瓷砖 120→80, 行高 150→100, 间距 14→8
-        const tileWidth = 80;
-        const tileHeight = 100;
-        const gap = 8;
+        // 图片预览整体放大 50%
+        const tileWidth = 120;
+        const tileHeight = 150;
+        const gap = 12;
         const totalWidth = list.length * tileWidth + (list.length - 1) * gap;
         const startX = -totalWidth / 2 + tileWidth / 2;
 
@@ -167,8 +137,8 @@ export class ResultView extends Component {
         const groupNode = createNode(this.node, 'StuckGroup', 0, baseY, totalWidth + 40, tileHeight + 40);
 
         // 底部阴影
-        const shelfNode = createNode(groupNode, 'StuckShelf', 0, -tileHeight / 2 - 6, totalWidth + 24, 18);
-        drawRect(shelfNode, totalWidth + 24, 18, colorFromHex('#000000', 80), undefined, 0, 9);
+        const shelfNode = createNode(groupNode, 'StuckShelf', 0, -tileHeight / 2 - 9, totalWidth + 36, 27);
+        drawRect(shelfNode, totalWidth + 36, 27, colorFromHex('#000000', 80), undefined, 0, 14);
 
         list.forEach((type, idx) => {
             const x = startX + idx * (tileWidth + gap);
@@ -181,37 +151,31 @@ export class ResultView extends Component {
                     traySprite.spriteFrame = frame;
                 } else {
                     // fallback: 蓝渐变底
-                    drawRect(tileNode, tileWidth, tileHeight, colorFromHex('#5BA8FF'), colorFromHex('#FFFFFF', 220), 3, 12);
+                    drawRect(tileNode, tileWidth, tileHeight, colorFromHex('#5BA8FF'), colorFromHex('#FFFFFF', 220), 3, 18);
                 }
             });
             // 图标
             const iconPath = getTileIconPath(type);
-            const iconNode = createNode(tileNode, 'Icon', 0, 4, 60, 60);
+            const iconNode = createNode(tileNode, 'Icon', 0, 6, 90, 90);
             const iconSprite = iconNode.addComponent(Sprite);
             iconSprite.sizeMode = Sprite.SizeMode.CUSTOM;
             loadSpriteFrameFromResources(iconPath, (frame) => { if (frame) iconSprite.spriteFrame = frame; });
-            // 入场动画: 错峰缩放
-            tileNode.setScale(new Vec3(0.4, 0.4, 1));
-            tween(tileNode)
-                .delay(0.05 * idx)
-                .to(0.18, { scale: new Vec3(1.1, 1.1, 1) })
-                .to(0.1, { scale: new Vec3(1, 1, 1) })
-                .start();
+            tileNode.setScale(new Vec3(1, 1, 1));
         });
 
         // #3 边缘模糊遮罩: 4 条窄渐变蒙版条覆盖在最左/最右边缘 (alpha ~10%)
         // Cocos 没有直接的 blur shader, 用半透明渐变模拟边缘虚化效果
         const maskAlpha = 26;            // ~10% (255 * 0.1)
-        const fadeWidth = 28;            // 边缘渐隐宽度
+        const fadeWidth = 42;            // 边缘渐隐宽度
         // 左侧渐隐
-        const leftFade = createNode(groupNode, 'LeftFade', -totalWidth / 2 - 10, 0, fadeWidth, tileHeight + 20);
-        drawRect(leftFade, fadeWidth, tileHeight + 20, colorFromHex('#0B1020', maskAlpha), undefined, 0, 0);
+        const leftFade = createNode(groupNode, 'LeftFade', -totalWidth / 2 - 15, 0, fadeWidth, tileHeight + 30);
+        drawRect(leftFade, fadeWidth, tileHeight + 30, colorFromHex('#0B1020', maskAlpha), undefined, 0, 0);
         // 右侧渐隐
-        const rightFade = createNode(groupNode, 'RightFade', totalWidth / 2 + 10, 0, fadeWidth, tileHeight + 20);
-        drawRect(rightFade, fadeWidth, tileHeight + 20, colorFromHex('#0B1020', maskAlpha), undefined, 0, 0);
+        const rightFade = createNode(groupNode, 'RightFade', totalWidth / 2 + 15, 0, fadeWidth, tileHeight + 30);
+        drawRect(rightFade, fadeWidth, tileHeight + 30, colorFromHex('#0B1020', maskAlpha), undefined, 0, 0);
         // 整体浅蒙版 (覆盖全部 tile, alpha ~7% 让画面整体发蒙)
-        const lightOverlay = createNode(groupNode, 'LightOverlay', 0, 0, totalWidth + 20, tileHeight + 10);
-        drawRect(lightOverlay, totalWidth + 20, tileHeight + 10, colorFromHex('#0B1020', 18), undefined, 0, 12);
+        const lightOverlay = createNode(groupNode, 'LightOverlay', 0, 0, totalWidth + 30, tileHeight + 15);
+        drawRect(lightOverlay, totalWidth + 30, tileHeight + 15, colorFromHex('#0B1020', 18), undefined, 0, 18);
     }
 
     private createPillButton(opts: {
@@ -262,7 +226,7 @@ export class ResultView extends Component {
 
         const chestTarget = Math.max(1, data.chestTarget ?? 16);
         const chestProgress = Math.max(0, Math.min(chestTarget, data.chestProgress ?? 12));
-        const rewardCoins = data.rewardCoins ?? 50;
+        const rewardCoins = data.levelId !== undefined ? calcLevelWinCoins(data.levelId) : data.rewardCoins ?? 50;
         const title = data.title ?? WIN_TITLES[Math.floor(Math.random() * WIN_TITLES.length)];
         const message = data.message ?? "Incredible win! You're a true match master!";
 
@@ -387,21 +351,55 @@ export class ResultView extends Component {
     private createHomeStyleButton(parent: Node, text: string, onClick: () => void): Node {
         const cfg = UI_LAYOUT.home.playButton;
         const w = ScreenAdapter.responsiveWidth(cfg.width, cfg.horizontalPadding, cfg.minWidth);
-        const h = cfg.height;
-        const node = createNode(parent, 'NextButton', cfg.x, cfg.y, w, h);
-        node.setScale(new Vec3(cfg.scale, cfg.scale, 1));
+        return this.createImageButton(parent, {
+            name: 'NextButton',
+            text,
+            assetPath: 'art/ui/home/btn_play_clean_v4',
+            x: cfg.x,
+            y: cfg.y,
+            sourceWidth: 1168,
+            sourceHeight: 399,
+            scale: cfg.scale * (w / 1168),
+            fontRatio: 0.37,
+            textHex: '#FFFFFF',
+            onClick,
+        });
+    }
+
+    private createImageButton(parent: Node, opts: {
+        name: string;
+        text: string;
+        assetPath: string;
+        x: number;
+        y: number;
+        sourceWidth?: number;
+        sourceHeight?: number;
+        width?: number;
+        height?: number;
+        aspectRatio?: number;
+        scale?: number;
+        fontRatio?: number;
+        textHex: string;
+        onClick: () => void;
+    }): Node {
+        const width = opts.width ?? opts.sourceWidth ?? 1;
+        const height = opts.height ?? opts.sourceHeight ?? Math.round(width / Math.max(0.01, opts.aspectRatio ?? 1));
+        const node = createNode(parent, opts.name, opts.x, opts.y, width, height);
+        const scale = opts.scale ?? 1;
+        node.setScale(new Vec3(scale, scale, 1));
         node.addComponent(Button);
         bindPressScale(node, 0.94);
 
-        const bgNode = createNode(node, 'PlayBg', 0, 0, w, h);
+        const bgNode = createNode(node, 'ButtonBg', 0, 0, width, height);
         const bgSprite = bgNode.addComponent(Sprite);
         bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
         bgSprite.type = Sprite.Type.SIMPLE;
-        loadSpriteFrameFromResources('art/ui/home/btn_play_clean_v4', (frame) => { if (frame) bgSprite.spriteFrame = frame; });
+        loadSpriteFrameFromResources(opts.assetPath, (frame) => { if (frame) bgSprite.spriteFrame = frame; });
 
-        const label = createLabel(node, 'PlayText', text, 0, Math.round(h * 0.03), Math.round(h * 0.37), colorFromHex('#FFFFFF'), w, h);
+        const label = createLabel(node, 'ButtonText', opts.text, 0, Math.round(height * 0.03), Math.round(height * (opts.fontRatio ?? 0.34)), colorFromHex(opts.textHex), width, height);
         label.fontFamily = 'Arial Rounded MT Bold';
-        node.on(Node.EventType.TOUCH_END, onClick);
+        (label as unknown as { isBold?: boolean }).isBold = true;
+        node.on(Node.EventType.TOUCH_END, opts.onClick);
         return node;
     }
 }

@@ -2,7 +2,7 @@
   "ver": "1.0.27",
   "importer": "image",
   "imported": true,
-  "uuid": "6b0f997e-47dd-4cb7-bce7-d5a52abaa651",
+  "uuid": "7231fa6a-c414-4532-92dc-6c18966b2f3f",
   "files": [
     ".json",
     ".png"
@@ -10,7 +10,7 @@
   "subMetas": {
     "6c48a": {
       "importer": "texture",
-      "uuid": "6b0f997e-47dd-4cb7-bce7-d5a52abaa651@6c48a",
+      "uuid": "7231fa6a-c414-4532-92dc-6c18966b2f3f@6c48a",
       "displayName": "012",
       "id": "6c48a",
       "name": "texture",
@@ -22,7 +22,7 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "6b0f997e-47dd-4cb7-bce7-d5a52abaa651",
+        "imageUuidOrDatabaseUri": "7231fa6a-c414-4532-92dc-6c18966b2f3f",
         "visible": false
       },
       "ver": "1.0.22",
@@ -37,6 +37,6 @@
     "type": "texture",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "6b0f997e-47dd-4cb7-bce7-d5a52abaa651@6c48a"
+    "redirect": "7231fa6a-c414-4532-92dc-6c18966b2f3f@6c48a"
   }
 }

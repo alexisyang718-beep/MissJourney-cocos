@@ -30,5 +30,5 @@
   { "id": "mangosteen",    "name": "山竹",       "icon": "🟣", "iconAsset": "art/tile/mangosteen",    "color": "#6B3FA0" },
   { "id": "snowflake",     "name": "雪花",       "icon": "❄️", "iconAsset": "art/tile/snowflake",     "color": "#A0E4FF" },
 
-  { "id": "golden",        "name": "金色",       "icon": "⭐", "color": "#FFD54F" }
+  { "id": "golden",        "name": "金色",       "icon": "⭐", "iconAsset": "art/tile/star", "color": "#FFD54F" }
 ]
