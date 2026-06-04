@@ -969,7 +969,13 @@ export class LevelFlowController extends Component {
             this.session.slotTileIds = this.slot.getTileIds();
             this.session.remainingTiles = this.board.getRemainingCount();
             director.emit(EventKeys.TileSelected, tile.id);
-            this.finishOrSyncAfterSlotChange(postFlyMessage, pendingLose);
+            // v1.9.1: 还有砖在飞入中时不做死亡判定，避免后续飞入触发匹配的砖
+            // 还没执行 markPendingRemove，导致 getActiveCount() 未扣除待消除数而误判死亡
+            if (this.pendingFlyCount > 0) {
+                this.syncSnapshot(postFlyMessage);
+            } else {
+                this.finishOrSyncAfterSlotChange(postFlyMessage, pendingLose);
+            }
         });
 
         return {
