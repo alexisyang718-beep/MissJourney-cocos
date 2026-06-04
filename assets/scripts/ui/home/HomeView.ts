@@ -1,4 +1,5 @@
 import { _decorator, Button, Component, Label, Node, Sprite, director, tween, Vec3 } from 'cc';
+import { APP_VERSION } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { LevelId } from '../../core/Types';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
@@ -86,6 +87,7 @@ export class HomeView extends Component {
         this.buildLogo();
         this.buildPlayButton();
         this.buildAvatar();
+        this.buildVersion();
     }
 
     show(currentLevelId: LevelId): void {
@@ -273,6 +275,15 @@ export class HomeView extends Component {
         loadSpriteFrameFromResources(profile.avatar, (frame) => {
             if (frame) sp.spriteFrame = frame;
         });
+    }
+
+    // ----- 左下：版本号 -----
+    private buildVersion(): void {
+        const cfg = UI_LAYOUT.home.avatar;
+        const x = ScreenAdapter.leftX(cfg.leftInset);
+        const y = ScreenAdapter.bottomY(cfg.bottomInset) - Math.round(cfg.height * cfg.scale / 2) - 30;
+        const label = createLabel(this.node, 'AppVersion', APP_VERSION, x, y, 24, colorFromHex('#FFFFFF', 140));
+        label.fontFamily = 'Arial';
     }
 
     // ----- 首页顶部图片按钮 -----

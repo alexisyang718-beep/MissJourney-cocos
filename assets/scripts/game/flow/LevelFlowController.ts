@@ -1054,6 +1054,7 @@ export class LevelFlowController extends Component {
     }
 
     private finishOrSyncAfterSlotChange(message: string, pendingLose = false): void {
+        if (this.session.state !== GameState.Playing) return;
         this.session.slotTileIds = this.slot.getTileIds();
         this.session.remainingTiles = this.board.getRemainingCount();
         const slotFull = pendingLose || this.slot.getActiveCount() >= this.slot.getEffectiveCapacity();

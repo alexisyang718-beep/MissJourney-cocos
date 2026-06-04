@@ -1,3 +1,6 @@
+/** 应用版本号，首页左下角展示 */
+export const APP_VERSION = 'v2.1';
+
 export const GAME_CONFIG = {
     designWidth: 1080,
     designHeight: 2340,

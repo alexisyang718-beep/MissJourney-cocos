@@ -6,6 +6,35 @@
 
 ---
 
+## [v2.1] - 2026-06-04 ✅ 已合主干
+
+### 概览
+
+快速点击时序bug修复 + 震动系统合入 + 首页版本号展示。
+
+### 1) 修复：快速点击3消误判死亡（v1.9.1 → v2.1）
+- **问题**：快速点击凑3消时，前两个砖飞入回调走未匹配分支，此时第三个砖已入槽但 `pendingRemoveCount=0`，`getActiveCount()` 未扣除待消除数，导致误判"托盘满"→死亡
+- **修复**：未匹配分支飞入回调中，若 `pendingFlyCount > 0`（还有砖在飞入中），跳过死亡判定，只同步快照
+
+### 2) 修复：快速点击弹出两次结果页 + 双倍金币
+- **问题**：通关后 `finishLevel` 将 state 改为 Win，但第二个飞入回调的 `playSlotMatchSequence` 延迟回调仍会调用 `finishOrSyncAfterSlotChange` → 再次 `finishLevel` → 第二次结果页 + 第二次金币
+- **修复**：`finishOrSyncAfterSlotChange` 开头加 `if (this.session.state !== GameState.Playing) return;` 状态守卫
+
+### 3) 合入 feat/shock 震动系统（HapticManager）
+- 新增 `HapticManager`：统一触觉反馈（Android native 反射 + Web 回退），受 vibrate 开关控制
+- 点击砖块/按钮加 `Haptic.tick()`（40ms 单次震动）
+- Combo 数字动画加 `Haptic.pulse()`（分段脉冲）
+
+### 4) 首页版本号
+- `Constants.ts` 新增 `APP_VERSION = 'v2.1'`
+- 首页左下角头像下方显示版本号（半透明白色小字）
+
+### 5) 文档
+- 新增 `docs/tile-flow-timing.md` 核心时序配置表
+- 新增 `docs/timing-diagram.html` + `.png` 时序图（5列布局）
+
+---
+
 ## [v1.5.7] - 2026-05-29 ✅ 已合主干（main）/ 未上线
 
 ### 概览
