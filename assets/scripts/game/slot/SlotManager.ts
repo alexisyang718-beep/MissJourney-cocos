@@ -37,6 +37,10 @@ export class SlotManager extends Component {
     private undoStack: TileId[] = [];
     /** 消除动画播放期间，已判定但尚未从 tiles 移除的砖块数。full 判定时需扣除，避免误判死亡。 */
     private pendingRemoveCount = 0;
+    /** 消除动画期间待移除的砖块ID，防止消除动画期间同类型砖块再次触发匹配。 */
+    private pendingRemoveIds: Set<TileId> = new Set();
+    /** 飞入动画中尚未到达托盘的砖块ID，render 时跳过避免提前显示。 */
+    private flyingTileIds: Set<TileId> = new Set();
     private capacity: number = GAME_CONFIG.slotCapacity;
     /** v1.5.3：锁死最右 N 个槽位（不可放牌） */
     private lockedRight = 0;
@@ -89,6 +93,8 @@ export class SlotManager extends Component {
         this.tiles = [];
         this.undoStack = [];
         this.pendingRemoveCount = 0;
+        this.pendingRemoveIds.clear();
+        this.flyingTileIds.clear();
         this.itemNodes.clear();
         this.node.removeAllChildren();
         this.staticBuilt = false;
@@ -128,7 +134,7 @@ export class SlotManager extends Component {
 
         const countBeforeMatch = this.tiles.length;
 
-        const sameTypeTiles = this.tiles.filter((slotTile) => slotTile.matchKey === item.matchKey);
+        const sameTypeTiles = this.tiles.filter((slotTile) => slotTile.matchKey === item.matchKey && !this.pendingRemoveIds.has(slotTile.id));
         let matchedTileIds: TileId[] = [];
         let matchedSlotPositions: Vec3[] = [];
         let matchedSlotIndices: number[] = [];
@@ -258,8 +264,19 @@ export class SlotManager extends Component {
     }
 
     /** 消除动画开始时标记待移除数，full 判定时扣除，避免动画期间误判死亡。 */
-    markPendingRemove(count: number): void {
+    /** 标记砖块进入飞入动画，render 时跳过。 */
+    markFlying(tileId: TileId): void {
+        this.flyingTileIds.add(tileId);
+    }
+
+    /** 砖块飞入完成，允许渲染。 */
+    clearFlying(tileId: TileId): void {
+        this.flyingTileIds.delete(tileId);
+    }
+
+    markPendingRemove(count: number, tileIds?: TileId[]): void {
         this.pendingRemoveCount += count;
+        if (tileIds) tileIds.forEach((id) => this.pendingRemoveIds.add(id));
     }
 
     /** 碎片快结束时真正移除匹配砖块并触发槽位重排。 */
@@ -267,6 +284,7 @@ export class SlotManager extends Component {
         if (!tileIds || tileIds.length === 0) return;
         const idSet = new Set(tileIds);
         this.pendingRemoveCount = Math.max(0, this.pendingRemoveCount - idSet.size);
+        tileIds.forEach((id) => this.pendingRemoveIds.delete(id));
         this.tiles = this.tiles.filter((tile) => !idSet.has(tile.id));
         this.removeUndoIds(tileIds);
         this.render();
@@ -394,8 +412,9 @@ export class SlotManager extends Component {
             }
         }
 
-        // 2. 遍历 tiles 数组, 对每个 tile 创建/复用节点并定位
+        // 2. 遍历 tiles 数组, 对每个 tile 创建/复用节点并定位（跳过飞行中和待消除的砖块）
         this.tiles.forEach((tile, index) => {
+            if (this.flyingTileIds.has(tile.id) || this.pendingRemoveIds.has(tile.id)) return;
             const targetX = startX + index * step;
             const targetY = UI_LAYOUT.game.slot.itemOffsetY;
             let node = this.itemNodes.get(tile.id);

@@ -853,6 +853,8 @@ export class LevelFlowController extends Component {
 
         // ★ 数据层提前判定：入槽但跳过视觉渲染，消除/满载结果即时可知
         const slotResult = this.slot.addTileEager(tile);
+        // 标记飞入中，防止其他砖块 commitRender 时提前渲染此砖块
+        this.slot.markFlying(tileId);
         let postFlyMessage = `Picked ${tile.icon}.`;
         let pendingLose = slotResult.full;
 
@@ -947,7 +949,8 @@ export class LevelFlowController extends Component {
             this.pendingFlyCount = Math.max(0, this.pendingFlyCount - 1);
             if (this.session.state !== GameState.Playing) return;
 
-            // 飞行到位：视觉渲染（砖块出现在托盘）
+            // 飞行到位：解除飞行标记，视觉渲染（砖块出现在托盘）
+            this.slot.clearFlying(tileId);
             this.slot.commitRender();
 
             // 视觉就绪后再触发消除动画，保证顺序正确
@@ -1000,7 +1003,7 @@ export class LevelFlowController extends Component {
             return;
         }
         // 标记待消除数，full 判定时扣除，避免消除动画期间误判死亡
-        this.slot.markPendingRemove(slotResult.matchedTileIds.length);
+        this.slot.markPendingRemove(slotResult.matchedTileIds.length, slotResult.matchedTileIds);
         this.audio.play('match', volume);
 
         const startDelay = 0.04;
