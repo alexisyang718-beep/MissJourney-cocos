@@ -1,4 +1,5 @@
 import { Button, Color, Graphics, ImageAsset, Label, Node, resources, SpriteFrame, Texture2D, Tween, tween, UITransform, Vec3 } from 'cc';
+import { Haptic } from '../../core/HapticManager';
 
 export function colorFromHex(hex: string, alpha = 255): Color {
     const raw = hex.replace('#', '').trim();
@@ -108,8 +109,13 @@ export function bindPressScale(node: Node, pressedScale = 0.92): void {
         Tween.stopAllByTarget(node);
         tween(node).to(0.06, { scale: new Vec3(baseScale.x * pressedScale, baseScale.y * pressedScale, baseScale.z) }).start();
     });
+    // 按住不弹起（移出按钮被取消）→ 不震
     node.on(Node.EventType.TOUCH_CANCEL, () => tween(node).to(0.08, { scale: baseScale }).start());
-    node.on(Node.EventType.TOUCH_END, () => tween(node).to(0.08, { scale: baseScale }).start());
+    // 正常释放（在按钮上抬起）→ 轻震一次
+    node.on(Node.EventType.TOUCH_END, () => {
+        Haptic.tick();
+        tween(node).to(0.08, { scale: baseScale }).start();
+    });
 }
 
 export function imageAssetToSpriteFrame(image: ImageAsset): SpriteFrame {

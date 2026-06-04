@@ -1,5 +1,6 @@
 import { AudioClip, AudioSource, Node, resources } from 'cc';
-import { FeedbackSound, LevelAudioTheme } from '../../data/models/LevelThemeModel';
+import type { FeedbackSound, LevelAudioTheme } from '../../data/models/LevelThemeModel';
+import { Haptic } from '../../core/HapticManager';
 
 const DEFAULT_SOUND_PATHS: Record<FeedbackSound, string> = {
     click: 'audio/sfx/tile_click',
@@ -14,7 +15,7 @@ const DEFAULT_SOUND_PATHS: Record<FeedbackSound, string> = {
 const DEFAULT_BGM_PATH = 'audio/bgm/bgm_game';
 const DEFAULT_BGM_VOLUME = 0.25;
 
-export { FeedbackSound };
+export type { FeedbackSound };
 
 export class AudioFeedback {
     private sfxSource: AudioSource;
@@ -38,6 +39,12 @@ export class AudioFeedback {
     play(sound: FeedbackSound, volume = 1): void {
         const cfg = this.theme.sfx?.[sound];
         if (cfg?.enabled === false) return;
+        // 瓷砖消除统一震动：所有消除路径（普通三消 + 各种 golden 消除）都会播 'match' 音效，
+        // 挂在这里可一处覆盖全部消除，且与 combo 动画的脉冲自然叠加。
+        // click（点击）不震，避免每点一下都震得太吵；按钮的释放震动另由 UI 层处理。
+        if (sound === 'match') {
+            Haptic.pulse(0.18);
+        }
         const path = cfg?.path ?? DEFAULT_SOUND_PATHS[sound];
         const finalVolume = volume * (cfg?.volume ?? 1);
         const cached = this.cache.get(path);

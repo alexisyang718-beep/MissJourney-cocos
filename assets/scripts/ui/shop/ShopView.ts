@@ -1,6 +1,7 @@
 import { _decorator, Button, Component, Node, Sprite, UIOpacity, tween, UITransform } from 'cc';
 import { ScreenAdapter } from '../common/ScreenAdapter';
 import { loadSpriteFrameFromResources } from '../common/UiFactory';
+import { Haptic } from '../../core/HapticManager';
 
 const { ccclass } = _decorator;
 
@@ -49,6 +50,9 @@ export class ShopView extends Component {
 
         const btn = imgNode.addComponent(Button);
         btn.target = imgNode;
-        imgNode.on(Node.EventType.TOUCH_END, () => this.handlers?.onClose());
+        imgNode.on(Node.EventType.TOUCH_END, () => {
+            Haptic.tick();
+            this.handlers?.onClose();
+        });
     }
 }

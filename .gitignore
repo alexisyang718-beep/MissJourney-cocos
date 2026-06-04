@@ -4,6 +4,7 @@ local/
 build/
 profiles/
 native/
+*.apk
 node_modules/
 .DS_Store
 __MACOSX/
