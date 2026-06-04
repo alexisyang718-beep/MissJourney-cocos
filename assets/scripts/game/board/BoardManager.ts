@@ -9,6 +9,7 @@ import { TileActor } from './TileActor';
 import { CoverSystem } from './CoverSystem';
 import { UI_LAYOUT } from '../../ui/common/UILayoutConfig';
 import { colorFromHex, createLabel, createNode, drawCircle, drawRect } from '../../ui/common/UiFactory';
+import { Haptic } from '../../core/HapticManager';
 
 const { ccclass } = _decorator;
 
@@ -391,6 +392,12 @@ export class BoardManager extends Component {
         const enterEnabled = enterCfg?.enabled !== false;
         const layerStaggerMax = enterCfg?.layerStaggerMax ?? 0.10;
         const jitterMax = enterCfg?.jitterMax ?? 0.20;
+
+        // 开局棋盘入场动画：震动跟随动画，时长压缩至 1.1s（动画实际 ~1.3s，
+        // 末段瓷砖回弹幅度很小、体感弱，震动提前 0.2s 收尾更干脆）。
+        if (enterEnabled) {
+            Haptic.pulse(1.1);
+        }
 
         const tileH = this.currentTileSize;
         const screenTopY = enterCfg?.screenTopY ?? 960;

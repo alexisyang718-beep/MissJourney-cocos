@@ -4,6 +4,7 @@ import { ComboEffectConfig } from '../../data/models/LevelThemeModel';
 import { DEFAULT_LEVEL_THEME } from '../../config/level-themes';
 import { colorFromHex } from '../common/UiFactory';
 import { spawnSpineAnim } from './SpineAnimRegistry';
+import { Haptic } from '../../core/HapticManager';
 const { ccclass } = _decorator;
 
 /**
@@ -141,6 +142,8 @@ export class ComboFeedback extends Component {
 
         const layer = this.node;
         const speedScale = this.config.randomAnimationSpeedScale ?? 1;
+        // combo 随机动画：震动时长与动画播放时长近似一致（speedScale 越大动画越短）
+        Haptic.pulse(1.0 / Math.max(0.1, speedScale));
         animations[choice].spawns.forEach((spawn) => {
             spawnSpineAnim(layer, spawn.entry, spawn.x, spawn.y, spawn.size, {
                 autoDestroy: true,
@@ -177,6 +180,8 @@ export class ComboFeedback extends Component {
         const settleScale = cfg.settleScale ?? 1;
         const exitScale = cfg.exitScale ?? 0.12;
         this.celebrationHideAt = director.getTotalTime() / 1000 + enterDuration + settleDuration + holdDuration + exitDuration;
+        // combo 文案动画：震动时间与动画总时长一致
+        Haptic.pulse(enterDuration + settleDuration + holdDuration + exitDuration);
         const shadowX = cfg.shadowOffsetX ?? 5;
         const shadowY = cfg.shadowOffsetY ?? -7;
         this.createCelebrationLabel(root, 'Shadow', text, shadowX, shadowY, fontSize, width, height, cfg.shadowColor ?? '#4422AA', cfg.outlineColor ?? '#6534E8', 4);
@@ -288,6 +293,8 @@ export class ComboFeedback extends Component {
         const settleDuration = style.settleDuration ?? 0.10;
         const holdDuration = style.holdDuration ?? 0.45;
         const exitDuration = style.exitDuration ?? 0.30;
+        // combo 数字标签动画：震动时间与动画总时长一致
+        Haptic.pulse(enterDuration + settleDuration + holdDuration + exitDuration);
         node.setPosition(new Vec3(startX, startY, 0));
         node.setScale(new Vec3(0, 0, 1));
         sp.color.set(255, 255, 255, 0);

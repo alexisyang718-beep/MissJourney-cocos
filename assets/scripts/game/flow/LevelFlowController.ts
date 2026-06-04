@@ -13,6 +13,7 @@ import { LevelModel } from '../../data/models/LevelModel';
 import { ResolvedLevelTheme, ShakeLevel } from '../../data/models/LevelThemeModel';
 import { TileRuntimeModel } from '../../data/models/TileModel';
 import { getMatchKey } from '../../core/TileMatchGroup';
+import { Haptic } from '../../core/HapticManager';
 import { BoardManager } from '../board/BoardManager';
 import { SlotManager, type SlotAddResult } from '../slot/SlotManager';
 import { HudView } from '../../ui/hud/HudView';
@@ -844,6 +845,8 @@ export class LevelFlowController extends Component {
         if (!tile) return this.rejectTile(tileId, 'Tile is blocked or missing');
 
         this.audio.play('click', 0.8);
+        // 点中有效瓷砖时震动，逻辑同按钮释放：单次 40ms 轻震。
+        Haptic.tick();
         this.session.recordMove();
 
         // 飞入动画：计算目标槽位世界坐标
