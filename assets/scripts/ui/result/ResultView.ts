@@ -18,14 +18,19 @@ export interface ResultWinData {
     backgroundPath?: string;
 }
 
+export interface StuckTileInfo {
+    type: TileTypeId;
+    iconAsset?: string;
+}
+
 export interface ResultHandlers {
     onNext: () => void;
     onRetry: () => void;
     onHome: () => void;
     /** 复活: 不重启关卡, 只清空槽位继续游戏 */
     onRevive?: () => void;
-    /** 死亡时槽内堆积的瓷砖类型, 用来在死亡画面预览"卡住的 7 张" */
-    stuckTypes?: TileTypeId[];
+    /** 死亡时槽内堆积的瓷砖信息, 用来在死亡画面预览"卡住的 7 张" */
+    stuckTiles?: StuckTileInfo[];
     /** 胜利页展示数据: 第一版允许使用默认值 */
     winData?: ResultWinData;
 }
@@ -90,7 +95,7 @@ export class ResultView extends Component {
         const title = createLabel(titleNode, 'Title', 'OUT OF SPACE!', 0, 0, 66, colorFromHex('#F2F0FF'), 820, 120);
         title.fontFamily = 'Arial Rounded MT Bold';
 
-        this.renderStuckTilesPreview(handlers.stuckTypes ?? [], 320);
+        this.renderStuckTilesPreview(handlers.stuckTiles ?? [], 320);
 
         const tip = createLabel(this.node, 'ReviveTip', 'Tap REVIVE to keep playing!', 0, 15, 51, colorFromHex('#FFF7C8'), 820, 60);
         tip.fontFamily = 'Arial Rounded MT Bold';
@@ -120,11 +125,11 @@ export class ResultView extends Component {
         });
     }
 
-    private renderStuckTilesPreview(types: TileTypeId[], baseY: number = 180): void {
+    private renderStuckTilesPreview(tiles: StuckTileInfo[], baseY: number = 180): void {
         // 取最多 7 个 (槽位容量), 没有时用 cherry 占位
-        const list = types.slice(-7);
+        const list = tiles.slice(-7);
         if (list.length === 0) {
-            list.push('cherry');
+            list.push({ type: 'cherry' });
         }
         // 图片预览整体放大 50%
         const tileWidth = 120;
@@ -140,7 +145,7 @@ export class ResultView extends Component {
         const shelfNode = createNode(groupNode, 'StuckShelf', 0, -tileHeight / 2 - 9, totalWidth + 36, 27);
         drawRect(shelfNode, totalWidth + 36, 27, colorFromHex('#000000', 80), undefined, 0, 14);
 
-        list.forEach((type, idx) => {
+        list.forEach((info, idx) => {
             const x = startX + idx * (tileWidth + gap);
             const tileNode = createNode(groupNode, `StuckTile_${idx}`, x, 0, tileWidth, tileHeight);
             // #1 用真实游戏托盘素材 art/ui/tray_5 (与 board 上瓷砖一致)
@@ -154,8 +159,8 @@ export class ResultView extends Component {
                     drawRect(tileNode, tileWidth, tileHeight, colorFromHex('#5BA8FF'), colorFromHex('#FFFFFF', 220), 3, 18);
                 }
             });
-            // 图标
-            const iconPath = getTileIconPath(type);
+            // 图标：优先用 iconAsset（主题皮肤），否则 fallback 到默认 type 路径
+            const iconPath = info.iconAsset ?? getTileIconPath(info.type);
             const iconNode = createNode(tileNode, 'Icon', 0, 6, 90, 90);
             const iconSprite = iconNode.addComponent(Sprite);
             iconSprite.sizeMode = Sprite.SizeMode.CUSTOM;

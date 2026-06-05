@@ -522,10 +522,14 @@ export class LevelFlowController extends Component {
     }
 
     finishLevel(win: boolean): GameSnapshot {
+        if (this.session.state !== GameState.Playing) return this.session.snapshot();
         this.audio.play(win ? 'win' : 'fail', 0.85);
         this.session.setResult(win);
         this.syncSnapshot(win ? 'Level cleared.' : 'Tray is full.');
         director.emit(win ? EventKeys.LevelWin : EventKeys.LevelLose, this.session.level?.id ?? null);
+
+        // 隐藏所有棋盘砖块（含飞行中置顶节点），防止穿透弹窗遮罩
+        this.board.hideAllTiles();
 
         const currentLevelId = this.session.level?.id ?? GAME_CONFIG.defaultLevelId;
         const rewardCoins = win ? calcLevelWinCoins(currentLevelId) : 0;
@@ -534,7 +538,7 @@ export class LevelFlowController extends Component {
             onRetry: () => { void this.restartLevel(); },
             onHome: () => this.backToHome(),
             onRevive: () => this.reviveAndContinue(),
-            stuckTypes: this.slot?.getCurrentTypes?.() ?? [],
+            stuckTiles: this.slot?.getTiles?.()?.map((t) => ({ type: t.type, iconAsset: t.iconAsset })) ?? [],
             winData: win ? {
                 levelId: currentLevelId,
                 nextLevelId: currentLevelId + 1,

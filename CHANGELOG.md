@@ -6,6 +6,29 @@
 
 ---
 
+## [v2.2] - 2026-06-05
+
+### 概览
+
+FPS计数器修复 + 死亡弹窗砖块穿透修复 + 死亡预览图标不一致修复。
+
+### 1) 修复：FPS计数器数值不更新
+- **问题**：`director.EVENT_AFTER_UPDATE` 事件在 Cocos 3.x 中未正常触发，FPS显示 `--fps` 不变化
+- **修复**：改用 Component 自带 `update()` 生命周期，每帧必执行，帧率实时刷新
+
+### 2) 优化：FPS标签加粗
+- 字号 18→20，`isBold=true`，透明度 140→220，更清晰可见
+
+### 3) 修复：死亡弹窗砖块穿透遮罩
+- **问题**：砖块飞入托盘时 `setSiblingIndex(99999)` 置顶，失败弹窗 siblingIndex=40 盖不住，飞行中的砖块穿透遮罩出现在弹窗之上
+- **修复**：`BoardManager` 新增 `hideAllTiles()`，`finishLevel` 显示弹窗前调用，强制隐藏所有棋盘砖块；复活流程 `restoreTile` 会重新 active
+
+### 4) 修复：死亡预览图标与托盘不一致
+- **问题**：死亡快照预览只传 `type`，用默认路径 `art/tile/watermelon` 加载图标；但托盘实际用的是主题皮肤覆盖后的 `iconAsset`（如 `art/level-theme-icons/theme-01/watermelon`）
+- **修复**：接口从 `stuckTypes: TileTypeId[]` 改为 `stuckTiles: StuckTileInfo[]`（含 `type` + `iconAsset`），渲染时优先用 `iconAsset`；`SlotManager` 新增 `getTiles()` 返回完整运行时数据
+
+---
+
 ## [v2.1] - 2026-06-04 ✅ 已合主干
 
 ### 概览

@@ -235,6 +235,11 @@ export class SlotManager extends Component {
         return this.tiles.map((tile) => tile.type);
     }
 
+    /** 返回槽内所有砖块的运行时数据（含 iconAsset 主题皮肤信息） */
+    getTiles(): TileRuntimeModel[] {
+        return this.tiles;
+    }
+
     getCurrentMatchKeys(): string[] {
         return this.tiles.map((tile) => tile.matchKey);
     }

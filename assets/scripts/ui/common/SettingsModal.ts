@@ -1,6 +1,7 @@
 import { _decorator, Button, Component, Node, Sprite, tween, UIOpacity, Vec3 } from 'cc';
 import { ScreenAdapter } from './ScreenAdapter';
 import { UI_LAYOUT } from './UILayoutConfig';
+import { APP_VERSION } from '../../core/Constants';
 import {
     bindPressScale,
     colorFromHex,
@@ -13,7 +14,6 @@ import {
 const { ccclass } = _decorator;
 
 const SETTINGS_KEY = 'tile-explorer:settings:v1';
-const APP_VERSION = '1.86.1';
 
 export interface SettingsState {
     music: boolean;
@@ -165,7 +165,7 @@ export class SettingsModal extends Component {
         createLabel(panel, 'PrivacyLink', 'Privacy Policy', linkCfg.policyX, linkY, linkCfg.linkFontSize, colorFromHex('#515766'), linkCfg.linkWidth, linkCfg.linkHeight);
         createLabel(panel, 'TermsLink', 'Terms of Service', linkCfg.termsX, linkY, linkCfg.linkFontSize, colorFromHex('#515766'), linkCfg.linkWidth, linkCfg.linkHeight);
 
-        createLabel(panel, 'Version', `Version ${APP_VERSION}`, 0, -h / 2 + linkCfg.versionYFromBottom, linkCfg.versionFontSize, colorFromHex('#B8AD9C'), 400, 40);
+        createLabel(panel, 'Version', APP_VERSION, 0, -h / 2 + linkCfg.versionYFromBottom, linkCfg.versionFontSize, colorFromHex('#B8AD9C'), 400, 40);
     }
 
     private buildToggleRow(parent: Node, x: number, y: number): void {

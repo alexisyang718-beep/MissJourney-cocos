@@ -279,11 +279,7 @@ export class HomeView extends Component {
 
     // ----- 左下：版本号 -----
     private buildVersion(): void {
-        const cfg = UI_LAYOUT.home.avatar;
-        const x = ScreenAdapter.leftX(cfg.leftInset);
-        const y = ScreenAdapter.bottomY(cfg.bottomInset) - Math.round(cfg.height * cfg.scale / 2) - 30;
-        const label = createLabel(this.node, 'AppVersion', APP_VERSION, x, y, 24, colorFromHex('#FFFFFF', 140));
-        label.fontFamily = 'Arial';
+        // 版本号+帧率已移至 AppFlowController 全局浮层
     }
 
     // ----- 首页顶部图片按钮 -----

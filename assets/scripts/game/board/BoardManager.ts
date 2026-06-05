@@ -345,6 +345,16 @@ export class BoardManager extends Component {
         return this.tiles.filter((tile) => !tile.removed && !tile.selected && !tile.golden).length;
     }
 
+    /**
+     * 关卡结束/复活弹窗显示前调用：强制隐藏所有棋盘砖块（含飞行中置顶节点），
+     * 避免飞行砖块因 siblingIndex=99999 穿透弹窗遮罩。
+     */
+    hideAllTiles(): void {
+        this.actors.forEach((actor) => {
+            actor.node.active = false;
+        });
+    }
+
     pickNearestAtRootPosition(rootX: number, rootY: number): TileRuntimeModel | null {
         return this.findNearestTile(rootX - this.node.position.x, rootY - this.node.position.y);
     }

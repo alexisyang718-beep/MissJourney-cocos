@@ -1,4 +1,5 @@
-import { _decorator, Component, Node, director } from 'cc';
+import { _decorator, Color, Component, Label, Node, UITransform, director, game } from 'cc';
+import { APP_VERSION } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { LevelId } from '../../core/Types';
 import { ChapterRepository } from '../../data/repositories/ChapterRepository';
@@ -48,6 +49,9 @@ export class AppFlowController extends Component {
     private shopView!: ShopView;
 
     private currentScene: AppScene = 'home';
+    private fpsLabel: Label | null = null;
+    private fpsFrames = 0;
+    private fpsLastTime = 0;
 
     protected onEnable(): void {
         ScreenAdapter.onResize(this.handleResize, this);
@@ -60,7 +64,21 @@ export class AppFlowController extends Component {
     protected start(): void {
         ScreenAdapter.applyFullscreen(this.node);
         this.buildSceneRoots();
+        this.buildFpsOverlay();
         void this.boot();
+    }
+
+    protected update(): void {
+        if (!this.fpsLabel || !this.fpsLabel.isValid) return;
+        this.fpsFrames++;
+        const now = game.totalTime;
+        const elapsed = now - this.fpsLastTime;
+        if (elapsed >= 1000) {
+            const fps = Math.round(this.fpsFrames * 1000 / elapsed);
+            this.fpsLabel.string = `${APP_VERSION}  ${fps}fps`;
+            this.fpsFrames = 0;
+            this.fpsLastTime = now;
+        }
     }
 
     private handleResize = (): void => {
@@ -115,6 +133,32 @@ export class AppFlowController extends Component {
     protected onDestroy(): void {
         director.off(EventKeys.AppOpenSettings, this.openSettings, this);
         director.off(EventKeys.AppOpenShop, this.openShop, this);
+    }
+
+    // ----- 全局 FPS 浮层（所有页面可见） -----
+    private buildFpsOverlay(): void {
+        const container = new Node('FpsOverlay');
+        this.node.addChild(container);
+        container.setSiblingIndex(9999);
+
+        const uiTransform = container.addComponent(UITransform);
+        uiTransform.setAnchorPoint(0, 0);
+
+        const label = container.addComponent(Label);
+        label.string = `${APP_VERSION}  --fps`;
+        label.fontSize = 20;
+        label.lineHeight = 24;
+        label.fontFamily = 'Arial';
+        label.isBold = true;
+        label.color = new Color(255, 255, 255, 220);
+        label.overflow = Label.Overflow.NONE;
+
+        const x = ScreenAdapter.leftX(14);
+        const y = ScreenAdapter.bottomY(10);
+        container.setPosition(x, y, 0);
+
+        this.fpsLabel = label;
+        this.fpsLastTime = game.totalTime;
     }
 
     private bindHome(): void {
