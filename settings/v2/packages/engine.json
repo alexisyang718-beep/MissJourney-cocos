@@ -104,7 +104,7 @@
             "_value": true
           },
           "profiler": {
-            "_value": true
+            "_value": false
           },
           "occlusion-query": {
             "_value": false
@@ -214,7 +214,6 @@
           "physics-2d-box2d",
           "physics-ammo",
           "primitive",
-          "profiler",
           "rich-text",
           "skeletal-animation",
           "spine-4.2",
