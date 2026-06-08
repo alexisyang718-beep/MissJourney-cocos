@@ -533,6 +533,12 @@ export class LevelFlowController extends Component {
 
         const currentLevelId = this.session.level?.id ?? GAME_CONFIG.defaultLevelId;
         const rewardCoins = win ? calcLevelWinCoins(currentLevelId) : 0;
+        // 通关后触发插屏广告计数
+        if (win) {
+            import('../../core/AdManager').then(({ Ad }) => {
+                Ad.onLevelWin({});
+            });
+        }
         this.result.show(win, {
             onNext: () => { void this.advanceAfterWin(); },
             onRetry: () => { void this.restartLevel(); },

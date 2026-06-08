@@ -97,19 +97,28 @@ export class ResultView extends Component {
 
         this.renderStuckTilesPreview(handlers.stuckTiles ?? [], 320);
 
-        const tip = createLabel(this.node, 'ReviveTip', 'Tap REVIVE to keep playing!', 0, 15, 51, colorFromHex('#FFF7C8'), 820, 60);
+        const tip = createLabel(this.node, 'ReviveTip', 'Watch an ad to revive!', 0, 15, 51, colorFromHex('#FFF7C8'), 820, 60);
         tip.fontFamily = 'Arial Rounded MT Bold';
 
         const reviveBtn = this.createImageButton(this.node, {
             name: 'ReviveButton',
-            text: 'REVIVE',
+            text: '📺  REVIVE',
             assetPath: 'art/ui/home/btn_play_clean_v4',
             x: 0, y: -320,
             width: 560,
             aspectRatio: 1168 / 399,
             fontRatio: 0.34,
             textHex: '#FFFFFF',
-            onClick: () => (handlers.onRevive ?? handlers.onRetry)(),
+            onClick: () => {
+                // 动态导入避免循环依赖
+                import('../../core/AdManager').then(({ Ad }) => {
+                    Ad.showRewarded({
+                        onReward: () => (handlers.onRevive ?? handlers.onRetry)(),
+                        onClose: () => {},
+                        onError: () => (handlers.onRevive ?? handlers.onRetry)(),
+                    });
+                });
+            },
         });
 
         this.createImageButton(this.node, {
