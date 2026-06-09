@@ -4,6 +4,7 @@ local/
 build/
 profiles/
 native/
+!native/engine/android/app/src/com/cocos/game/AppActivity.java
 *.apk
 node_modules/
 .DS_Store

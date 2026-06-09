@@ -61,6 +61,28 @@ git checkout -b feat/your-task-name
 - C: UI flow under `assets/scripts/ui/`
 - D: config, audio, tools, test docs under `assets/resources/config/`, `assets/resources/audio/`, `assets/scripts/tools/`, `docs/`
 
+## Android 构建配置（广告）
+
+> **如果构建出的 APK 没有广告，一定是构建面板没配 AdMob。**
+
+构建 Android APK 时，必须在 Cocos Creator 构建面板完成以下配置：
+
+1. **项目 → 构建发布 → Android 平台**，展开底部 **Google AdMob** 扩展配置
+2. 勾选 ✅ **EnableAdMob**
+3. 填入 **Application ID**：
+
+```
+ca-app-pub-3692744985870171~5715389939
+```
+
+4. 构建完成后，`BuildTaskAndroid` 会自动将此 ID 写入 `AndroidManifest.xml` 的 `<meta-data>` 标签
+
+**不配这个 ID，AdMob SDK 初始化失败，所有广告位都不会加载。**
+
+广告位 ID 已硬编码在 `assets/scripts/core/AdManager.ts`，不需要额外配置。
+
+---
+
 ## Rules
 
 1. 不要直接改 `main`，成员统一开 `feat/*` 分支。
