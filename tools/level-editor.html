@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>三消关卡生成器 v1.0</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; margin: 0; background: #f4f6fa; color: #222; }
+  header { background: #1f3864; color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 16px; }
+  header h1 { margin: 0; font-size: 18px; }
+  header .actions { margin-left: auto; display: flex; gap: 8px; }
+  button { padding: 6px 14px; border: 1px solid #2e75b6; background: #2e75b6; color: #fff; border-radius: 4px; cursor: pointer; font-size: 13px; }
+  button.ghost { background: #fff; color: #2e75b6; }
+  button.danger { background: #d9534f; border-color: #d9534f; }
+  button:hover { opacity: 0.85; }
+  .layout { display: grid; grid-template-columns: 320px 1fr 380px; gap: 12px; padding: 12px; min-height: calc(100vh - 56px); }
+  .panel { background: #fff; border-radius: 6px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow-y: auto; max-height: calc(100vh - 80px); }
+  .panel h2 { font-size: 14px; margin: 0 0 10px; color: #1f3864; padding-bottom: 6px; border-bottom: 2px solid #e6ecf5; }
+  .panel h3 { font-size: 13px; margin: 14px 0 6px; color: #555; }
+  .row { display: flex; gap: 8px; margin: 6px 0; align-items: center; }
+  .row label { flex: 0 0 96px; font-size: 12px; color: #555; }
+  .row input, .row select { flex: 1; padding: 4px 6px; border: 1px solid #ccc; border-radius: 3px; font-size: 12px; min-width: 0; }
+  .row input[type=number] { max-width: 80px; flex: 0 0 80px; }
+  .hint { font-size: 11px; color: #888; margin: 4px 0; }
+  .pool-row { display: grid; grid-template-columns: 1fr 60px 60px 24px; gap: 4px; align-items: center; margin: 3px 0; }
+  .pool-row select { padding: 3px; font-size: 12px; }
+  .pool-row input { padding: 3px 6px; font-size: 12px; text-align: center; }
+  .pool-row button { padding: 2px 6px; font-size: 11px; }
+  .pool-stat { font-size: 11px; color: #666; padding: 6px; background: #f4f6fa; border-radius: 3px; margin-top: 6px; }
+  .ok { color: #5cb85c; font-weight: bold; }
+  .bad { color: #d9534f; font-weight: bold; }
+  /* board */
+  .board-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .board-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .board-controls select, .board-controls input { padding: 4px 6px; font-size: 12px; }
+  .layer-tabs { display: flex; gap: 4px; }
+  .layer-tabs button { padding: 4px 10px; font-size: 12px; background: #fff; color: #2e75b6; border: 1px solid #2e75b6; }
+  .layer-tabs button.active { background: #2e75b6; color: #fff; }
+  .grid { display: inline-grid; gap: 2px; padding: 8px; background: #e6ecf5; border-radius: 4px; }
+  .cell { width: 44px; height: 44px; background: #fff; border: 1px solid #ddd; border-radius: 3px; display: flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; user-select: none; position: relative; }
+  .cell.masked { background: #ccc; color: #888; cursor: not-allowed; }
+  .cell.has-tile { background: #fff8e1; border-color: #f0ad4e; }
+  .cell.is-piggy { background: #ffd5d5; border-color: #d9534f; color: #d9534f; font-weight: bold; }
+  .cell.has-other-layer { box-shadow: inset 0 0 0 2px #2e75b6; }
+  .cell .layers-hint { position: absolute; top: 1px; right: 2px; font-size: 8px; color: #2e75b6; font-weight: bold; }
+  .legend { font-size: 11px; color: #666; margin-top: 6px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .legend i { width: 14px; height: 14px; border: 1px solid #ddd; border-radius: 2px; display: inline-block; }
+  /* json */
+  textarea { width: 100%; min-height: 280px; font-family: Menlo, monospace; font-size: 11px; border: 1px solid #ccc; border-radius: 3px; padding: 6px; resize: vertical; }
+  .quick-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .quick-btns button { font-size: 11px; padding: 4px 8px; background: #fff; color: #2e75b6; border: 1px solid #2e75b6; }
+  details { margin: 6px 0; }
+  summary { cursor: pointer; font-size: 12px; color: #2e75b6; font-weight: bold; padding: 4px; }
+  .piggy-row { display: grid; grid-template-columns: repeat(5, 1fr) 24px; gap: 4px; align-items: center; margin: 3px 0; }
+  .piggy-row input { padding: 3px; font-size: 11px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>三消关卡生成器</h1>
+  <span style="font-size:12px;opacity:.8">编辑参数 / 棋盘 / 机制，导出 level-XXX.json</span>
+  <div class="actions">
+    <input type="file" id="loadFile" accept=".json" style="display:none">
+    <button class="ghost" onclick="document.getElementById('loadFile').click()">加载 JSON</button>
+    <button onclick="autoFillBoard()">自动填充棋盘</button>
+    <button onclick="exportJson()">导出 JSON</button>
+    <button class="danger" onclick="resetAll()">重置</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- 左：参数面板 -->
+  <div class="panel">
+    <h2>关卡参数</h2>
+    <div class="row"><label>id</label><input type="number" id="p_id" value="1"></div>
+    <div class="row"><label>name</label><input type="text" id="p_name" value="第1关"></div>
+    <div class="row"><label>chapterId</label>
+      <select id="p_chapterId">
+        <option value="france">france 法国(1-6)</option>
+        <option value="argentina">argentina 阿根廷(7-14)</option>
+        <option value="usa">usa 美国(15-20)</option>
+        <option value="sweden">sweden 瑞典(21+)</option>
+      </select>
+    </div>
+    <div class="row"><label>difficulty</label><input type="number" id="p_difficulty" value="1" min="1" max="5"></div>
+    <div class="row"><label>background</label><input type="text" id="p_background" value="art/bg/levelbg_france_01"></div>
+
+    <h3>棋盘格局</h3>
+    <div class="row"><label>rows</label><input type="number" id="p_rows" value="6" min="3" max="12" onchange="rebuildGrid()"></div>
+    <div class="row"><label>cols</label><input type="number" id="p_cols" value="7" min="3" max="12" onchange="rebuildGrid()"></div>
+    <div class="row"><label>layers</label><input type="number" id="p_layers" value="3" min="1" max="6" onchange="rebuildLayerTabs()"></div>
+
+    <h3>收集槽</h3>
+    <div class="row"><label>容量</label><input type="number" id="p_slotCapacity" value="7" min="3" max="12"></div>
+
+    <h3>难度加大选项</h3>
+    <div class="row"><label>covered</label><input type="number" id="m_coverTileCount" value="0" min="0" title="随机选 N 张 tile 标 covered（先揭后消）"></div>
+    <div class="row"><label>crow 乌鸦</label><input type="number" id="m_crowSnatchCount" value="0" min="0" title="N 只乌鸦从棋盘叼走 N 张 tile 进 hub"></div>
+    <div class="row"><label>slotLock 锁右</label><input type="number" id="m_slotLockRight" value="0" min="0" title="hub 最右 N 个格子锁死"></div>
+    <details>
+      <summary>piggies 小猪挡路（点开编辑）</summary>
+      <div class="hint">每个小猪占 2x2，覆盖范围内 tile 全消才解锁</div>
+      <div id="piggyList"></div>
+      <button class="ghost" style="margin-top:6px;font-size:11px;" onclick="addPiggy()">+ 添加小猪</button>
+    </details>
+
+    <h3>难度容易选项</h3>
+    <div class="row"><label>金色 tile</label><input type="number" id="m_goldenTileCount" value="0" min="0" title="N 张金色 tile 100% 覆盖随机 tile，点击触发清盘"></div>
+
+    <h3>道具 / 目标</h3>
+    <div class="row"><label>boosters</label><input type="text" id="p_boosters" value="undo:2,bomb:2,shuffle:2" title="道具配置 type:数量,逗号分隔"></div>
+    <div class="row"><label>goal</label><input type="text" id="p_goal" value="clearAll" title="通关目标，默认 clearAll"></div>
+  </div>
+
+  <!-- 中：棋盘可视化 -->
+  <div class="panel">
+    <h2>棋盘编辑</h2>
+    <div class="board-wrap">
+      <div class="board-controls">
+        <span class="hint">当前层：</span>
+        <div class="layer-tabs" id="layerTabs"></div>
+        <span style="margin-left:12px" class="hint">画刷：</span>
+        <select id="brushType" style="min-width:120px"></select>
+        <button onclick="setBrushMode('place')">放 tile</button>
+        <button onclick="setBrushMode('mask')" class="ghost">切换 masked</button>
+        <button onclick="setBrushMode('erase')" class="ghost">擦除</button>
+        <span id="brushModeLabel" style="font-size:11px;color:#2e75b6;font-weight:bold;margin-left:8px">模式: 放 tile</span>
+      </div>
+      <div id="grid" class="grid"></div>
+      <div class="legend">
+        <span><i style="background:#fff"></i>空</span>
+        <span><i style="background:#fff8e1;border-color:#f0ad4e"></i>有 tile</span>
+        <span><i style="background:#ccc"></i>masked（关卡形状外）</span>
+        <span><i style="background:#ffd5d5;border-color:#d9534f"></i>piggy</span>
+        <span><i style="box-shadow:inset 0 0 0 2px #2e75b6"></i>其它层有 tile</span>
+        <span style="margin-left:auto" class="hint">Tip：左上角小数字 = 此格各层 tile 数</span>
+      </div>
+
+      <h3 style="margin-top:14px">type 池</h3>
+      <div class="quick-btns">
+        <button onclick="quickPool(['fire','mango','kiwi','chili','leaf_green','ice'])">法国基础 6 种</button>
+        <button onclick="quickPool(['fire','mango','kiwi','chili','leaf_green','ice','flower_yellow','snowflake','peach'])">阿根廷 9 种</button>
+        <button onclick="quickPool(['kiwi','chili','snowflake','iris','watermelon','bolt','eggplant','flower_pink','mangosteen','grape'])">瑞典 10 种</button>
+        <button onclick="quickPool(['lemon','peach','ginkgo','leaf','fire','snowflake','gem_purple','flower_orange','flower_purple','apple'])">美国 10 种</button>
+        <button class="ghost" onclick="randomFillPool()">随机填池=棋盘格数</button>
+      </div>
+      <div id="poolList"></div>
+      <button class="ghost" style="font-size:11px;margin-top:6px" onclick="addPool()">+ 添加 type</button>
+      <div class="pool-stat" id="poolStat"></div>
+    </div>
+  </div>
+
+  <!-- 右：JSON 预览 -->
+  <div class="panel">
+    <h2>JSON 预览</h2>
+    <div class="hint">实时同步，可手动微调（点"应用 JSON"会回填左侧表单）</div>
+    <div style="display:flex;gap:6px;margin:6px 0">
+      <button class="ghost" style="font-size:11px" onclick="renderJson()">刷新</button>
+      <button class="ghost" style="font-size:11px" onclick="applyJson()">应用 JSON 到表单</button>
+      <button class="ghost" style="font-size:11px" onclick="copyJson()">复制</button>
+    </div>
+    <textarea id="jsonView" spellcheck="false"></textarea>
+    <div class="pool-stat" id="finalStat" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<script>
+// ============ 数据模型 ============
+const ALL_TYPES = ['apple','battery_blue','bolt','carrot','cherry','chili','eggplant','fire','flower_orange','flower_pink','flower_purple','flower_yellow','gem_purple','ginkgo','grape','ice','iris','kettle','kiwi','kiwi_half','leaf','leaf_green','lemon','mango','mangosteen','peach','snowflake','watermelon'];
+
+let state = {
+  rows: 6, cols: 7, layers: 3,
+  curLayer: 0,
+  brush: { mode: 'place', type: 'fire' },
+  // tilesByPos[layer][row][col] = type 字符串 或 null
+  tilesByPos: [],
+  // maskedSet: Set<"row,col">
+  masked: new Set(),
+  // piggies 列表 [{row,col,coverLayer,col2,row2}]
+  piggies: [],
+  pool: [],  // [{type, count}]
+};
+
+function initEmpty() {
+  state.tilesByPos = [];
+  for (let l = 0; l < state.layers; l++) {
+    const layer = [];
+    for (let r = 0; r < state.rows; r++) {
+      const row = new Array(state.cols).fill(null);
+      layer.push(row);
+    }
+    state.tilesByPos.push(layer);
+  }
+}
+
+// ============ 渲染 ============
+function rebuildLayerTabs() {
+  state.layers = parseInt(document.getElementById('p_layers').value) || 1;
+  // 调整 tilesByPos 维度
+  while (state.tilesByPos.length < state.layers) {
+    const layer = [];
+    for (let r = 0; r < state.rows; r++) layer.push(new Array(state.cols).fill(null));
+    state.tilesByPos.push(layer);
+  }
+  state.tilesByPos.length = state.layers;
+  if (state.curLayer >= state.layers) state.curLayer = state.layers - 1;
+  const wrap = document.getElementById('layerTabs');
+  wrap.innerHTML = '';
+  for (let l = 0; l < state.layers; l++) {
+    const b = document.createElement('button');
+    b.textContent = `Layer ${l}`;
+    if (l === state.curLayer) b.classList.add('active');
+    b.onclick = () => { state.curLayer = l; rebuildLayerTabs(); renderGrid(); };
+    wrap.appendChild(b);
+  }
+  renderGrid();
+}
+
+function rebuildGrid() {
+  state.rows = parseInt(document.getElementById('p_rows').value) || 6;
+  state.cols = parseInt(document.getElementById('p_cols').value) || 7;
+  // 调整 tilesByPos：保留已有数据
+  for (let l = 0; l < state.layers; l++) {
+    if (!state.tilesByPos[l]) state.tilesByPos[l] = [];
+    while (state.tilesByPos[l].length < state.rows) state.tilesByPos[l].push(new Array(state.cols).fill(null));
+    state.tilesByPos[l].length = state.rows;
+    state.tilesByPos[l].forEach(row => {
+      while (row.length < state.cols) row.push(null);
+      row.length = state.cols;
+    });
+  }
+  renderGrid();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.style.gridTemplateColumns = `repeat(${state.cols}, 44px)`;
+  grid.innerHTML = '';
+  for (let r = 0; r < state.rows; r++) {
+    for (let c = 0; c < state.cols; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      const isMasked = state.masked.has(`${r},${c}`);
+      if (isMasked) cell.classList.add('masked');
+      const piggy = state.piggies.find(p =>
+        r >= p.row && r <= (p.row + (p.row2 ?? 1)) &&
+        c >= p.col && c <= (p.col + (p.col2 ?? 1)) &&
+        p.coverLayer === state.curLayer);
+      if (piggy) cell.classList.add('is-piggy');
+
+      const t = state.tilesByPos[state.curLayer]?.[r]?.[c];
+      if (t) {
+        cell.classList.add('has-tile');
+        cell.textContent = t.length > 6 ? t.slice(0, 6) : t;
+        cell.title = `(${r},${c},layer=${state.curLayer}) type=${t}`;
+      }
+      // 其它层是否有 tile
+      let otherCount = 0;
+      for (let l = 0; l < state.layers; l++) {
+        if (l !== state.curLayer && state.tilesByPos[l]?.[r]?.[c]) otherCount++;
+      }
+      if (otherCount > 0) {
+        cell.classList.add('has-other-layer');
+        const hint = document.createElement('span');
+        hint.className = 'layers-hint';
+        hint.textContent = '+' + otherCount;
+        cell.appendChild(hint);
+      }
+      cell.onclick = () => onCellClick(r, c);
+      cell.oncontextmenu = (e) => { e.preventDefault(); state.tilesByPos[state.curLayer][r][c] = null; renderGrid(); renderJson(); };
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function onCellClick(r, c) {
+  const isMasked = state.masked.has(`${r},${c}`);
+  if (state.brush.mode === 'mask') {
+    if (isMasked) state.masked.delete(`${r},${c}`);
+    else state.masked.add(`${r},${c}`);
+  } else if (state.brush.mode === 'erase') {
+    state.tilesByPos[state.curLayer][r][c] = null;
+  } else if (state.brush.mode === 'place') {
+    if (isMasked) return;
+    state.tilesByPos[state.curLayer][r][c] = state.brush.type;
+  }
+  renderGrid();
+  renderJson();
+}
+
+function setBrushMode(mode) {
+  state.brush.mode = mode;
+  document.getElementById('brushModeLabel').textContent =
+    '模式: ' + (mode === 'place' ? '放 tile' : (mode === 'mask' ? '切换 masked' : '擦除'));
+}
+
+// ============ type 池 ============
+function renderPool() {
+  const wrap = document.getElementById('poolList');
+  wrap.innerHTML = '';
+  state.pool.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'pool-row';
+    const sel = document.createElement('select');
+    ALL_TYPES.forEach(t => {
+      const opt = document.createElement('option');
+      opt.value = t; opt.textContent = t;
+      if (t === p.type) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.onchange = () => { p.type = sel.value; renderPool(); refreshBrushSelect(); renderJson(); };
+    const cnt = document.createElement('input');
+    cnt.type = 'number'; cnt.value = p.count; cnt.min = 0;
+    cnt.onchange = () => { p.count = parseInt(cnt.value) || 0; updatePoolStat(); renderJson(); };
+    const valid = document.createElement('span');
+    valid.style.fontSize = '11px';
+    valid.style.textAlign = 'center';
+    valid.textContent = (p.count % 3 === 0) ? '✓' : '×';
+    valid.style.color = (p.count % 3 === 0) ? '#5cb85c' : '#d9534f';
+    valid.style.fontWeight = 'bold';
+    const del = document.createElement('button');
+    del.textContent = '×'; del.style.background = '#d9534f'; del.style.borderColor = '#d9534f';
+    del.onclick = () => { state.pool.splice(i, 1); renderPool(); refreshBrushSelect(); updatePoolStat(); renderJson(); };
+    row.appendChild(sel); row.appendChild(cnt); row.appendChild(valid); row.appendChild(del);
+    wrap.appendChild(row);
+  });
+  updatePoolStat();
+  refreshBrushSelect();
+}
+
+function refreshBrushSelect() {
+  const sel = document.getElementById('brushType');
+  const cur = sel.value;
+  sel.innerHTML = '';
+  state.pool.forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.type; opt.textContent = p.type;
+    sel.appendChild(opt);
+  });
+  if (state.pool.find(p => p.type === cur)) sel.value = cur;
+  else if (state.pool[0]) { sel.value = state.pool[0].type; state.brush.type = state.pool[0].type; }
+  sel.onchange = () => { state.brush.type = sel.value; };
+}
+
+function updatePoolStat() {
+  const total = state.pool.reduce((s, p) => s + p.count, 0);
+  const allMul3 = state.pool.every(p => p.count % 3 === 0);
+  // 棋盘当前 tile 数
+  let placed = 0;
+  for (let l = 0; l < state.layers; l++)
+    for (let r = 0; r < state.rows; r++)
+      for (let c = 0; c < state.cols; c++)
+        if (state.tilesByPos[l]?.[r]?.[c]) placed++;
+  const golden = parseInt(document.getElementById('m_goldenTileCount').value) || 0;
+  document.getElementById('poolStat').innerHTML =
+    `池总数: <b>${total}</b>　|　每 type 3 倍数: <span class="${allMul3?'ok':'bad'}">${allMul3?'✓':'×'}</span>　|　棋盘已放置: <b>${placed}</b>　|　差额: <b>${total - placed}</b>` +
+    (golden > 0 ? `　|　运行时金色额外: ${golden}` : '');
+}
+
+function addPool() { state.pool.push({ type: ALL_TYPES[0], count: 6 }); renderPool(); }
+function quickPool(types) {
+  state.pool = types.map(t => ({ type: t, count: 6 }));
+  renderPool(); renderJson();
+}
+function randomFillPool() {
+  // 总格子数 / 6 取整，每 type 6 张
+  const target = state.rows * state.cols * state.layers - state.masked.size * state.layers;
+  const want = Math.floor(target / 6);
+  if (want < 2) { alert('棋盘太小'); return; }
+  const shuffled = [...ALL_TYPES].sort(() => Math.random() - 0.5);
+  state.pool = shuffled.slice(0, want).map(t => ({ type: t, count: 6 }));
+  renderPool(); renderJson();
+}
+
+// ============ piggies ============
+function renderPiggies() {
+  const wrap = document.getElementById('piggyList');
+  wrap.innerHTML = '';
+  if (state.piggies.length === 0) {
+    wrap.innerHTML = '<div class="hint">（无小猪）</div>';
+    return;
+  }
+  // 表头
+  const head = document.createElement('div');
+  head.className = 'piggy-row';
+  head.innerHTML = '<span style="font-size:11px;color:#888">row</span><span style="font-size:11px;color:#888">col</span><span style="font-size:11px;color:#888">row+</span><span style="font-size:11px;color:#888">col+</span><span style="font-size:11px;color:#888">layer</span><span></span>';
+  wrap.appendChild(head);
+  state.piggies.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'piggy-row';
+    const mk = (val, key) => {
+      const inp = document.createElement('input');
+      inp.type = 'number'; inp.value = val; inp.min = 0;
+      inp.onchange = () => { p[key] = parseInt(inp.value) || 0; renderGrid(); renderJson(); };
+      return inp;
+    };
+    row.appendChild(mk(p.row, 'row'));
+    row.appendChild(mk(p.col, 'col'));
+    row.appendChild(mk(p.row2 ?? 1, 'row2'));
+    row.appendChild(mk(p.col2 ?? 1, 'col2'));
+    row.appendChild(mk(p.coverLayer ?? 0, 'coverLayer'));
+    const del = document.createElement('button');
+    del.textContent = '×'; del.style.background = '#d9534f'; del.style.borderColor = '#d9534f';
+    del.onclick = () => { state.piggies.splice(i, 1); renderPiggies(); renderGrid(); renderJson(); };
+    row.appendChild(del);
+    wrap.appendChild(row);
+  });
+}
+function addPiggy() {
+  state.piggies.push({ row: 0, col: 0, row2: 1, col2: 1, coverLayer: 0 });
+  renderPiggies(); renderGrid(); renderJson();
+}
+
+// ============ 自动填充棋盘 ============
+function autoFillBoard() {
+  // 把 type 池里所有 tile 按数量随机分散到棋盘空格里（按 layer 自下而上）
+  const flatPool = [];
+  state.pool.forEach(p => { for (let i = 0; i < p.count; i++) flatPool.push(p.type); });
+  if (flatPool.length === 0) { alert('请先配置 type 池'); return; }
+  // 收集所有空位置（非 masked，未放置）
+  const slots = [];
+  for (let l = 0; l < state.layers; l++) {
+    for (let r = 0; r < state.rows; r++) {
+      for (let c = 0; c < state.cols; c++) {
+        if (state.masked.has(`${r},${c}`)) continue;
+        if (state.tilesByPos[l][r][c]) continue;
+        slots.push([l, r, c]);
+      }
+    }
+  }
+  // 优先底层填满
+  if (flatPool.length > slots.length) {
+    if (!confirm(`池总数 ${flatPool.length} > 空格 ${slots.length}。仅放前 ${slots.length} 张？`)) return;
+    flatPool.length = slots.length;
+  }
+  // 打乱
+  for (let i = flatPool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [flatPool[i], flatPool[j]] = [flatPool[j], flatPool[i]];
+  }
+  flatPool.forEach((type, i) => {
+    const [l, r, c] = slots[i];
+    state.tilesByPos[l][r][c] = type;
+  });
+  renderGrid(); renderJson();
+}
+
+// ============ 重置 ============
+function resetAll() {
+  if (!confirm('确定重置？所有未导出的数据会丢失')) return;
+  state = {
+    rows: 6, cols: 7, layers: 3, curLayer: 0,
+    brush: { mode: 'place', type: 'fire' },
+    tilesByPos: [], masked: new Set(), piggies: [],
+    pool: [{ type: 'fire', count: 6 }, { type: 'mango', count: 6 }, { type: 'kiwi', count: 6 }],
+  };
+  document.getElementById('p_rows').value = 6;
+  document.getElementById('p_cols').value = 7;
+  document.getElementById('p_layers').value = 3;
+  initEmpty();
+  rebuildLayerTabs();
+  renderPool();
+  renderPiggies();
+  renderJson();
+}
+
+// ============ JSON 序列化 ============
+function buildJson() {
+  const id = parseInt(document.getElementById('p_id').value) || 1;
+  const obj = {
+    id,
+    name: document.getElementById('p_name').value,
+    difficulty: parseInt(document.getElementById('p_difficulty').value) || 1,
+    chapterId: document.getElementById('p_chapterId').value,
+    rows: state.rows,
+    cols: state.cols,
+    layers: state.layers,
+    background: document.getElementById('p_background').value,
+    slotCapacity: parseInt(document.getElementById('p_slotCapacity').value) || 7,
+    masked: [...state.masked].map(k => k.split(',').map(Number)),
+    allowedBoosters: ['undo', 'bomb', 'shuffle'],
+    boosters: parseBoosters(document.getElementById('p_boosters').value),
+    goal: document.getElementById('p_goal').value || 'clearAll',
+    tiles: [],
+    mechanics: {},
+  };
+  // tiles
+  let tIdx = 1;
+  for (let l = 0; l < state.layers; l++) {
+    for (let r = 0; r < state.rows; r++) {
+      for (let c = 0; c < state.cols; c++) {
+        const t = state.tilesByPos[l]?.[r]?.[c];
+        if (t) {
+          obj.tiles.push({
+            id: `L${String(id).padStart(3, '0')}_T${String(tIdx++).padStart(3, '0')}`,
+            type: t, row: r, col: c, layer: l,
+          });
+        }
+      }
+    }
+  }
+  // mechanics
+  const m = obj.mechanics;
+  const cover = parseInt(document.getElementById('m_coverTileCount').value) || 0;
+  const crow = parseInt(document.getElementById('m_crowSnatchCount').value) || 0;
+  const slotLock = parseInt(document.getElementById('m_slotLockRight').value) || 0;
+  const golden = parseInt(document.getElementById('m_goldenTileCount').value) || 0;
+  if (cover > 0) m.coverTileCount = cover;
+  if (crow > 0) m.crowSnatchCount = crow;
+  if (slotLock > 0) m.slotLockRight = slotLock;
+  if (golden > 0) m.goldenTileCount = golden;
+  if (state.piggies.length > 0) m.piggies = state.piggies.map(p => ({ ...p }));
+  if (Object.keys(m).length === 0) delete obj.mechanics;
+  return obj;
+}
+
+function parseBoosters(str) {
+  const obj = {};
+  str.split(',').forEach(part => {
+    const [k, v] = part.split(':').map(s => s.trim());
+    if (k) obj[k] = parseInt(v) || 0;
+  });
+  return obj;
+}
+
+function renderJson() {
+  const obj = buildJson();
+  document.getElementById('jsonView').value = JSON.stringify(obj, null, 2);
+  // final stat
+  const counts = {};
+  obj.tiles.forEach(t => { counts[t.type] = (counts[t.type] || 0) + 1; });
+  const bad = Object.entries(counts).filter(([_, n]) => n % 3 !== 0);
+  let html = `tile 总数: <b>${obj.tiles.length}</b>　|　type 数: <b>${Object.keys(counts).length}</b>　|　每 type 3 倍数: <span class="${bad.length===0?'ok':'bad'}">${bad.length===0?'✓':'×'}</span>`;
+  if (bad.length > 0) html += `<br><span class="bad">非 3 倍数: ${bad.map(([t, n]) => `${t}=${n}`).join(', ')}</span>`;
+  document.getElementById('finalStat').innerHTML = html;
+  updatePoolStat();
+}
+
+function applyJson() {
+  try {
+    const obj = JSON.parse(document.getElementById('jsonView').value);
+    loadFromObject(obj);
+  } catch (e) { alert('JSON 解析失败: ' + e.message); }
+}
+
+function copyJson() {
+  const ta = document.getElementById('jsonView');
+  ta.select(); document.execCommand('copy');
+  alert('已复制 JSON 到剪贴板');
+}
+
+function exportJson() {
+  const obj = buildJson();
+  const id = obj.id;
+  const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `level-${String(id).padStart(3, '0')}.json`;
+  a.click();
+}
+
+// 加载现有 JSON
+function loadFromObject(obj) {
+  document.getElementById('p_id').value = obj.id ?? 1;
+  document.getElementById('p_name').value = obj.name ?? '';
+  document.getElementById('p_chapterId').value = obj.chapterId ?? 'france';
+  document.getElementById('p_difficulty').value = obj.difficulty ?? 1;
+  document.getElementById('p_background').value = obj.background ?? '';
+  document.getElementById('p_rows').value = obj.rows ?? 6;
+  document.getElementById('p_cols').value = obj.cols ?? 7;
+  document.getElementById('p_layers').value = obj.layers ?? 3;
+  document.getElementById('p_slotCapacity').value = obj.slotCapacity ?? 7;
+  document.getElementById('p_goal').value = obj.goal ?? 'clearAll';
+  if (obj.boosters) {
+    document.getElementById('p_boosters').value = Object.entries(obj.boosters).map(([k, v]) => `${k}:${v}`).join(',');
+  }
+  state.rows = obj.rows ?? 6;
+  state.cols = obj.cols ?? 7;
+  state.layers = obj.layers ?? 3;
+  initEmpty();
+  state.masked = new Set((obj.masked ?? []).map(([r, c]) => `${r},${c}`));
+  // tiles
+  (obj.tiles ?? []).forEach(t => {
+    if (Number.isInteger(t.row) && Number.isInteger(t.col) && Number.isInteger(t.layer)
+        && t.layer < state.layers && t.row < state.rows && t.col < state.cols) {
+      state.tilesByPos[t.layer][t.row][t.col] = t.type;
+    }
+  });
+  // pool
+  const counts = {};
+  (obj.tiles ?? []).forEach(t => { counts[t.type] = (counts[t.type] || 0) + 1; });
+  state.pool = Object.entries(counts).map(([type, count]) => ({ type, count }));
+  // mechanics
+  const m = obj.mechanics ?? {};
+  document.getElementById('m_coverTileCount').value = m.coverTileCount ?? 0;
+  document.getElementById('m_crowSnatchCount').value = m.crowSnatchCount ?? 0;
+  document.getElementById('m_slotLockRight').value = m.slotLockRight ?? 0;
+  document.getElementById('m_goldenTileCount').value = m.goldenTileCount ?? 0;
+  state.piggies = m.piggies ?? [];
+  rebuildLayerTabs();
+  renderPool();
+  renderPiggies();
+  renderJson();
+}
+
+document.getElementById('loadFile').addEventListener('change', (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { loadFromObject(JSON.parse(reader.result)); }
+    catch (err) { alert('解析失败: ' + err.message); }
+  };
+  reader.readAsText(f);
+});
+
+// 监听 mechanics 输入实时刷新 JSON
+['m_coverTileCount', 'm_crowSnatchCount', 'm_slotLockRight', 'm_goldenTileCount',
+ 'p_id', 'p_name', 'p_chapterId', 'p_difficulty', 'p_background', 'p_slotCapacity',
+ 'p_boosters', 'p_goal'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('input', renderJson);
+});
+
+// ============ 初始化 ============
+state.pool = [{ type: 'fire', count: 6 }, { type: 'mango', count: 6 }, { type: 'kiwi', count: 6 }, { type: 'chili', count: 6 }];
+initEmpty();
+rebuildLayerTabs();
+renderPool();
+renderPiggies();
+renderJson();
+</script>
+</body>
+</html>
