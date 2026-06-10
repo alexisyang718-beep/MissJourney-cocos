@@ -1,0 +1,581 @@
+{
+  "id": 60,
+  "name": "第60关 · 巴西",
+  "difficulty": 5,
+  "chapterId": "brazil",
+  "rows": 8,
+  "cols": 7,
+  "layers": 4,
+  "background": "art/bg/levelbg_brazil",
+  "tileBase": "art/tile_base/base_fluff",
+  "slotCapacity": 7,
+  "masked": [
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      0,
+      5
+    ],
+    [
+      1,
+      3
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      6
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      6,
+      1
+    ],
+    [
+      6,
+      3
+    ],
+    [
+      6,
+      5
+    ]
+  ],
+  "allowedBoosters": [
+    "hint",
+    "shuffle",
+    "undo"
+  ],
+  "boosters": {
+    "unlocked": [
+      "hint",
+      "shuffle",
+      "undo"
+    ],
+    "grantTo": {
+      "hint": 2,
+      "shuffle": 1,
+      "undo": 2
+    }
+  },
+  "goal": {
+    "type": "clearAll"
+  },
+  "tiles": [
+    {
+      "id": "L060_T001",
+      "row": 0,
+      "col": 0,
+      "layer": 0,
+      "type": "leaf"
+    },
+    {
+      "id": "L060_T002",
+      "row": 0,
+      "col": 6,
+      "layer": 0,
+      "type": "ginkgo"
+    },
+    {
+      "id": "L060_T003",
+      "row": 1,
+      "col": 0,
+      "layer": 0,
+      "type": "fire"
+    },
+    {
+      "id": "L060_T004",
+      "row": 1,
+      "col": 1,
+      "layer": 0,
+      "type": "cherry"
+    },
+    {
+      "id": "L060_T005",
+      "row": 1,
+      "col": 5,
+      "layer": 0,
+      "type": "flower_purple"
+    },
+    {
+      "id": "L060_T006",
+      "row": 1,
+      "col": 6,
+      "layer": 0,
+      "type": "ginkgo"
+    },
+    {
+      "id": "L060_T007",
+      "row": 2,
+      "col": 0,
+      "layer": 0,
+      "type": "snowflake"
+    },
+    {
+      "id": "L060_T008",
+      "row": 2,
+      "col": 1,
+      "layer": 0,
+      "type": "snowflake"
+    },
+    {
+      "id": "L060_T009",
+      "row": 2,
+      "col": 2,
+      "layer": 0,
+      "type": "leaf"
+    },
+    {
+      "id": "L060_T010",
+      "row": 2,
+      "col": 4,
+      "layer": 0,
+      "type": "lemon"
+    },
+    {
+      "id": "L060_T011",
+      "row": 2,
+      "col": 5,
+      "layer": 0,
+      "type": "apple"
+    },
+    {
+      "id": "L060_T012",
+      "row": 2,
+      "col": 6,
+      "layer": 0,
+      "type": "peach"
+    },
+    {
+      "id": "L060_T013",
+      "row": 3,
+      "col": 0,
+      "layer": 0,
+      "type": "peach"
+    },
+    {
+      "id": "L060_T014",
+      "row": 3,
+      "col": 1,
+      "layer": 0,
+      "type": "ginkgo"
+    },
+    {
+      "id": "L060_T015",
+      "row": 3,
+      "col": 2,
+      "layer": 0,
+      "type": "apple"
+    },
+    {
+      "id": "L060_T016",
+      "row": 3,
+      "col": 3,
+      "layer": 0,
+      "type": "grape"
+    },
+    {
+      "id": "L060_T017",
+      "row": 3,
+      "col": 4,
+      "layer": 0,
+      "type": "cherry"
+    },
+    {
+      "id": "L060_T018",
+      "row": 3,
+      "col": 5,
+      "layer": 0,
+      "type": "cherry"
+    },
+    {
+      "id": "L060_T019",
+      "row": 3,
+      "col": 6,
+      "layer": 0,
+      "type": "cherry"
+    },
+    {
+      "id": "L060_T020",
+      "row": 4,
+      "col": 0,
+      "layer": 0,
+      "type": "snowflake"
+    },
+    {
+      "id": "L060_T021",
+      "row": 4,
+      "col": 1,
+      "layer": 0,
+      "type": "gem_purple"
+    },
+    {
+      "id": "L060_T022",
+      "row": 4,
+      "col": 2,
+      "layer": 0,
+      "type": "fire"
+    },
+    {
+      "id": "L060_T023",
+      "row": 4,
+      "col": 3,
+      "layer": 0,
+      "type": "gem_purple"
+    },
+    {
+      "id": "L060_T024",
+      "row": 4,
+      "col": 4,
+      "layer": 0,
+      "type": "apple"
+    },
+    {
+      "id": "L060_T025",
+      "row": 4,
+      "col": 5,
+      "layer": 0,
+      "type": "snowflake"
+    },
+    {
+      "id": "L060_T026",
+      "row": 4,
+      "col": 6,
+      "layer": 0,
+      "type": "fire"
+    },
+    {
+      "id": "L060_T027",
+      "row": 5,
+      "col": 0,
+      "layer": 0,
+      "type": "flower_orange"
+    },
+    {
+      "id": "L060_T028",
+      "row": 5,
+      "col": 1,
+      "layer": 0,
+      "type": "lemon"
+    },
+    {
+      "id": "L060_T029",
+      "row": 5,
+      "col": 2,
+      "layer": 0,
+      "type": "lemon"
+    },
+    {
+      "id": "L060_T030",
+      "row": 5,
+      "col": 4,
+      "layer": 0,
+      "type": "lemon"
+    },
+    {
+      "id": "L060_T031",
+      "row": 5,
+      "col": 5,
+      "layer": 0,
+      "type": "gem_purple"
+    },
+    {
+      "id": "L060_T032",
+      "row": 5,
+      "col": 6,
+      "layer": 0,
+      "type": "gem_purple"
+    },
+    {
+      "id": "L060_T033",
+      "row": 6,
+      "col": 0,
+      "layer": 0,
+      "type": "peach"
+    },
+    {
+      "id": "L060_T034",
+      "row": 6,
+      "col": 1,
+      "layer": 0,
+      "type": "gem_purple"
+    },
+    {
+      "id": "L060_T035",
+      "row": 6,
+      "col": 5,
+      "layer": 0,
+      "type": "flower_orange"
+    },
+    {
+      "id": "L060_T036",
+      "row": 6,
+      "col": 6,
+      "layer": 0,
+      "type": "flower_purple"
+    },
+    {
+      "id": "L060_T037",
+      "row": 7,
+      "col": 0,
+      "layer": 0,
+      "type": "flower_orange"
+    },
+    {
+      "id": "L060_T038",
+      "row": 7,
+      "col": 6,
+      "layer": 0,
+      "type": "apple"
+    },
+    {
+      "id": "L060_T039",
+      "row": 1,
+      "col": 0,
+      "layer": 1,
+      "type": "fire"
+    },
+    {
+      "id": "L060_T040",
+      "row": 1,
+      "col": 5,
+      "layer": 1,
+      "type": "ginkgo"
+    },
+    {
+      "id": "L060_T041",
+      "row": 2,
+      "col": 0,
+      "layer": 1,
+      "type": "grape"
+    },
+    {
+      "id": "L060_T042",
+      "row": 2,
+      "col": 1,
+      "layer": 1,
+      "type": "grape"
+    },
+    {
+      "id": "L060_T043",
+      "row": 2,
+      "col": 4,
+      "layer": 1,
+      "type": "lemon"
+    },
+    {
+      "id": "L060_T044",
+      "row": 2,
+      "col": 5,
+      "layer": 1,
+      "type": "snowflake"
+    },
+    {
+      "id": "L060_T045",
+      "row": 3,
+      "col": 0,
+      "layer": 1,
+      "type": "apple"
+    },
+    {
+      "id": "L060_T046",
+      "row": 3,
+      "col": 1,
+      "layer": 1,
+      "type": "lemon"
+    },
+    {
+      "id": "L060_T047",
+      "row": 3,
+      "col": 2,
+      "layer": 1,
+      "type": "flower_orange"
+    },
+    {
+      "id": "L060_T048",
+      "row": 3,
+      "col": 3,
+      "layer": 1,
+      "type": "flower_purple"
+    },
+    {
+      "id": "L060_T049",
+      "row": 3,
+      "col": 4,
+      "layer": 1,
+      "type": "flower_purple"
+    },
+    {
+      "id": "L060_T050",
+      "row": 3,
+      "col": 5,
+      "layer": 1,
+      "type": "flower_orange"
+    },
+    {
+      "id": "L060_T051",
+      "row": 4,
+      "col": 0,
+      "layer": 1,
+      "type": "flower_purple"
+    },
+    {
+      "id": "L060_T052",
+      "row": 4,
+      "col": 1,
+      "layer": 1,
+      "type": "leaf"
+    },
+    {
+      "id": "L060_T053",
+      "row": 4,
+      "col": 2,
+      "layer": 1,
+      "type": "cherry"
+    },
+    {
+      "id": "L060_T054",
+      "row": 4,
+      "col": 3,
+      "layer": 1,
+      "type": "peach"
+    },
+    {
+      "id": "L060_T055",
+      "row": 4,
+      "col": 4,
+      "layer": 1,
+      "type": "apple"
+    },
+    {
+      "id": "L060_T056",
+      "row": 4,
+      "col": 5,
+      "layer": 1,
+      "type": "ginkgo"
+    },
+    {
+      "id": "L060_T057",
+      "row": 5,
+      "col": 0,
+      "layer": 1,
+      "type": "fire"
+    },
+    {
+      "id": "L060_T058",
+      "row": 5,
+      "col": 1,
+      "layer": 1,
+      "type": "leaf"
+    },
+    {
+      "id": "L060_T059",
+      "row": 5,
+      "col": 4,
+      "layer": 1,
+      "type": "fire"
+    },
+    {
+      "id": "L060_T060",
+      "row": 5,
+      "col": 5,
+      "layer": 1,
+      "type": "flower_orange"
+    },
+    {
+      "id": "L060_T061",
+      "row": 6,
+      "col": 0,
+      "layer": 1,
+      "type": "grape"
+    },
+    {
+      "id": "L060_T062",
+      "row": 6,
+      "col": 5,
+      "layer": 1,
+      "type": "snowflake"
+    },
+    {
+      "id": "L060_T063",
+      "row": 3,
+      "col": 0,
+      "layer": 2,
+      "type": "ginkgo"
+    },
+    {
+      "id": "L060_T064",
+      "row": 3,
+      "col": 3,
+      "layer": 2,
+      "type": "grape"
+    },
+    {
+      "id": "L060_T065",
+      "row": 4,
+      "col": 0,
+      "layer": 2,
+      "type": "peach"
+    },
+    {
+      "id": "L060_T066",
+      "row": 4,
+      "col": 1,
+      "layer": 2,
+      "type": "grape"
+    },
+    {
+      "id": "L060_T067",
+      "row": 4,
+      "col": 2,
+      "layer": 2,
+      "type": "flower_purple"
+    },
+    {
+      "id": "L060_T068",
+      "row": 4,
+      "col": 3,
+      "layer": 2,
+      "type": "peach"
+    },
+    {
+      "id": "L060_T069",
+      "row": 5,
+      "col": 0,
+      "layer": 2,
+      "type": "cherry"
+    },
+    {
+      "id": "L060_T070",
+      "row": 5,
+      "col": 3,
+      "layer": 2,
+      "type": "leaf"
+    },
+    {
+      "id": "L060_T071",
+      "row": 4,
+      "col": 1,
+      "layer": 3,
+      "type": "leaf"
+    },
+    {
+      "id": "L060_T072",
+      "row": 4,
+      "col": 2,
+      "layer": 3,
+      "type": "gem_purple"
+    }
+  ],
+  "mechanics": {}
+}
