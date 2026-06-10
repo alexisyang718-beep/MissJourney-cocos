@@ -350,6 +350,12 @@ class NativeAdBridge {
 
 class AdMobNativeBridge {
     private jsb = new NativeAdBridge();
+    /** 激励广告是否已预加载就绪 */
+    private rewardedReady = false;
+    /** 激励广告是否正在加载中 */
+    private rewardedLoading = false;
+    /** 当前激励广告 unitId */
+    private rewardedUnitId = '';
 
     init(_appId: string): void {
         console.log('[AdManager] AdMob native bridge init — SDK initialized in AppActivity.java');
@@ -357,34 +363,41 @@ class AdMobNativeBridge {
         // 不需要 TS 侧再初始化
     }
 
-    /** 激励视频：先 load → 等 onAdLoaded → show → 等 onReward + onDismissed */
+    /** 预加载激励广告，在游戏开始/关卡开始时调用 */
+    preloadRewarded(adUnitId: string): void {
+        if (this.rewardedReady || this.rewardedLoading) {
+            console.log('[AdManager] Rewarded ad already ready or loading, skip preload');
+            return;
+        }
+        this.rewardedUnitId = adUnitId;
+        this.rewardedLoading = true;
+        console.log('[AdManager] Preloading rewarded ad, unitId:', adUnitId);
+
+        const onLoadCb = (_method: string, data: any) => {
+            if (data.unitId !== adUnitId) return;
+            if (data.method === 'onAdLoaded') {
+                console.log('[AdManager] Rewarded ad preloaded ✓');
+                this.rewardedReady = true;
+                this.rewardedLoading = false;
+                this.jsb.off(METHOD.REWARDED_LOAD_CB, onLoadCb);
+            } else if (data.method === 'onAdFailedToLoad') {
+                console.warn('[AdManager] Rewarded ad preload failed:', data.loadAdError);
+                this.rewardedLoading = false;
+                this.jsb.off(METHOD.REWARDED_LOAD_CB, onLoadCb);
+            }
+        };
+        this.jsb.on(METHOD.REWARDED_LOAD_CB, onLoadCb);
+        this.jsb.send(METHOD.LOAD_REWARDED, { unitId: adUnitId });
+    }
+
+    /** 激励视频：已预加载则直接 show，否则先 load 再 show */
     showRewarded(adUnitId: string, callbacks: RewardedAdCallbacks): void {
-        console.log('[AdManager] Native showRewarded, unitId:', adUnitId);
+        console.log('[AdManager] Native showRewarded, unitId:', adUnitId, 'ready:', this.rewardedReady);
 
         let rewarded = false;
         let dismissed = false;
 
-        const finish = () => {
-            if (dismissed && rewarded) {
-                // 已经在各自回调里处理了
-            }
-        };
-
-        // 监听加载回调
-        const onLoadCb = (_method: string, data: any) => {
-            if (data.unitId !== adUnitId) return;
-            if (data.method === 'onAdLoaded') {
-                console.log('[AdManager] Rewarded ad loaded, showing...');
-                this.jsb.off(METHOD.REWARDED_LOAD_CB, onLoadCb);
-                this.jsb.send(METHOD.SHOW_REWARDED, { unitId: adUnitId });
-            } else if (data.method === 'onAdFailedToLoad') {
-                console.error('[AdManager] Rewarded ad failed to load:', data.loadAdError);
-                this.jsb.off(METHOD.REWARDED_LOAD_CB, onLoadCb);
-                this.jsb.off(METHOD.REWARDED_EARN, onEarnCb);
-                this.jsb.off(METHOD.REWARDED_FULLSCREEN_CB, onFullscreenCb);
-                callbacks.onError?.(`Load failed: ${data.loadAdError}`);
-            }
-        };
+        // 监听获得奖励
 
         // 监听获得奖励
         const onEarnCb = (_method: string, data: any) => {
@@ -408,22 +421,34 @@ class AdMobNativeBridge {
                     console.warn('[AdManager] Ad dismissed without reward');
                 }
                 callbacks.onClose?.();
+                // 广告关闭后自动预加载下一个
+                this.preloadRewarded(adUnitId);
             } else if (data.method === 'onAdFailedToShowFullScreenContent') {
                 console.error('[AdManager] Rewarded ad failed to show:', data.adError);
                 this.jsb.off(METHOD.REWARDED_LOAD_CB, onLoadCb);
                 this.jsb.off(METHOD.REWARDED_EARN, onEarnCb);
                 this.jsb.off(METHOD.REWARDED_FULLSCREEN_CB, onFullscreenCb);
                 callbacks.onError?.(`Show failed: ${data.adError}`);
+                // 展示失败后重新预加载
+                this.preloadRewarded(adUnitId);
             }
         };
 
         // 注册回调
-        this.jsb.on(METHOD.REWARDED_LOAD_CB, onLoadCb);
         this.jsb.on(METHOD.REWARDED_EARN, onEarnCb);
         this.jsb.on(METHOD.REWARDED_FULLSCREEN_CB, onFullscreenCb);
 
-        // 发送加载请求
-        this.jsb.send(METHOD.LOAD_REWARDED, { unitId: adUnitId });
+        if (this.rewardedReady) {
+            // 已预加载，直接展示
+            console.log('[AdManager] Rewarded ad preloaded, show immediately');
+            this.rewardedReady = false;
+            this.jsb.send(METHOD.SHOW_REWARDED, { unitId: adUnitId });
+        } else {
+            // 未预加载，走 load → show 流程
+            console.log('[AdManager] Rewarded ad not preloaded, load first');
+            this.jsb.on(METHOD.REWARDED_LOAD_CB, onLoadCb);
+            this.jsb.send(METHOD.LOAD_REWARDED, { unitId: adUnitId });
+        }
     }
 
     /** 插屏广告：先 load → 等 onAdLoaded → show → 等 onDismissed */
@@ -510,7 +535,7 @@ class AdManagerImpl {
     private initialized = false;
     private adShowing = false;
     private interstitialLevelCounter = 0;
-    private interstitialInterval = 1;
+    private interstitialInterval = 5;
     private bannerVisible = false;
 
     constructor() {
@@ -536,6 +561,18 @@ class AdManagerImpl {
         this.bridge.init(appId);
         this.initialized = true;
         console.log('[AdManager] Initialized with ad units:', this.adUnits, 'appId:', appId);
+        // 初始化后自动预加载激励广告
+        if (this.bridge instanceof AdMobNativeBridge) {
+            (this.bridge as AdMobNativeBridge).preloadRewarded(this.adUnits.rewarded);
+        }
+    }
+
+    /** 预加载激励广告（手动触发，通常不需要，init 时已自动预加载） */
+    preloadRewarded(): void {
+        if (!this.initialized) this.init();
+        if (this.bridge instanceof AdMobNativeBridge) {
+            (this.bridge as AdMobNativeBridge).preloadRewarded(this.adUnits.rewarded);
+        }
     }
 
     /** 展示激励视频广告（复活 / 双倍金币等场景） */

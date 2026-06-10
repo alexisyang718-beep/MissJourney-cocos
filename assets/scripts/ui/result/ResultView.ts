@@ -110,12 +110,17 @@ export class ResultView extends Component {
             fontRatio: 0.34,
             textHex: '#FFFFFF',
             onClick: () => {
+                // 防连点：点击后立即禁用按钮
+                reviveBtn.getComponent(Button)!.interactable = false;
                 // 动态导入避免循环依赖
                 import('../../core/AdManager').then(({ Ad }) => {
                     Ad.showRewarded({
                         onReward: () => (handlers.onRevive ?? handlers.onRetry)(),
                         onClose: () => {},
-                        onError: () => (handlers.onRevive ?? handlers.onRetry)(),
+                        onError: () => {
+                            // 广告加载/展示失败，恢复按钮允许重试
+                            reviveBtn.getComponent(Button)!.interactable = true;
+                        },
                     });
                 });
             },

@@ -138,6 +138,15 @@ export class LevelFlowController extends Component {
         this.pendingGoldenTileId = null;
         this.updateHud();
 
+        // 关卡开始展示横幅广告，5秒后自动隐藏
+        import('../../core/AdManager').then(({ Ad }) => {
+            Ad.showBanner({
+                onLoaded: () => {
+                    setTimeout(() => Ad.hideBanner(), 5000);
+                },
+            });
+        });
+
         const [level, boosters, tileTypes] = await Promise.all([
             LevelRepository.loadLevel(levelId),
             ConfigRepository.loadBoosters(),

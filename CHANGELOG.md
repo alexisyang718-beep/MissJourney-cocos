@@ -6,6 +6,26 @@
 
 ---
 
+## [v2.3.3] - 2026-06-10
+
+### 概览
+
+广告展示策略优化：插屏降频 + 横幅限时展示 + AppActivity.java 纳入 Git 跟踪。
+
+### 1) 优化：插屏广告从每1关改为每5关触发
+- `AdManager.ts`：`interstitialInterval` 从 `1` → `5`，降低广告干扰
+
+### 2) 优化：横幅广告改为关卡页限时展示
+- 首页不再展示横幅广告（`HomeView` 移除 `showBanner` / `hideBanner` 调用）
+- 关卡开始时展示横幅，5秒后自动隐藏（`LevelFlowController.startLevel` + `setTimeout`）
+
+### 3) 修复：AppActivity.java 未纳入 Git 导致同事构建无广告
+- `.gitignore` 增加 `!native/engine/android/app/src/com/cocos/game/AppActivity.java` 例外
+- `AppActivity.java` 强制 `git add -f` 加入版本控制
+- README 新增 Android 构建配置说明（AdMob EnableAdMob + Application ID）
+
+---
+
 ## [v2.2] - 2026-06-05
 
 ### 概览

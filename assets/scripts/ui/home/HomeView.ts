@@ -97,18 +97,10 @@ export class HomeView extends Component {
             this.playButtonLabel.string = `LEVEL ${this.currentLevelId}`;
         }
         this.setCoin(ProgressRepository.getCoins());
-        // 首页展示横幅广告
-        import('../../core/AdManager').then(({ Ad }) => {
-            Ad.showBanner();
-        });
     }
 
     hide(): void {
         this.node.active = false;
-        // 离开首页隐藏横幅
-        import('../../core/AdManager').then(({ Ad }) => {
-            Ad.hideBanner();
-        });
     }
 
     setCoin(coin: number): void {
