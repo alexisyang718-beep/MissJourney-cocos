@@ -22,6 +22,14 @@ const CHAPTER_NAMES: Record<string, string> = {
     argentina: 'Argentina',
     sweden: 'Sweden',
     usa: 'United States',
+    italy: 'Italy',
+    portugal: 'Portugal',
+    spain: 'Spain',
+    brazil: 'Brazil',
+    poland: 'Poland',
+    germany: 'Germany',
+    swiss: 'Switzerland',
+    norway: 'Norway',
 };
 
 const CHAPTER_THUMB_IMAGES: Record<string, string[]> = {
@@ -52,6 +60,62 @@ const CHAPTER_THUMB_IMAGES: Record<string, string[]> = {
         'art/ui/map/chapter_thumbs/usa_4',
         'art/ui/map/chapter_thumbs/usa_5',
         'art/ui/map/chapter_thumbs/usa_6',
+    ],
+    italy: [
+        'art/ui/map/chapter_thumbs/italy_1',
+        'art/ui/map/chapter_thumbs/italy_2',
+        'art/ui/map/chapter_thumbs/italy_3',
+        'art/ui/map/chapter_thumbs/italy_4',
+        'art/ui/map/chapter_thumbs/italy_5',
+    ],
+    portugal: [
+        'art/ui/map/chapter_thumbs/portugal_1',
+        'art/ui/map/chapter_thumbs/portugal_2',
+        'art/ui/map/chapter_thumbs/portugal_3',
+        'art/ui/map/chapter_thumbs/portugal_4',
+        'art/ui/map/chapter_thumbs/portugal_5',
+    ],
+    spain: [
+        'art/ui/map/chapter_thumbs/spain_1',
+        'art/ui/map/chapter_thumbs/spain_2',
+        'art/ui/map/chapter_thumbs/spain_3',
+        'art/ui/map/chapter_thumbs/spain_4',
+        'art/ui/map/chapter_thumbs/spain_5',
+    ],
+    brazil: [
+        'art/ui/map/chapter_thumbs/brazil_1',
+        'art/ui/map/chapter_thumbs/brazil_2',
+        'art/ui/map/chapter_thumbs/brazil_3',
+        'art/ui/map/chapter_thumbs/brazil_4',
+        'art/ui/map/chapter_thumbs/brazil_5',
+    ],
+    poland: [
+        'art/ui/map/chapter_thumbs/poland_1',
+        'art/ui/map/chapter_thumbs/poland_2',
+        'art/ui/map/chapter_thumbs/poland_3',
+        'art/ui/map/chapter_thumbs/poland_4',
+        'art/ui/map/chapter_thumbs/poland_5',
+    ],
+    germany: [
+        'art/ui/map/chapter_thumbs/germany_1',
+        'art/ui/map/chapter_thumbs/germany_2',
+        'art/ui/map/chapter_thumbs/germany_3',
+        'art/ui/map/chapter_thumbs/germany_4',
+        'art/ui/map/chapter_thumbs/germany_5',
+    ],
+    swiss: [
+        'art/ui/map/chapter_thumbs/swiss_1',
+        'art/ui/map/chapter_thumbs/swiss_2',
+        'art/ui/map/chapter_thumbs/swiss_3',
+        'art/ui/map/chapter_thumbs/swiss_4',
+        'art/ui/map/chapter_thumbs/swiss_5',
+    ],
+    norway: [
+        'art/ui/map/chapter_thumbs/norway_1',
+        'art/ui/map/chapter_thumbs/norway_2',
+        'art/ui/map/chapter_thumbs/norway_3',
+        'art/ui/map/chapter_thumbs/norway_4',
+        'art/ui/map/chapter_thumbs/norway_5',
     ],
 };
 
@@ -217,16 +281,25 @@ export class LevelSelectView extends Component {
 
         const thumbIds = CHAPTER_THUMB_IMAGES[info.chapter.id] ?? [info.chapter.mapThumbnail ?? info.chapter.backgroundImage];
         const levelCount = Math.max(1, range[1] - range[0] + 1);
-        const sampleCount = Math.min(levelCount, thumbIds.length);
-        const thumbScale = sampleCount >= 6 ? 0.84 : 1;
+        // v1.5.6 规则：
+        // 1) 1~20 关（range[0] < 21）：每关 1 缩略图，单行横排（恢复 1.5.x 原版布局）。
+        // 2) 21 关之后：每章 5 缩略图，每图代表 2 关（点击进入这一对的第一关，
+        //    通关后 LevelFlow 自动接入下一关）。所以 italy 21-30 → 5 图分别对应
+        //    21、23、25、27、29，与策划口径一致。
+        const groupSize = range[0] >= 21 ? 2 : 1;
+        const thumbCount = Math.max(1, Math.ceil(levelCount / groupSize));
+        const thumbScale = thumbCount >= 6 ? 0.84 : 1;
         const thumbW = Math.round(cfg.thumbnailWidth * thumbScale);
         const thumbH = Math.round(cfg.thumbnailHeight * thumbScale);
         const thumbGap = Math.round(cfg.thumbnailGap * thumbScale);
-        const thumbStartX = -((sampleCount - 1) * (thumbW + thumbGap)) / 2;
+        const thumbStartX = -((thumbCount - 1) * (thumbW + thumbGap)) / 2;
         const thumbY = cardH * cfg.thumbnailYRatio;
-        for (let i = 0; i < sampleCount; i += 1) {
+        for (let i = 0; i < thumbCount; i += 1) {
             const tx = thumbStartX + i * (thumbW + thumbGap);
-            this.buildThumbnail(card, tx, thumbY, thumbW, thumbH, thumbIds[i], range[0] + i, info.locked);
+            const targetLevel = range[0] + i * groupSize;
+            const thumbPath = thumbIds[i % thumbIds.length];
+            // 调试期：所有缩略图常驻可点（不带锁），方便逐关验难度。
+            this.buildThumbnail(card, tx, thumbY, thumbW, thumbH, thumbPath, targetLevel, false);
         }
 
         if (!info.locked) {

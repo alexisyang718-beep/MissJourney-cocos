@@ -564,8 +564,10 @@ export class BoardManager extends Component {
         const ratio = this.getTileStepRatio();
         // 金色 tile 需要 100% 盖在目标牌上：layer 仍高一层，但 stagger 计算按 target 层处理。
         const staggerLayer = (tile.golden && tile.goldenTargetId) ? tile.layer - 1 : tile.layer;
-        const centerXUnit = tile.col * ratio + staggerLayer * ratio / 2;
-        const centerYUnit = -tile.row * ratio + staggerLayer * ratio / 2;
+        // v1.5.6+：每层 stagger 系数默认 0.5。tile.layerStepCoef 可单独覆盖（如 0.1 = 紧密堆叠 90% 遮挡）。
+        const stepCoef = typeof tile.layerStepCoef === 'number' ? tile.layerStepCoef : 0.5;
+        const centerXUnit = tile.col * ratio + staggerLayer * ratio * stepCoef;
+        const centerYUnit = -tile.row * ratio + staggerLayer * ratio * stepCoef;
         const px = (centerXUnit - this.layoutCenterXUnit) * this.currentTileSize;
         const py = (centerYUnit - this.layoutCenterYUnit) * this.currentTileSize + this.currentBoardOffsetY;
         return new Vec3(px, py, 0);
@@ -631,8 +633,9 @@ export class BoardManager extends Component {
 
         tiles.forEach((tile) => {
             if (typeof tile.x === 'number' && typeof tile.y === 'number') return;
-            const cx = tile.col * ratio + tile.layer * ratio / 2;
-            const cy = -tile.row * ratio + tile.layer * ratio / 2;
+            const stepCoef = typeof (tile as any).layerStepCoef === 'number' ? (tile as any).layerStepCoef : 0.5;
+            const cx = tile.col * ratio + tile.layer * ratio * stepCoef;
+            const cy = -tile.row * ratio + tile.layer * ratio * stepCoef;
             include(cx, cy, 0.5);
         });
 

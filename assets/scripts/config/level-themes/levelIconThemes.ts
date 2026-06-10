@@ -50,6 +50,23 @@ export function getLevelIconThemeId(levelId: LevelId): number {
     return LEVEL_ICON_THEME_ORDER[index];
 }
 
+/**
+ * 根据所需 icon 数量挑选 theme：
+ * 1) 优先使用按关卡 id 循环出来的默认 theme；
+ * 2) 默认 theme icon 不够时，沿 LEVEL_ICON_THEME_ORDER 顺次寻找容量足够的下一个 theme（环绕一圈）；
+ * 3) 仍找不到才报错。
+ */
+function pickIconThemeForLevel(levelId: LevelId, requiredIcons: number): number {
+    const total = LEVEL_ICON_THEME_ORDER.length;
+    const startIdx = ((levelId - 1) % total + total) % total;
+    for (let step = 0; step < total; step += 1) {
+        const themeId = LEVEL_ICON_THEME_ORDER[(startIdx + step) % total];
+        const cap = LEVEL_ICON_THEME_COUNTS[themeId] ?? 0;
+        if (cap >= requiredIcons) return themeId;
+    }
+    return LEVEL_ICON_THEME_ORDER[startIdx];
+}
+
 /** 获取指定关卡的底盘资源路径（resources 相对路径，不带扩展名） */
 export function getLevelTileBase(levelId: LevelId): string {
     const baseNum = LEVEL_TILE_BASE[levelId] ?? 1;
@@ -57,12 +74,12 @@ export function getLevelTileBase(levelId: LevelId): string {
 }
 
 export function buildLevelTileIcons(levelId: LevelId, tileTypes: TileTypeId[]): TileSkinMap {
-    const themeId = getLevelIconThemeId(levelId);
-    const iconCount = LEVEL_ICON_THEME_COUNTS[themeId] ?? 0;
     const orderedTypes = [...new Set(tileTypes)].filter((type) => type !== 'golden').sort();
     if (orderedTypes.length === 0) return {};
+    const themeId = pickIconThemeForLevel(levelId, orderedTypes.length);
+    const iconCount = LEVEL_ICON_THEME_COUNTS[themeId] ?? 0;
     if (orderedTypes.length > iconCount) {
-        throw new Error(`Level ${levelId} needs ${orderedTypes.length} icons, but theme ${themeId} only has ${iconCount}.`);
+        throw new Error(`Level ${levelId} needs ${orderedTypes.length} icons, but no theme has enough (best fallback: theme ${themeId} = ${iconCount}).`);
     }
 
     return orderedTypes.reduce<TileSkinMap>((acc, type, index) => {

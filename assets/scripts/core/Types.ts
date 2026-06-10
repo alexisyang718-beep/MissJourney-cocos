@@ -21,6 +21,9 @@ export interface GridPosition {
     layer: number;
     x?: number;
     y?: number;
+    /** 可选：每层 stagger 系数（默认 0.5 = 50% 错开）。
+     *  为本 tile 单独覆盖时用于"紧密堆叠"效果，例如 0.1 表示与下层只错开 10%（遮挡 90%）。 */
+    layerStepCoef?: number;
 }
 
 export interface TileSelectionResult {
