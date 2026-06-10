@@ -58,5 +58,125 @@
     ],
     "unlockAfterLevel": 14,
     "order": 4
+  },
+  {
+    "id": "italy",
+    "name": "意大利",
+    "landmarkName": "罗马斗兽场",
+    "description": "意大利 · 罗马斗兽场的国度。",
+    "backgroundImage": "art/bg/levelbg_france_50",
+    "mapThumbnail": "art/bg/levelbg_france_50",
+    "flagEmoji": "🇮🇹",
+    "levelRange": [
+      21,
+      30
+    ],
+    "unlockAfterLevel": 20,
+    "order": 5
+  },
+  {
+    "id": "portugal",
+    "name": "葡萄牙",
+    "landmarkName": "里斯本",
+    "description": "葡萄牙 · 里斯本的国度。",
+    "backgroundImage": "art/bg/levelbg_argentina_05",
+    "mapThumbnail": "art/bg/levelbg_argentina_05",
+    "flagEmoji": "🇵🇹",
+    "levelRange": [
+      31,
+      40
+    ],
+    "unlockAfterLevel": 30,
+    "order": 6
+  },
+  {
+    "id": "spain",
+    "name": "西班牙",
+    "landmarkName": "巴塞罗那",
+    "description": "西班牙 · 巴塞罗那的国度。",
+    "backgroundImage": "art/bg/levelbg_bazaar",
+    "mapThumbnail": "art/bg/levelbg_bazaar",
+    "flagEmoji": "🇪🇸",
+    "levelRange": [
+      41,
+      50
+    ],
+    "unlockAfterLevel": 40,
+    "order": 7
+  },
+  {
+    "id": "brazil",
+    "name": "巴西",
+    "landmarkName": "里约",
+    "description": "巴西 · 里约的国度。",
+    "backgroundImage": "art/bg/levelbg_brazil",
+    "mapThumbnail": "art/bg/levelbg_brazil",
+    "flagEmoji": "🇧🇷",
+    "levelRange": [
+      51,
+      60
+    ],
+    "unlockAfterLevel": 50,
+    "order": 8
+  },
+  {
+    "id": "poland",
+    "name": "波兰",
+    "landmarkName": "华沙古城",
+    "description": "波兰 · 华沙古城的国度。",
+    "backgroundImage": "art/bg/levelbg_christmas",
+    "mapThumbnail": "art/bg/levelbg_christmas",
+    "flagEmoji": "🇵🇱",
+    "levelRange": [
+      61,
+      70
+    ],
+    "unlockAfterLevel": 60,
+    "order": 9
+  },
+  {
+    "id": "germany",
+    "name": "德国",
+    "landmarkName": "新天鹅堡",
+    "description": "德国 · 新天鹅堡的国度。",
+    "backgroundImage": "art/bg/levelbg_france",
+    "mapThumbnail": "art/bg/levelbg_france",
+    "flagEmoji": "🇩🇪",
+    "levelRange": [
+      71,
+      80
+    ],
+    "unlockAfterLevel": 70,
+    "order": 10
+  },
+  {
+    "id": "swiss",
+    "name": "瑞士",
+    "landmarkName": "少女峰",
+    "description": "瑞士 · 少女峰的国度。",
+    "backgroundImage": "art/bg/levelbg_argentina_02",
+    "mapThumbnail": "art/bg/levelbg_argentina_02",
+    "flagEmoji": "🇨🇭",
+    "levelRange": [
+      81,
+      90
+    ],
+    "unlockAfterLevel": 80,
+    "order": 11
+  },
+  {
+    "id": "norway",
+    "name": "挪威",
+    "landmarkName": "峡湾",
+    "description": "挪威 · 峡湾的国度。",
+    "backgroundImage": "art/bg/levelbg_sweden_01",
+    "mapThumbnail": "art/bg/levelbg_sweden_01",
+    "flagEmoji": "🇳🇴",
+    "levelRange": [
+      91,
+      100
+    ],
+    "unlockAfterLevel": 90,
+    "order": 12
   }
 ]

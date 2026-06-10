@@ -22,6 +22,14 @@ const CHAPTER_NAMES: Record<string, string> = {
     argentina: 'Argentina',
     sweden: 'Sweden',
     usa: 'United States',
+    italy: 'Italy',
+    portugal: 'Portugal',
+    spain: 'Spain',
+    brazil: 'Brazil',
+    poland: 'Poland',
+    germany: 'Germany',
+    swiss: 'Switzerland',
+    norway: 'Norway',
 };
 
 const CHAPTER_THUMB_IMAGES: Record<string, string[]> = {
@@ -52,6 +60,62 @@ const CHAPTER_THUMB_IMAGES: Record<string, string[]> = {
         'art/ui/map/chapter_thumbs/usa_4',
         'art/ui/map/chapter_thumbs/usa_5',
         'art/ui/map/chapter_thumbs/usa_6',
+    ],
+    italy: [
+        'art/ui/map/chapter_thumbs/italy_1',
+        'art/ui/map/chapter_thumbs/italy_2',
+        'art/ui/map/chapter_thumbs/italy_3',
+        'art/ui/map/chapter_thumbs/italy_4',
+        'art/ui/map/chapter_thumbs/italy_5',
+    ],
+    portugal: [
+        'art/ui/map/chapter_thumbs/portugal_1',
+        'art/ui/map/chapter_thumbs/portugal_2',
+        'art/ui/map/chapter_thumbs/portugal_3',
+        'art/ui/map/chapter_thumbs/portugal_4',
+        'art/ui/map/chapter_thumbs/portugal_5',
+    ],
+    spain: [
+        'art/ui/map/chapter_thumbs/spain_1',
+        'art/ui/map/chapter_thumbs/spain_2',
+        'art/ui/map/chapter_thumbs/spain_3',
+        'art/ui/map/chapter_thumbs/spain_4',
+        'art/ui/map/chapter_thumbs/spain_5',
+    ],
+    brazil: [
+        'art/ui/map/chapter_thumbs/brazil_1',
+        'art/ui/map/chapter_thumbs/brazil_2',
+        'art/ui/map/chapter_thumbs/brazil_3',
+        'art/ui/map/chapter_thumbs/brazil_4',
+        'art/ui/map/chapter_thumbs/brazil_5',
+    ],
+    poland: [
+        'art/ui/map/chapter_thumbs/poland_1',
+        'art/ui/map/chapter_thumbs/poland_2',
+        'art/ui/map/chapter_thumbs/poland_3',
+        'art/ui/map/chapter_thumbs/poland_4',
+        'art/ui/map/chapter_thumbs/poland_5',
+    ],
+    germany: [
+        'art/ui/map/chapter_thumbs/germany_1',
+        'art/ui/map/chapter_thumbs/germany_2',
+        'art/ui/map/chapter_thumbs/germany_3',
+        'art/ui/map/chapter_thumbs/germany_4',
+        'art/ui/map/chapter_thumbs/germany_5',
+    ],
+    swiss: [
+        'art/ui/map/chapter_thumbs/swiss_1',
+        'art/ui/map/chapter_thumbs/swiss_2',
+        'art/ui/map/chapter_thumbs/swiss_3',
+        'art/ui/map/chapter_thumbs/swiss_4',
+        'art/ui/map/chapter_thumbs/swiss_5',
+    ],
+    norway: [
+        'art/ui/map/chapter_thumbs/norway_1',
+        'art/ui/map/chapter_thumbs/norway_2',
+        'art/ui/map/chapter_thumbs/norway_3',
+        'art/ui/map/chapter_thumbs/norway_4',
+        'art/ui/map/chapter_thumbs/norway_5',
     ],
 };
 
@@ -226,7 +290,8 @@ export class LevelSelectView extends Component {
         const thumbY = cardH * cfg.thumbnailYRatio;
         for (let i = 0; i < sampleCount; i += 1) {
             const tx = thumbStartX + i * (thumbW + thumbGap);
-            this.buildThumbnail(card, tx, thumbY, thumbW, thumbH, thumbIds[i], range[0] + i, info.locked);
+            // 调试期：所有关卡缩略图常驻可点（不带锁），方便逐关验难度。
+            this.buildThumbnail(card, tx, thumbY, thumbW, thumbH, thumbIds[i], range[0] + i, false);
         }
 
         if (!info.locked) {

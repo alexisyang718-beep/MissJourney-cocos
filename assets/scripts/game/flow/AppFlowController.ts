@@ -184,9 +184,10 @@ export class AppFlowController extends Component {
      */
     private static readonly HOME_DEBUG_FORCE_LEVEL_1 = true;
     /** v1.5.3：同事 D 关卡已扩到 1-20，首页/进度封顶同步改为 20。 */
-    private static readonly HOME_LEVEL_MAX = 20;
-    /** v1.5.3：地图章节按 chapters.json 的 unlockAfterLevel 正常解锁。 */
-    private static readonly DEBUG_UNLOCK_ALL_CHAPTERS = false;
+    private static readonly HOME_LEVEL_MAX = 100;
+    /** v1.5.3：地图章节按 chapters.json 的 unlockAfterLevel 正常解锁。
+     *  调试期：true → 所有章节常驻解锁，方便逐关验难度。上线前置 false。 */
+    private static readonly DEBUG_UNLOCK_ALL_CHAPTERS = true;
 
     private async goHome(): Promise<void> {
         this.currentScene = 'home';

@@ -24,7 +24,7 @@ const BOOSTER_ICON_PATHS: Record<BoosterType, string> = {
  */
 const DEBUG_LEVEL_SWITCHER = true;
 /** 调试跳关上界（v1.5.5 当前有效关卡 1-20） */
-const DEBUG_LEVEL_MAX = 20;
+const DEBUG_LEVEL_MAX = 100;
 
 export interface HudHandlers {
     onBack: () => void;
