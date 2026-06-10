@@ -446,6 +446,21 @@ class AdMobNativeBridge {
         } else {
             // 未预加载，走 load → show 流程
             console.log('[AdManager] Rewarded ad not preloaded, load first');
+            const onLoadCb = (_method: string, data: any) => {
+                if (data.unitId !== adUnitId) return;
+                if (data.method === 'onAdLoaded') {
+                    console.log('[AdManager] Rewarded ad loaded on demand, showing...');
+                    this.jsb.off(METHOD.REWARDED_LOAD_CB, onLoadCb);
+                    this.jsb.send(METHOD.SHOW_REWARDED, { unitId: adUnitId });
+                } else if (data.method === 'onAdFailedToLoad') {
+                    console.warn('[AdManager] Rewarded ad failed to load on demand:', data.loadAdError);
+                    this.jsb.off(METHOD.REWARDED_LOAD_CB, onLoadCb);
+                    this.jsb.off(METHOD.REWARDED_EARN, onEarnCb);
+                    this.jsb.off(METHOD.REWARDED_FULLSCREEN_CB, onFullscreenCb);
+                    this.rewardedLoading = false;
+                    callbacks.onError?.(`Load failed: ${data.loadAdError}`);
+                }
+            };
             this.jsb.on(METHOD.REWARDED_LOAD_CB, onLoadCb);
             this.jsb.send(METHOD.LOAD_REWARDED, { unitId: adUnitId });
         }
