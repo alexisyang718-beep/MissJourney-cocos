@@ -1,12 +1,12 @@
 {
   "id": 12,
-  "name": "第12关 · 瑞典",
+  "name": "Level 12 · Stockholm",
   "difficulty": 3,
   "chapterId": "sweden",
   "rows": 8,
   "cols": 7,
   "layers": 3,
-  "background": "art/bg/levelbg_sweden_01",
+  "background": "newtheme/bg/stockholm",
   "slotCapacity": 7,
   "masked": [
     [
@@ -494,5 +494,6 @@
   ],
   "mechanics": {
     "slotLockRight": 2
-  }
+  },
+  "tileBase": "newtheme/tile_base"
 }

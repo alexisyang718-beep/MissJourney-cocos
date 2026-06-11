@@ -1,12 +1,12 @@
 {
   "id": 17,
-  "name": "第17关 · 美国",
+  "name": "Level 17 · New York",
   "difficulty": 5,
   "chapterId": "usa",
   "rows": 7,
   "cols": 7,
   "layers": 4,
-  "background": "art/bg/levelbg_china_ny",
+  "background": "newtheme/bg/new_york",
   "slotCapacity": 8,
   "masked": [
     [
@@ -550,5 +550,6 @@
   ],
   "mechanics": {
     "goldenTileCount": 1
-  }
+  },
+  "tileBase": "newtheme/tile_base"
 }

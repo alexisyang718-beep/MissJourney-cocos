@@ -90,15 +90,15 @@ export class ResultView extends Component {
         const titleStrokeOffsets = [[-4, 0], [4, 0], [0, -4], [0, 4], [-3, -3], [3, 3]];
         for (const [dx, dy] of titleStrokeOffsets) {
             const stroke = createLabel(titleNode, `TitleStroke_${dx}_${dy}`, 'OUT OF SPACE!', dx, dy, 66, colorFromHex('#5238AE'), 820, 120);
-            stroke.fontFamily = 'Arial Rounded MT Bold';
+            stroke.fontFamily = 'Comic Sans MS';
         }
         const title = createLabel(titleNode, 'Title', 'OUT OF SPACE!', 0, 0, 66, colorFromHex('#F2F0FF'), 820, 120);
-        title.fontFamily = 'Arial Rounded MT Bold';
+        title.fontFamily = 'Comic Sans MS';
 
         this.renderStuckTilesPreview(handlers.stuckTiles ?? [], 320);
 
         const tip = createLabel(this.node, 'ReviveTip', 'Watch an ad to revive!', 0, 15, 51, colorFromHex('#FFF7C8'), 820, 60);
-        tip.fontFamily = 'Arial Rounded MT Bold';
+        tip.fontFamily = 'Comic Sans MS';
 
         const reviveBtn = this.createImageButton(this.node, {
             name: 'ReviveButton',
@@ -254,7 +254,7 @@ export class ResultView extends Component {
 
         this.renderStaticTrumpet(content, title);
         const messageLabel = createLabel(content, 'WinMessage', message, 0, 246, 36, colorFromHex('#FFF0D0'), 920, 72);
-        messageLabel.fontFamily = 'Arial Rounded MT Bold';
+        messageLabel.fontFamily = 'Comic Sans MS';
 
         this.renderChestProgress(content, chestProgress, chestTarget, 0, 70);
         this.renderCoinReward(content, rewardCoins, 0, -205);
@@ -294,10 +294,10 @@ export class ResultView extends Component {
         const offsets = [[-strokeOffset, 0], [strokeOffset, 0], [0, -strokeOffset], [0, strokeOffset], [-strokeOffset, -strokeOffset], [strokeOffset, strokeOffset]];
         offsets.forEach(([dx, dy], index) => {
             const label = createLabel(group, `${name}Stroke_${index}`, text, dx, dy, fontSize, colorFromHex(strokeHex), width, height);
-            label.fontFamily = 'Arial Rounded MT Bold';
+            label.fontFamily = 'Comic Sans MS';
         });
         const label = createLabel(group, `${name}Text`, text, 0, 0, fontSize, colorFromHex(fillHex), width, height);
-        label.fontFamily = 'Arial Rounded MT Bold';
+        label.fontFamily = 'Comic Sans MS';
     }
 
     private renderChestProgress(parent: Node, progress: number, target: number, x: number, y: number): void {
@@ -416,7 +416,7 @@ export class ResultView extends Component {
         loadSpriteFrameFromResources(opts.assetPath, (frame) => { if (frame) bgSprite.spriteFrame = frame; });
 
         const label = createLabel(node, 'ButtonText', opts.text, 0, Math.round(height * 0.03), Math.round(height * (opts.fontRatio ?? 0.34)), colorFromHex(opts.textHex), width, height);
-        label.fontFamily = 'Arial Rounded MT Bold';
+        label.fontFamily = 'Comic Sans MS';
         (label as unknown as { isBold?: boolean }).isBold = true;
         node.on(Node.EventType.TOUCH_END, opts.onClick);
         return node;

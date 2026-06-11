@@ -1,5 +1,4 @@
-import { _decorator, Button, Component, Label, Node, Sprite, director, tween, Vec3 } from 'cc';
-import { APP_VERSION } from '../../core/Constants';
+import { _decorator, Button, Component, Label, LabelOutline, Node, Sprite, director, tween, Vec3 } from 'cc';
 import { EventKeys } from '../../core/EventKeys';
 import { LevelId } from '../../core/Types';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
@@ -20,7 +19,17 @@ import {
 
 const { ccclass } = _decorator;
 
-const HOME_FONT_FAMILY = 'Arial Rounded MT Bold';
+const HOME_FONT_FAMILY = 'Comic Sans MS';
+const NEW_THEME_HOME_BG = 'newtheme/home';
+const NEW_THEME_BUTTON = 'newtheme/button';
+const NEW_THEME_HOME_BG_WIDTH = 1088;
+const NEW_THEME_HOME_BG_HEIGHT = 2352;
+const MAP_BOOK_HOTSPOT = {
+    x: 0,
+    y: -390,
+    width: 640,
+    height: 420,
+};
 
 export interface HomeHandlers {
     /** 点击地图按钮（左上） */
@@ -63,11 +72,17 @@ export class HomeView extends Component {
         director.off(EventKeys.CoinsChanged, this.onCoinsChanged, this);
     }
 
+    private editableLayoutBound = false;
+
     bind(handlers: HomeHandlers): void {
         this.handlers = handlers;
         this.node.active = true;
         director.off(EventKeys.CoinsChanged, this.onCoinsChanged, this);
         director.on(EventKeys.CoinsChanged, this.onCoinsChanged, this);
+        if (this.hasEditableLayout()) {
+            this.bindEditableLayout();
+            return;
+        }
         this.rebuild();
     }
 
@@ -77,16 +92,17 @@ export class HomeView extends Component {
 
     private handleResize = (): void => {
         if (!this.handlers || !this.node.activeInHierarchy) return;
+        if (this.hasEditableLayout()) return;
         this.rebuild();
     };
 
     private rebuild(): void {
         this.node.removeAllChildren();
+        this.playButtonLabel = null;
+        this.coinLabel = null;
         this.buildBackground();
-        this.buildTopBar();
-        this.buildLogo();
+        this.buildMapBookHotspot();
         this.buildPlayButton();
-        this.buildAvatar();
         this.buildVersion();
     }
 
@@ -94,9 +110,8 @@ export class HomeView extends Component {
         this.currentLevelId = Math.max(1, currentLevelId);
         this.node.active = true;
         if (this.playButtonLabel) {
-            this.playButtonLabel.string = `LEVEL ${this.currentLevelId}`;
+            this.playButtonLabel.string = 'Start Journey';
         }
-        this.setCoin(ProgressRepository.getCoins());
     }
 
     hide(): void {
@@ -107,23 +122,96 @@ export class HomeView extends Component {
         if (this.coinLabel) this.coinLabel.string = String(coin);
     }
 
-    /** v1.5：Profile 弹窗关闭后重建头像，按 ProfileStore 最新头像渲染 */
-    refreshAvatar(): void {
-        const old = this.node.getChildByName('PlayerAvatar');
-        if (old) old.destroy();
-        this.buildAvatar();
+    private hasEditableLayout(): boolean {
+        return !!this.node.getChildByName('HomeBg')
+            && !!this.node.getChildByName('PlayButton');
     }
 
-    // ----- 背景：复用 levelbg_argentina（雪山+森林雪景，最贴近原版首页）-----
+    private findEditableNode(path: string): Node | null {
+        return path.split('/').reduce<Node | null>((parent, name) => parent?.getChildByName(name) ?? null, this.node);
+    }
+
+    private bindEditableButton(path: string, onClick: () => void, pressedScale = 0.92): void {
+        const node = this.findEditableNode(path);
+        if (!node) return;
+        if (!node.getComponent(Button)) node.addComponent(Button);
+        if (!this.editableLayoutBound) {
+            bindPressScale(node, pressedScale);
+            node.on(Node.EventType.TOUCH_END, onClick);
+        }
+    }
+
+    private bindEditableLayout(): void {
+        this.playButtonLabel = (this.findEditableNode('PlayButton/PlayText') ?? this.findEditableNode('PlayText'))?.getComponent(Label) ?? null;
+        if (this.playButtonLabel) {
+            this.playButtonLabel.string = 'Start Journey';
+            this.applyNewThemeLabelStyle(this.playButtonLabel);
+        }
+        this.bindEditableButton('PlayButton', () => this.handlers?.onPlay(this.currentLevelId), 0.94);
+        this.bindMapBookHotspot();
+        this.editableLayoutBound = true;
+    }
+
+    private bindMapBookHotspot(): void {
+        let node = this.findEditableNode('MapBookHotspot');
+        if (!node) {
+            node = createNode(
+                this.node,
+                'MapBookHotspot',
+                MAP_BOOK_HOTSPOT.x,
+                MAP_BOOK_HOTSPOT.y,
+                MAP_BOOK_HOTSPOT.width,
+                MAP_BOOK_HOTSPOT.height,
+            );
+        }
+        if (!node.getComponent(Button)) node.addComponent(Button);
+        if (!this.editableLayoutBound) {
+            node.on(Node.EventType.TOUCH_END, () => this.handlers?.onOpenMap());
+        }
+    }
+
+    private refreshEditableAvatar(): boolean {
+        const sprite = this.findEditableNode('PlayerAvatar/AvatarInner')?.getComponent(Sprite);
+        if (!sprite) return false;
+        const profile = ProfileStore.load();
+        loadSpriteFrameFromResources(profile.avatar, (frame) => {
+            if (frame && sprite.node.isValid) sprite.spriteFrame = frame;
+        });
+        return true;
+    }
+
+    /** 新主题首页不再展示头像；保留接口兼容 Profile 弹窗关闭回调。 */
+    refreshAvatar(): void {
+        // no-op
+    }
+
+    // ----- 背景：newtheme/home.png -----
     private buildBackground(): void {
         const size = ScreenAdapter.fullSize();
-        const bg = createNode(this.node, 'HomeBg', 0, 0, size.width, size.height);
+        const aspect = NEW_THEME_HOME_BG_WIDTH / NEW_THEME_HOME_BG_HEIGHT;
+        const coverWidth = Math.max(size.width, size.height * aspect);
+        const coverHeight = Math.max(size.height, size.width / aspect);
+        const bg = createNode(this.node, 'HomeBg', 0, 0, coverWidth, coverHeight);
         bg.setSiblingIndex(0);
         const sprite = bg.addComponent(Sprite);
         sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/bg/levelbg_argentina', (frame) => {
+        loadSpriteFrameFromResources(NEW_THEME_HOME_BG, (frame) => {
             if (frame) sprite.spriteFrame = frame;
         });
+    }
+
+    // ----- 首页中间书本热区：点击进入关卡选择页 -----
+    private buildMapBookHotspot(): void {
+        const node = createNode(
+            this.node,
+            'MapBookHotspot',
+            MAP_BOOK_HOTSPOT.x,
+            MAP_BOOK_HOTSPOT.y,
+            MAP_BOOK_HOTSPOT.width,
+            MAP_BOOK_HOTSPOT.height,
+        );
+        node.addComponent(Button);
+        node.on(Node.EventType.TOUCH_END, () => this.handlers?.onOpenMap());
     }
 
     // ----- 顶部操作栏：左上 设置+地图；右上 金币+商城 -----
@@ -225,7 +313,7 @@ export class HomeView extends Component {
             .start();
     }
 
-    // ----- 中下：大关卡按钮（0529 最终版）-----
+    // ----- 新主题 Start Journey 按钮 -----
     private buildPlayButton(): void {
         const cfg = UI_LAYOUT.home.playButton;
         const w = ScreenAdapter.responsiveWidth(cfg.width, cfg.horizontalPadding, cfg.minWidth);
@@ -235,23 +323,40 @@ export class HomeView extends Component {
         node.addComponent(Button);
         bindPressScale(node, 0.94);
 
-        // 主体：使用首页专用按钮素材
         const bgNode = createNode(node, 'PlayBg', 0, 0, w, h);
         const bgSprite = bgNode.addComponent(Sprite);
         bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
         bgSprite.type = Sprite.Type.SIMPLE;
-        loadSpriteFrameFromResources('art/ui/home/btn_play_clean_v4', (frame) => {
+        loadSpriteFrameFromResources(NEW_THEME_BUTTON, (frame) => {
             if (frame) bgSprite.spriteFrame = frame;
         });
 
-        // 文字 "LEVEL N"
-        this.playButtonLabel = createLabel(node, 'PlayText', `LEVEL ${this.currentLevelId}`, 0, Math.round(h * 0.03), Math.round(h * 0.37), colorFromHex('#FFFFFF'), w, h);
-        this.playButtonLabel.fontFamily = HOME_FONT_FAMILY;
-        (this.playButtonLabel as unknown as { isBold?: boolean }).isBold = true;
+        this.playButtonLabel = createLabel(
+            node,
+            'PlayText',
+            'Start Journey',
+            0,
+            Math.round(h * 0.12),
+            Math.round(h * 0.27),
+            colorFromHex('#FFFFFF'),
+            w,
+            Math.round(h * 0.55),
+        );
+        this.applyNewThemeLabelStyle(this.playButtonLabel);
 
         node.on(Node.EventType.TOUCH_END, () => {
             this.handlers?.onPlay(this.currentLevelId);
         });
+    }
+
+    private applyNewThemeLabelStyle(label: Label): void {
+        label.fontFamily = `${HOME_FONT_FAMILY}, Comic Sans MS, Arial`;
+        label.lineHeight = Math.round(label.fontSize * 1.12);
+        label.enableWrapText = false;
+        (label as unknown as { isBold?: boolean }).isBold = true;
+        const outline = label.node.getComponent(LabelOutline) ?? label.node.addComponent(LabelOutline);
+        outline.color = colorFromHex('#F45A2B');
+        outline.width = 2;
     }
 
     // ----- 左下：玩家头像（默认鹦鹉，可在 Profile 弹窗切换）-----

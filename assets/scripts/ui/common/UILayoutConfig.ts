@@ -27,12 +27,12 @@ export const UI_LAYOUT = {
         },
         playButton: {
             x: sx(0),
-            y: sy(-197),
-            width: sx(320),
-            minWidth: sx(280),
-            horizontalPadding: sx(27),
-            height: sy(109),
-            scale: 0.70,
+            y: sy(-352),
+            width: sx(360),
+            minWidth: sx(300),
+            horizontalPadding: sx(30),
+            height: sy(140),
+            scale: 0.82,
         },
         avatar: {
             leftInset: sx(36),
@@ -77,7 +77,7 @@ export const UI_LAYOUT = {
         },
     },
     map: {
-        backgroundPath: 'art/bg/loading_bg',
+        backgroundPath: 'newtheme/level_select',
         topBar: {
             leftInset: sx(25),
             topInset: sy(80),
@@ -156,7 +156,7 @@ export const UI_LAYOUT = {
         },
         slot: {
             y: sy(280),
-            height: sy(68),
+            height: sy(105),
             widthRatio: 0.98,
             cellSizeMax: smin(98),
             minGap: smin(8),

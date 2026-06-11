@@ -1,12 +1,12 @@
 {
   "id": 4,
-  "name": "第4关 · 阿根廷",
+  "name": "Level 4 · El Calafate",
   "difficulty": 1,
   "chapterId": "argentina",
   "rows": 6,
   "cols": 7,
   "layers": 3,
-  "background": "art/bg/levelbg_argentina_01",
+  "background": "newtheme/bg/el_calafate",
   "slotCapacity": 7,
   "masked": [
     [
@@ -473,5 +473,6 @@
   "mechanics": {
     "slotLockRight": 1,
     "goldenTileCount": 1
-  }
+  },
+  "tileBase": "newtheme/tile_base"
 }

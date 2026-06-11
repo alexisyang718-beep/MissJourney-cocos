@@ -1,12 +1,12 @@
 {
   "id": 3,
-  "name": "第3关 · 法国",
+  "name": "Level 3 · Paris",
   "difficulty": 1,
   "chapterId": "france",
   "rows": 6,
   "cols": 6,
   "layers": 2,
-  "background": "art/bg/levelbg_france_50",
+  "background": "newtheme/bg/paris",
   "slotCapacity": 7,
   "masked": [
     [
@@ -386,5 +386,6 @@
   ],
   "mechanics": {
     "crowSnatchCount": 2
-  }
+  },
+  "tileBase": "newtheme/tile_base"
 }

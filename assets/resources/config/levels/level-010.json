@@ -1,12 +1,12 @@
 {
   "id": 10,
-  "name": "第10关 · 瑞典",
+  "name": "Level 10 · Stockholm",
   "difficulty": 3,
   "chapterId": "sweden",
   "rows": 8,
   "cols": 7,
   "layers": 4,
-  "background": "art/bg/levelbg_sweden_02",
+  "background": "newtheme/bg/stockholm",
   "slotCapacity": 8,
   "masked": [
     [
@@ -557,5 +557,6 @@
   "mechanics": {
     "coverTileCount": 6,
     "goldenTileCount": 1
-  }
+  },
+  "tileBase": "newtheme/tile_base"
 }

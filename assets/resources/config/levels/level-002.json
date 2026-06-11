@@ -1,12 +1,12 @@
 {
   "id": 2,
-  "name": "第2关 · 法国",
+  "name": "Level 2 · Paris",
   "difficulty": 1,
   "chapterId": "france",
   "rows": 6,
   "cols": 6,
   "layers": 2,
-  "background": "art/bg/levelbg_france_04",
+  "background": "newtheme/bg/paris",
   "slotCapacity": 7,
   "masked": [
     [
@@ -386,5 +386,6 @@
   ],
   "mechanics": {
     "coverTileCount": 3
-  }
+  },
+  "tileBase": "newtheme/tile_base"
 }

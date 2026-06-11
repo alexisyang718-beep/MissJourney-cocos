@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Sprite, tween, Vec3, view } from 'cc';
+import { _decorator, Component, Node, Sprite, tween, UITransform, Vec3, view } from 'cc';
 import { GAME_CONFIG } from '../../core/Constants';
 import { TileId, TileTypeId } from '../../core/Types';
 import { HubShakeEffectConfig, MechanicEffectConfig, ShakeLevel } from '../../data/models/LevelThemeModel';
@@ -9,11 +9,12 @@ import { SlotItemView } from './SlotItemView';
 
 const { ccclass } = _decorator;
 
-const SLOT_ASSET_WIDTH = 1970;
-const SLOT_ASSET_HEIGHT = 338;
-const SLOT_CELL_CENTER_X = 170;
-const SLOT_CELL_STEP_X = 271;
-const SLOT_CELL_SIZE = 247;
+const SLOT_ASSET_PATH = 'newtheme/slot';
+const SLOT_ASSET_WIDTH = 2048;
+const SLOT_ASSET_HEIGHT = 562;
+const SLOT_CELL_CENTER_X = 245;
+const SLOT_CELL_STEP_X = 260;
+const SLOT_CELL_SIZE = 245;
 const SLOT_ASSET_CENTER_X = SLOT_ASSET_WIDTH / 2;
 
 export interface SlotAddResult {
@@ -55,7 +56,7 @@ export class SlotManager extends Component {
     configureLayout(width: number, height: number): void {
         this.configuredWidth = Math.max(0, width);
         this.configuredHeight = Math.max(1, height);
-        this.node.removeAllChildren();
+        this.clearRuntimeChildren();
         this.itemNodes.clear();
         this.staticBuilt = false;
         this.render();
@@ -74,8 +75,8 @@ export class SlotManager extends Component {
     configureForLevel(capacity: number, lockedRight = 0): void {
         this.capacity = Math.max(3, Math.min(10, capacity || GAME_CONFIG.slotCapacity));
         this.lockedRight = Math.max(0, Math.min(this.capacity - 3, lockedRight));
-        // 容量变化必须重建静态背景
-        this.node.removeAllChildren();
+        // 容量变化必须重建静态背景，但保留 Cocos 中的 SlotAnchor 调整点
+        this.clearRuntimeChildren();
         this.itemNodes.clear();
         this.staticBuilt = false;
         this.render();
@@ -96,7 +97,7 @@ export class SlotManager extends Component {
         this.pendingRemoveIds.clear();
         this.flyingTileIds.clear();
         this.itemNodes.clear();
-        this.node.removeAllChildren();
+        this.clearRuntimeChildren();
         this.staticBuilt = false;
         this.render();
     }
@@ -165,6 +166,44 @@ export class SlotManager extends Component {
         return this.addTile(tile);
     }
 
+    private clearRuntimeChildren(): void {
+        this.node.children
+            .filter((child) => child.name !== 'SlotBg' && !child.name.startsWith('SlotAnchor_'))
+            .forEach((child) => child.destroy());
+    }
+
+    private getSlotAnchor(index: number): Node | null {
+        const anchor = this.node.getChildByName(`SlotAnchor_${index}`);
+        return anchor?.activeInHierarchy ? anchor : null;
+    }
+
+    private hasSlotAnchors(): boolean {
+        return !!this.getSlotAnchor(0);
+    }
+
+    private getAnchorCellSize(anchor: Node, fallback: number): number {
+        const transform = anchor.getComponent(UITransform);
+        const width = transform?.contentSize.width ?? fallback;
+        const height = transform?.contentSize.height ?? fallback;
+        return Math.max(1, Math.min(width * Math.abs(anchor.scale.x), height * Math.abs(anchor.scale.y)));
+    }
+
+    private computeSlotPlacement(index: number, fallback: { cellSize: number; step: number; startX: number }): { x: number; y: number; cellSize: number } {
+        const anchor = this.getSlotAnchor(index);
+        if (anchor) {
+            return {
+                x: anchor.position.x,
+                y: anchor.position.y,
+                cellSize: this.getAnchorCellSize(anchor, fallback.cellSize),
+            };
+        }
+        return {
+            x: fallback.startX + index * fallback.step,
+            y: UI_LAYOUT.game.slot.itemOffsetY,
+            cellSize: fallback.cellSize,
+        };
+    }
+
     private computeLayout(): { cellSize: number; step: number; startX: number; slotWidth: number } {
         const cap = this.capacity;
         const cfg = UI_LAYOUT.game.slot;
@@ -190,6 +229,8 @@ export class SlotManager extends Component {
     }
 
     private computeSlotWorldPos(slotIndex: number): Vec3 {
+        const anchor = this.getSlotAnchor(slotIndex);
+        if (anchor) return anchor.getWorldPosition().clone();
         const { startX, step } = this.computeLayout();
         const worldPos = this.node.getWorldPosition().clone();
         worldPos.x += startX + slotIndex * step;
@@ -365,21 +406,26 @@ export class SlotManager extends Component {
         if (this.staticBuilt) return;
         const { cellSize, step, startX, slotWidth } = this.computeLayout();
 
-        const bg = createNode(this.node, 'SlotBg', 0, 0, slotWidth, this.configuredHeight);
+        const bg = this.node.getChildByName('SlotBg') ?? createNode(this.node, 'SlotBg', 0, 0, slotWidth, this.configuredHeight);
+        bg.setPosition(0, 0, 0);
         bg.setSiblingIndex(0);
-        const bgSprite = bg.addComponent(Sprite);
+        const bgTransform = bg.getComponent(UITransform) ?? bg.addComponent(UITransform);
+        bgTransform.setContentSize(slotWidth, this.configuredHeight);
+        const bgSprite = bg.getComponent(Sprite) ?? bg.addComponent(Sprite);
         bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/game/slot_custom', (frame) => {
-            if (frame) bgSprite.spriteFrame = frame;
+        loadSpriteFrameFromResources(SLOT_ASSET_PATH, (frame) => {
+            if (frame && bgSprite.isValid) bgSprite.spriteFrame = frame;
         });
 
         for (let i = 0; i < this.capacity; i += 1) {
             const isLocked = i >= this.capacity - this.lockedRight;
-            const holder = createNode(this.node, `SlotHolder_${i}`, startX + i * step, 0, cellSize, cellSize);
+            if (this.hasSlotAnchors() && !isLocked) continue;
+            const placement = this.computeSlotPlacement(i, { cellSize, step, startX });
+            const holder = createNode(this.node, `SlotHolder_${i}`, placement.x, placement.y, placement.cellSize, placement.cellSize);
             holder.setSiblingIndex(1 + i);
             if (isLocked) {
-                drawRect(holder, cellSize, cellSize, colorFromHex('#000000', 140), colorFromHex('#FFB3B3', 220), 3, Math.round(cellSize * 0.18));
-                const lockSize = Math.round(cellSize * 0.56);
+                drawRect(holder, placement.cellSize, placement.cellSize, colorFromHex('#000000', 140), colorFromHex('#FFB3B3', 220), 3, Math.round(placement.cellSize * 0.18));
+                const lockSize = Math.round(placement.cellSize * 0.56);
                 const lockNode = createNode(holder, 'lock', 0, 0, lockSize, lockSize);
                 const lockSprite = lockNode.addComponent(Sprite);
                 lockSprite.sizeMode = Sprite.SizeMode.CUSTOM;
@@ -401,7 +447,7 @@ export class SlotManager extends Component {
     private render(): void {
         this.buildStatic();
 
-        const { cellSize, step, startX } = this.computeLayout();
+        const layout = this.computeLayout();
 
         // 1. 找出旧节点中已不在 tiles 数组里的 → 销毁 (match 消除或 undo)
         const currentIds = new Set(this.tiles.map((t) => t.id));
@@ -420,8 +466,10 @@ export class SlotManager extends Component {
         // 2. 遍历 tiles 数组, 对每个 tile 创建/复用节点并定位（跳过飞行中和待消除的砖块）
         this.tiles.forEach((tile, index) => {
             if (this.flyingTileIds.has(tile.id) || this.pendingRemoveIds.has(tile.id)) return;
-            const targetX = startX + index * step;
-            const targetY = UI_LAYOUT.game.slot.itemOffsetY;
+            const placement = this.computeSlotPlacement(index, layout);
+            const targetX = placement.x;
+            const targetY = placement.y;
+            const cellSize = placement.cellSize;
             let node = this.itemNodes.get(tile.id);
             if (!node) {
                 // 新建节点 (新加的瓷砖)

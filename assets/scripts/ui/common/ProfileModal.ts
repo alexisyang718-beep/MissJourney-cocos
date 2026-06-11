@@ -14,7 +14,7 @@ import {
 const { ccclass } = _decorator;
 
 const PROFILE_KEY = 'tile-explorer:profile:v1';
-const PROFILE_FONT_FAMILY = 'Arial Rounded MT Bold';
+const PROFILE_FONT_FAMILY = 'Comic Sans MS';
 
 export interface ProfileState {
     nickname: string;

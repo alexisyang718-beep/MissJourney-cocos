@@ -1,12 +1,12 @@
 {
   "id": 11,
-  "name": "第11关 · 瑞典",
+  "name": "Level 11 · Stockholm",
   "difficulty": 3,
   "chapterId": "sweden",
   "rows": 7,
   "cols": 7,
   "layers": 4,
-  "background": "art/bg/levelbg_sweden",
+  "background": "newtheme/bg/stockholm",
   "slotCapacity": 7,
   "masked": [
     [
@@ -547,5 +547,6 @@
       "col": 2,
       "layer": 2
     }
-  ]
+  ],
+  "tileBase": "newtheme/tile_base"
 }

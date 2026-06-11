@@ -1,63 +1,67 @@
 [
   {
     "id": "france",
-    "name": "法国",
-    "landmarkName": "埃菲尔铁塔",
-    "description": "巴黎，浪漫之都的薰衣草与铁塔黄昏。",
-    "backgroundImage": "art/bg/levelbg_france",
-    "mapThumbnail": "art/bg/levelbg_france",
+    "name": "Paris",
+    "landmarkName": "Paris",
+    "description": "Paris journey begins.",
+    "backgroundImage": "newtheme/bg/paris",
+    "mapThumbnail": "newtheme/bg/paris",
     "flagEmoji": "🇫🇷",
     "levelRange": [
       1,
       3
     ],
     "unlockAfterLevel": null,
-    "order": 1
+    "order": 1,
+    "transitionBackground": "newtheme/bg/paris"
   },
   {
     "id": "argentina",
-    "name": "阿根廷",
-    "landmarkName": "巴塔哥尼亚",
-    "description": "南美草原与冰川的交响。",
-    "backgroundImage": "art/bg/levelbg_argentina",
-    "mapThumbnail": "art/bg/levelbg_argentina",
+    "name": "El Calafate",
+    "landmarkName": "El Calafate",
+    "description": "Glaciers and Patagonia memories.",
+    "backgroundImage": "newtheme/bg/el_calafate",
+    "mapThumbnail": "newtheme/bg/el_calafate",
     "flagEmoji": "🇦🇷",
     "levelRange": [
       4,
       8
     ],
     "unlockAfterLevel": 3,
-    "order": 2
+    "order": 2,
+    "transitionBackground": "newtheme/bg/el_calafate"
   },
   {
     "id": "sweden",
-    "name": "瑞典",
-    "landmarkName": "斯德哥尔摩",
-    "description": "北欧极光与中世纪城堡。",
-    "backgroundImage": "art/bg/levelbg_sweden",
-    "mapThumbnail": "art/bg/levelbg_sweden",
+    "name": "Stockholm",
+    "landmarkName": "Stockholm",
+    "description": "Nordic streets and diary pages.",
+    "backgroundImage": "newtheme/bg/stockholm",
+    "mapThumbnail": "newtheme/bg/stockholm",
     "flagEmoji": "🇸🇪",
     "levelRange": [
       9,
       14
     ],
     "unlockAfterLevel": 8,
-    "order": 3
+    "order": 3,
+    "transitionBackground": "newtheme/bg/stockholm"
   },
   {
     "id": "usa",
-    "name": "美国",
-    "landmarkName": "自由女神像",
-    "description": "北美都会与自然奇景的对话。",
-    "backgroundImage": "art/bg/levelbg_usa",
-    "mapThumbnail": "art/bg/levelbg_usa",
+    "name": "New York",
+    "landmarkName": "New York",
+    "description": "A bright city chapter in New York.",
+    "backgroundImage": "newtheme/bg/new_york",
+    "mapThumbnail": "newtheme/bg/new_york",
     "flagEmoji": "🇺🇸",
     "levelRange": [
       15,
       20
     ],
     "unlockAfterLevel": 14,
-    "order": 4
+    "order": 4,
+    "transitionBackground": "newtheme/bg/new_york"
   },
   {
     "id": "italy",

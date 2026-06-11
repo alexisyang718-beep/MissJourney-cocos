@@ -1,12 +1,12 @@
 {
   "id": 6,
-  "name": "第6关 · 阿根廷",
+  "name": "Level 6 · El Calafate",
   "difficulty": 2,
   "chapterId": "argentina",
   "rows": 8,
   "cols": 7,
   "layers": 3,
-  "background": "art/bg/levelbg_argentina_03",
+  "background": "newtheme/bg/el_calafate",
   "slotCapacity": 8,
   "masked": [
     [
@@ -495,5 +495,6 @@
   "mechanics": {
     "coverTileCount": 3,
     "goldenTileCount": 1
-  }
+  },
+  "tileBase": "newtheme/tile_base"
 }

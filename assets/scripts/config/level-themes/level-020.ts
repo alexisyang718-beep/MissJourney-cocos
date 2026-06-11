@@ -2,5 +2,6 @@ import { LevelThemeOverride } from '../../data/models/LevelThemeModel';
 
 /** 第 20 关主题。只写本关和默认主题不同的字段。 */
 export const LEVEL_020_THEME: LevelThemeOverride = {
-    label: 'Level 020 · United States',
+    label: 'Level 020 · New York',
+    background: 'newtheme/bg/new_york',
 };

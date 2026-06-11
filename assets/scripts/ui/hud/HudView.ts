@@ -1,4 +1,4 @@
-import { _decorator, Button, Component, Label, Node, Sprite, Vec3, director } from 'cc';
+import { _decorator, Button, Component, Label, Node, Sprite, UITransform, Vec3, director } from 'cc';
 import { ECONOMY_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { BoosterType, TileId } from '../../core/Types';
@@ -10,12 +10,14 @@ import { bindPressScale, colorFromHex, createLabel, createNode, drawCircle, draw
 
 const { ccclass } = _decorator;
 
-const HUD_FONT_FAMILY = 'Arial Rounded MT Bold';
+const HUD_FONT_FAMILY = 'Comic Sans MS';
+const NEW_THEME_BACK_ICON = 'newtheme/back';
+const NEW_THEME_SETTINGS_ICON = 'newtheme/settings';
 
 const BOOSTER_ICON_PATHS: Record<BoosterType, string> = {
-    undo: 'art/ui/game/booster_undo_custom',
-    hint: 'art/ui/game/booster_hint_custom',
-    shuffle: 'art/ui/game/booster_shuffle_custom',
+    undo: 'newtheme/withdraw',
+    hint: 'newtheme/star',
+    shuffle: 'newtheme/change',
 };
 
 /**
@@ -51,6 +53,7 @@ export class HudView extends Component {
     private nextArrow: Node | null = null;
     private lastSnapshot: GameSnapshot | null = null;
     private coinsLabel: Label | null = null;
+    private editableLayoutBound = false;
 
     protected onEnable(): void {
         ScreenAdapter.onResize(this.handleResize, this);
@@ -68,6 +71,10 @@ export class HudView extends Component {
         this.handlers = handlers;
         director.off(EventKeys.CoinsChanged, this.onCoinsChanged, this);
         director.on(EventKeys.CoinsChanged, this.onCoinsChanged, this);
+        if (this.hasEditableLayout()) {
+            this.bindEditableLayout(handlers);
+            return;
+        }
         this.rebuild(handlers);
     }
 
@@ -85,7 +92,9 @@ export class HudView extends Component {
 
     private handleResize = (): void => {
         if (!this.handlers || !this.node.activeInHierarchy) return;
-        this.rebuild(this.handlers);
+        if (!this.hasEditableLayout()) {
+            this.rebuild(this.handlers);
+        }
         if (this.lastSnapshot) this.updateSnapshot(this.lastSnapshot);
     };
 
@@ -124,6 +133,55 @@ export class HudView extends Component {
         if (this.nextArrow) this.nextArrow.active = this.currentLevelId < DEBUG_LEVEL_MAX;
     }
 
+    private hasEditableLayout(): boolean {
+        return !!this.node.getChildByName('BackBtn')
+            && !!this.node.getChildByName('undoButton')
+            && !!this.node.getChildByName('hintButton')
+            && !!this.node.getChildByName('shuffleButton');
+    }
+
+    private findEditableNode(path: string): Node | null {
+        return path.split('/').reduce<Node | null>((parent, name) => parent?.getChildByName(name) ?? null, this.node);
+    }
+
+    private bindEditableButton(path: string, onClick: () => void, pressedScale = 0.9): Node | null {
+        const node = this.findEditableNode(path);
+        if (!node) return null;
+        if (!node.getComponent(Button)) node.addComponent(Button);
+        if (!this.editableLayoutBound) {
+            bindPressScale(node, pressedScale);
+            node.on(Node.EventType.TOUCH_END, onClick);
+        }
+        return node;
+    }
+
+    private bindEditableLayout(handlers: HudHandlers): void {
+        this.boosterLabels = {};
+        this.boosterBadgeNodes = {};
+        this.boosterBadgeModes = {};
+        this.boosterButtons = {};
+        this.titleLabel = this.findEditableNode('Title')?.getComponent(Label) ?? null;
+        this.comboLabel = this.findEditableNode('ComboFx/ComboText')?.getComponent(Label) ?? null;
+
+        this.bindEditableButton('BackBtn', () => handlers.onBack(), 0.9);
+        this.bindEditableButton('SettingBtn', () => handlers.onSetting ? handlers.onSetting() : this.showToast('设置功能敬请期待'), 0.9);
+        this.prevArrow = this.bindEditableButton('LevelPrev', () => {
+            if (this.currentLevelId > 1) this.handlers?.onGotoLevel?.(this.currentLevelId - 1);
+        }, 0.9);
+        this.nextArrow = this.bindEditableButton('LevelNext', () => {
+            if (this.currentLevelId < DEBUG_LEVEL_MAX) this.handlers?.onGotoLevel?.(this.currentLevelId + 1);
+        }, 0.9);
+
+        (['undo', 'hint', 'shuffle'] as BoosterType[]).forEach((type) => {
+            const button = this.bindEditableButton(`${type}Button`, () => handlers.onBooster(type), 0.9);
+            if (button) {
+                this.boosterButtons[type] = button;
+                this.refreshBoosterBadge(type);
+            }
+        });
+        this.editableLayoutBound = true;
+    }
+
     /** 屏幕中央 Combo 弹幕 */
     showCombo(text: string): void {
         if (this.comboLabel) playComboLabel(this.comboLabel, text);
@@ -137,16 +195,13 @@ export class HudView extends Component {
         const topY = ScreenAdapter.topY(cfg.topInset);
         const backX = ScreenAdapter.leftX(cfg.leftInset);
 
-        this.createHudIconButton('BackBtn', backX, topY, 'art/ui/home/icon_back_crisp_128', () => handlers.onBack(), cfg.iconScale);
-        this.createHudIconButton('SettingBtn', backX + cfg.gap, topY, 'art/ui/home/icon_settings_crisp_128',
+        this.createHudIconButton('BackBtn', backX, topY, NEW_THEME_BACK_ICON, () => handlers.onBack(), cfg.iconScale);
+        this.createHudIconButton('SettingBtn', backX + cfg.gap, topY, NEW_THEME_SETTINGS_ICON,
             () => handlers.onSetting ? handlers.onSetting() : this.showToast('设置功能敬请期待'), cfg.iconScale);
 
         // 中间关卡文字
         this.titleLabel = createLabel(this.node, 'Title', 'Level 1', 0, topY + 2, cfg.titleFontSize, colorFromHex('#FFFFFF'), cfg.titleWidth, cfg.titleHeight);
         this.titleLabel.fontFamily = HUD_FONT_FAMILY;
-
-        this.createCoinsHud(topY, cfg.leftInset);
-        this.createShopButton(topY, cfg.leftInset);
 
         // 调试用左右跳关箭头（边界保护：updateSnapshot 时按 currentLevelId 切显隐）
         if (DEBUG_LEVEL_SWITCHER) {
@@ -297,9 +352,16 @@ export class HudView extends Component {
 
     private createInventoryBadge(parent: Node, name: string, count: number): Node {
         const cfg = UI_LAYOUT.hud.boosters.badge;
-        const badge = createNode(parent, name, cfg.x, cfg.y, cfg.width, cfg.height);
-        drawRect(badge, cfg.width, cfg.height, colorFromHex('#DE314F'), colorFromHex('#FFFFFF', 180), 2, cfg.radius);
-        const label = createLabel(badge, 'Count', String(count), 0, 1, cfg.fontSize, colorFromHex('#FFFFFF'), cfg.width, cfg.height);
+        const boosterName = parent.name.replace('Button', '');
+        const anchor = parent.getChildByName(`${boosterName}BadgeAnchor`) ?? parent.getChildByName('BadgeAnchor');
+        const anchorTransform = anchor?.getComponent(UITransform);
+        const width = anchorTransform?.contentSize.width ?? cfg.width;
+        const height = anchorTransform?.contentSize.height ?? cfg.height;
+        const x = anchor?.position.x ?? cfg.x;
+        const y = anchor?.position.y ?? cfg.y;
+        const fontSize = Math.round(cfg.fontSize * 1.5);
+        const badge = createNode(parent, name, x, y, width, height);
+        const label = createLabel(badge, 'Count', String(count), 0, 1, fontSize, colorFromHex('#000000'), width, height);
         label.fontFamily = HUD_FONT_FAMILY;
         (label as unknown as { isBold?: boolean }).isBold = true;
         return badge;
@@ -307,15 +369,20 @@ export class HudView extends Component {
 
     private createPriceBadge(parent: Node, name: string, type: BoosterType): Node {
         const cfg = UI_LAYOUT.hud.boosters.badge;
+        const boosterName = parent.name.replace('Button', '');
+        const anchor = parent.getChildByName(`${boosterName}BadgeAnchor`) ?? parent.getChildByName('BadgeAnchor');
+        const anchorTransform = anchor?.getComponent(UITransform);
         const price = ECONOMY_CONFIG.boosterPrice[type] ?? 0;
-        const fontSize = cfg.fontSize; // 和红点数字一致
+        const fontSize = Math.round(cfg.fontSize * 1.5);
         const coinSize = Math.round(fontSize * 1.05); // 金币与数字大小相当
         const gap = 2;
         const padding = 5;
-        const width = Math.round(cfg.width * 2.2);
-        const height = cfg.height;
+        const width = anchorTransform?.contentSize.width ?? Math.round(cfg.width * 2.2);
+        const height = anchorTransform?.contentSize.height ?? cfg.height;
+        const x = anchor?.position.x ?? cfg.x;
+        const y = anchor?.position.y ?? cfg.y;
 
-        const badge = createNode(parent, name, cfg.x, cfg.y, width, height);
+        const badge = createNode(parent, name, x, y, width, height);
         drawRect(badge, width, height, colorFromHex('#263548', 245), colorFromHex('#FFFFFF', 120), 2, Math.round(cfg.radius * 0.9));
 
         const coinX = -width / 2 + coinSize / 2 + padding;
@@ -331,7 +398,7 @@ export class HudView extends Component {
         const coinVisualRight = coinRightEdge - 3; // 金币图片有透明边距，视觉右边缘比几何值偏左
         const labelCenterX = (coinVisualRight + gap + badgeRightEdge) / 2;
         const labelWidth = badgeRightEdge - coinVisualRight - gap;
-        const label = createLabel(badge, 'Price', String(price), labelCenterX, 1, fontSize, colorFromHex('#FFFFFF'), labelWidth, height);
+        const label = createLabel(badge, 'Price', String(price), labelCenterX, 1, fontSize, colorFromHex('#000000'), labelWidth, height);
         label.fontFamily = HUD_FONT_FAMILY;
         (label as unknown as { isBold?: boolean }).isBold = true;
         label.overflow = Label.Overflow.CLAMP;

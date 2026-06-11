@@ -1,12 +1,12 @@
 {
   "id": 1,
-  "name": "第1关 · 法国",
+  "name": "Level 1 · Paris",
   "difficulty": 1,
   "chapterId": "france",
   "rows": 5,
   "cols": 5,
   "layers": 3,
-  "background": "art/bg/levelbg_france",
+  "background": "newtheme/bg/paris",
   "slotCapacity": 7,
   "masked": [],
   "allowedBoosters": [
@@ -324,5 +324,6 @@
       "col": 1,
       "layer": 2
     }
-  ]
+  ],
+  "tileBase": "newtheme/tile_base"
 }

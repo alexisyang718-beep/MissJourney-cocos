@@ -6,7 +6,7 @@ import { bindPressScale, colorFromHex, createLabel, createNode, drawRect, loadSp
 
 const { ccclass } = _decorator;
 
-const TRANSITION_FONT_FAMILY = 'Arial Rounded MT Bold';
+const TRANSITION_FONT_FAMILY = 'Comic Sans MS';
 
 interface LandmarkInfo {
     title: string;

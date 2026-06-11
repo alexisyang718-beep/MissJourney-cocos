@@ -1,12 +1,12 @@
 {
   "id": 15,
-  "name": "第15关 · 美国",
+  "name": "Level 15 · New York",
   "difficulty": 4,
   "chapterId": "usa",
   "rows": 7,
   "cols": 6,
   "layers": 4,
-  "background": "art/bg/levelbg_brazil",
+  "background": "newtheme/bg/new_york",
   "slotCapacity": 7,
   "masked": [
     [
@@ -512,5 +512,6 @@
   ],
   "mechanics": {
     "crowSnatchCount": 2
-  }
+  },
+  "tileBase": "newtheme/tile_base"
 }

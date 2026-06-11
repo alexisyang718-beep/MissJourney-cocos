@@ -1,12 +1,12 @@
 {
   "id": 7,
-  "name": "第7关 · 阿根廷",
+  "name": "Level 7 · El Calafate",
   "difficulty": 2,
   "chapterId": "argentina",
   "rows": 8,
   "cols": 7,
   "layers": 4,
-  "background": "art/bg/levelbg_argentina_04",
+  "background": "newtheme/bg/el_calafate",
   "slotCapacity": 8,
   "masked": [
     [
@@ -502,5 +502,6 @@
   ],
   "mechanics": {
     "slotLockRight": 2
-  }
+  },
+  "tileBase": "newtheme/tile_base"
 }

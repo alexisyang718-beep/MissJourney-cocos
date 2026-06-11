@@ -7,7 +7,7 @@
   "cols": 7,
   "layers": 4,
   "background": "art/bg/levelbg_sweden_01",
-  "tileBase": "art/tile_base/base_fluff",
+  "tileBase": "newtheme/tile_base",
   "slotCapacity": 7,
   "masked": [
     [

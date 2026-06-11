@@ -7,7 +7,7 @@ import { LevelThemeOverride } from '../../data/models/LevelThemeModel';
 export const DEFAULT_LEVEL_THEME: LevelThemeOverride = {
     label: 'Default Game Theme',
     background: 'art/bg/levelbg_france',
-    tileBase: 'art/tile_base/base_white',
+    tileBase: 'newtheme/tile_base',
     audio: {
         bgm: { path: 'audio/bgm/bgm_game', volume: 0.22 },
         sfx: {

@@ -1,4 +1,4 @@
-import { _decorator, Color, Component, Label, Node, UITransform, director, game } from 'cc';
+import { _decorator, Button, Color, Component, Label, Node, UITransform, director, game } from 'cc';
 import { APP_VERSION } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { LevelId } from '../../core/Types';
@@ -10,12 +10,45 @@ import { LevelSelectView } from '../../ui/level-select/LevelSelectView';
 import { SettingsModal } from '../../ui/common/SettingsModal';
 import { ProfileModal } from '../../ui/common/ProfileModal';
 import { ScreenAdapter } from '../../ui/common/ScreenAdapter';
+import { bindPressScale } from '../../ui/common/UiFactory';
 import { ShopView } from '../../ui/shop/ShopView';
 import { LevelFlowController } from './LevelFlowController';
 
 const { ccclass } = _decorator;
 
-type AppScene = 'home' | 'map' | 'game';
+const CHAPTER_START_PAGES = {
+    france: { rootName: 'ParisStartRoot', levelId: 1 },
+    argentina: { rootName: 'ElCalafateStartRoot', levelId: 4 },
+    sweden: { rootName: 'StockholmStartRoot', levelId: 9 },
+    usa: { rootName: 'NewYorkStartRoot', levelId: 15 },
+} as const;
+
+type ChapterStartId = keyof typeof CHAPTER_START_PAGES;
+
+const CHAPTER_START_BY_LEVEL: Record<number, ChapterStartId> = {
+    1: 'france',
+    4: 'argentina',
+    9: 'sweden',
+    15: 'usa',
+};
+
+const CHAPTER_END_PAGES = {
+    france: { rootName: 'ParisEndRoot', completedLevelId: 3, nextStart: 'argentina' },
+    argentina: { rootName: 'ElCalafateEndRoot', completedLevelId: 8, nextStart: 'sweden' },
+    sweden: { rootName: 'StockholmEndRoot', completedLevelId: 14, nextStart: 'usa' },
+    usa: { rootName: 'NewYorkEndRoot', completedLevelId: 20, nextStart: null },
+} as const;
+
+type ChapterEndId = keyof typeof CHAPTER_END_PAGES;
+
+const CHAPTER_END_BY_LEVEL: Record<number, ChapterEndId> = {
+    3: 'france',
+    8: 'argentina',
+    14: 'sweden',
+    20: 'usa',
+};
+
+type AppScene = 'home' | 'map' | 'chapterStart' | 'chapterEnd' | 'game';
 
 /**
  * v1.5：App 顶层流程控制器。
@@ -47,6 +80,10 @@ export class AppFlowController extends Component {
     private profileRoot!: Node;
     private shopRoot!: Node;
     private shopView!: ShopView;
+    private chapterStartRoots: Partial<Record<ChapterStartId, Node>> = {};
+    private chapterEndRoots: Partial<Record<ChapterEndId, Node>> = {};
+    private boundChapterStartRoots = new Set<ChapterStartId>();
+    private boundChapterEndRoots = new Set<ChapterEndId>();
 
     private currentScene: AppScene = 'home';
     private fpsLabel: Label | null = null;
@@ -81,41 +118,95 @@ export class AppFlowController extends Component {
         }
     }
 
+    private getUiHost(): Node {
+        return this.node.parent ?? this.node;
+    }
+
+    private isSceneAuthoredLayoutRoot(root: Node): boolean {
+        if (root.name === 'HomeRoot') {
+            return !!root.getChildByName('HomeBg') && !!root.getChildByName('PlayButton');
+        }
+        if (root.name === 'MapRoot') {
+            return !!root.getChildByName('MapBack') && !!root.getChildByName('ParisBook');
+        }
+        if (Object.values(CHAPTER_START_PAGES).some((page) => page.rootName === root.name)) {
+            return !!root.getChildByName('StartBg')
+                && !!root.getChildByName('StartBack')
+                && !!root.getChildByName('StartButton');
+        }
+        if (Object.values(CHAPTER_END_PAGES).some((page) => page.rootName === root.name)) {
+            return !!root.getChildByName('EndBg')
+                && !!root.getChildByName('EndNextButton')
+                && !!root.getChildByName('EndMapButton');
+        }
+        return false;
+    }
+
     private handleResize = (): void => {
         ScreenAdapter.applyFullscreen(this.node);
-        [this.homeRoot, this.mapRoot, this.gameRoot, this.settingsRoot, this.profileRoot, this.shopRoot]
+        [this.homeRoot, this.mapRoot, ...Object.values(this.chapterStartRoots), ...Object.values(this.chapterEndRoots), this.gameRoot, this.settingsRoot, this.profileRoot, this.shopRoot]
             .filter(Boolean)
-            .forEach((root) => ScreenAdapter.applyFullscreen(root));
+            .forEach((root) => {
+                if (this.isSceneAuthoredLayoutRoot(root)) return;
+                ScreenAdapter.applyFullscreen(root);
+            });
     };
 
+    private getOrCreateFullscreenRoot(name: string): Node {
+        const host = this.getUiHost();
+        const existing = host.getChildByName(name);
+        if (existing) {
+            if (!this.isSceneAuthoredLayoutRoot(existing)) {
+                ScreenAdapter.applyFullscreen(existing);
+            }
+            return existing;
+        }
+        return ScreenAdapter.createFullscreenNode(host, name);
+    }
+
     private buildSceneRoots(): void {
-        this.homeRoot = ScreenAdapter.createFullscreenNode(this.node, 'HomeRoot');
+        this.homeRoot = this.getOrCreateFullscreenRoot('HomeRoot');
         this.homeRoot.setSiblingIndex(10);
-        this.homeView = this.homeRoot.addComponent(HomeView);
+        this.homeView = this.homeRoot.getComponent(HomeView) ?? this.homeRoot.addComponent(HomeView);
 
-        this.mapRoot = ScreenAdapter.createFullscreenNode(this.node, 'MapRoot');
+        this.mapRoot = this.getOrCreateFullscreenRoot('MapRoot');
         this.mapRoot.setSiblingIndex(20);
-        this.mapView = this.mapRoot.addComponent(LevelSelectView);
+        this.mapView = this.mapRoot.getComponent(LevelSelectView) ?? this.mapRoot.addComponent(LevelSelectView);
 
-        this.gameRoot = ScreenAdapter.createFullscreenNode(this.node, 'GameRoot');
-        this.gameRoot.setSiblingIndex(30);
-        this.gameFlow = this.gameRoot.addComponent(LevelFlowController);
+        (Object.keys(CHAPTER_START_PAGES) as ChapterStartId[]).forEach((chapterId, index) => {
+            const root = this.getOrCreateFullscreenRoot(CHAPTER_START_PAGES[chapterId].rootName);
+            root.setSiblingIndex(24 + index);
+            root.active = false;
+            this.chapterStartRoots[chapterId] = root;
+        });
+        (Object.keys(CHAPTER_END_PAGES) as ChapterEndId[]).forEach((chapterId, index) => {
+            const root = this.getOrCreateFullscreenRoot(CHAPTER_END_PAGES[chapterId].rootName);
+            root.setSiblingIndex(28 + index);
+            root.active = false;
+            this.chapterEndRoots[chapterId] = root;
+        });
+
+        this.gameRoot = this.getOrCreateFullscreenRoot('GameRoot');
+        this.gameRoot.setSiblingIndex(40);
+        this.gameFlow = this.gameRoot.getComponent(LevelFlowController) ?? this.gameRoot.addComponent(LevelFlowController);
         this.gameFlow.setAutoBoot(false);
         this.gameFlow.setReturnHomeHandler(() => this.goHome());
+        this.gameFlow.setChapterStartHandler((levelId) => { void this.goChapterStartByLevel(levelId); });
+        this.gameFlow.setChapterEndHandler((levelId) => { void this.goChapterEndByLevel(levelId); });
 
-        this.settingsRoot = ScreenAdapter.createFullscreenNode(this.node, 'SettingsRoot');
+        this.settingsRoot = this.getOrCreateFullscreenRoot('SettingsRoot');
         this.settingsRoot.setSiblingIndex(50);
-        this.settingsModal = this.settingsRoot.addComponent(SettingsModal);
+        this.settingsModal = this.settingsRoot.getComponent(SettingsModal) ?? this.settingsRoot.addComponent(SettingsModal);
         this.settingsRoot.active = false;
 
-        this.profileRoot = ScreenAdapter.createFullscreenNode(this.node, 'ProfileRoot');
+        this.profileRoot = this.getOrCreateFullscreenRoot('ProfileRoot');
         this.profileRoot.setSiblingIndex(51);
-        this.profileModal = this.profileRoot.addComponent(ProfileModal);
+        this.profileModal = this.profileRoot.getComponent(ProfileModal) ?? this.profileRoot.addComponent(ProfileModal);
         this.profileRoot.active = false;
 
-        this.shopRoot = ScreenAdapter.createFullscreenNode(this.node, 'ShopRoot');
+        this.shopRoot = this.getOrCreateFullscreenRoot('ShopRoot');
         this.shopRoot.setSiblingIndex(52);
-        this.shopView = this.shopRoot.addComponent(ShopView);
+        this.shopView = this.shopRoot.getComponent(ShopView) ?? this.shopRoot.addComponent(ShopView);
         this.shopRoot.active = false;
     }
 
@@ -124,6 +215,8 @@ export class AppFlowController extends Component {
         await ChapterRepository.loadAll();
         this.bindHome();
         this.bindMap();
+        this.bindChapterStartPages();
+        this.bindChapterEndPages();
         // 监听全局设置/商城入口
         director.on(EventKeys.AppOpenSettings, this.openSettings, this);
         director.on(EventKeys.AppOpenShop, this.openShop, this);
@@ -138,7 +231,7 @@ export class AppFlowController extends Component {
     // ----- 全局 FPS 浮层（所有页面可见） -----
     private buildFpsOverlay(): void {
         const container = new Node('FpsOverlay');
-        this.node.addChild(container);
+        this.getUiHost().addChild(container);
         container.setSiblingIndex(9999);
 
         const uiTransform = container.addComponent(UITransform);
@@ -148,7 +241,7 @@ export class AppFlowController extends Component {
         label.string = `${APP_VERSION}  --fps`;
         label.fontSize = 20;
         label.lineHeight = 24;
-        label.fontFamily = 'Arial';
+        label.fontFamily = 'Comic Sans MS';
         label.isBold = true;
         label.color = new Color(255, 255, 255, 220);
         label.overflow = Label.Overflow.NONE;
@@ -163,7 +256,7 @@ export class AppFlowController extends Component {
 
     private bindHome(): void {
         this.homeView.bind({
-            onPlay: (levelId) => { void this.startLevel(levelId); },
+            onPlay: (levelId) => { void this.requestStartLevel(levelId); },
             onOpenMap: () => this.goMap(),
             onOpenSettings: () => this.openSettings(),
             onShop: () => this.openShop(),
@@ -174,7 +267,48 @@ export class AppFlowController extends Component {
     private bindMap(): void {
         this.mapView.bind({
             onBack: () => this.goHome(),
-            onSelectLevel: (levelId) => { void this.startLevel(levelId); },
+            onSelectLevel: (levelId) => { void this.requestStartLevel(levelId); },
+            onOpenChapterStart: (chapterId) => { void this.goChapterStart(chapterId); },
+        });
+    }
+
+    private bindChapterStartPages(): void {
+        (Object.keys(CHAPTER_START_PAGES) as ChapterStartId[]).forEach((chapterId) => this.bindChapterStartPage(chapterId));
+    }
+
+    private bindChapterEndPages(): void {
+        (Object.keys(CHAPTER_END_PAGES) as ChapterEndId[]).forEach((chapterId) => this.bindChapterEndPage(chapterId));
+    }
+
+    private bindChapterStartPage(chapterId: ChapterStartId): void {
+        const root = this.chapterStartRoots[chapterId];
+        if (!root || this.boundChapterStartRoots.has(chapterId)) return;
+        this.bindSceneButton(root.getChildByName('StartBack'), () => { void this.goMap(); }, 0.9);
+        this.bindSceneButton(root.getChildByName('StartButton'), () => { void this.startLevel(CHAPTER_START_PAGES[chapterId].levelId); }, 0.94);
+        this.boundChapterStartRoots.add(chapterId);
+    }
+
+    private bindChapterEndPage(chapterId: ChapterEndId): void {
+        const root = this.chapterEndRoots[chapterId];
+        if (!root || this.boundChapterEndRoots.has(chapterId)) return;
+        this.bindSceneButton(root.getChildByName('EndNextButton') ?? root.getChildByName('EndButton'), () => { void this.continueFromChapterEnd(chapterId); }, 0.94);
+        this.bindSceneButton(root.getChildByName('EndMapButton'), () => { void this.goMap(); }, 0.94);
+        this.boundChapterEndRoots.add(chapterId);
+    }
+
+    private bindSceneButton(node: Node | null, onClick: () => void, pressedScale: number): void {
+        if (!node) return;
+        if (!node.getComponent(Button)) node.addComponent(Button);
+        bindPressScale(node, pressedScale);
+        node.on(Node.EventType.TOUCH_END, onClick);
+    }
+
+    private hideChapterPages(): void {
+        Object.values(this.chapterStartRoots).forEach((root) => {
+            if (root) root.active = false;
+        });
+        Object.values(this.chapterEndRoots).forEach((root) => {
+            if (root) root.active = false;
         });
     }
 
@@ -195,6 +329,7 @@ export class AppFlowController extends Component {
         this.gameFlow.teardown();
         this.gameRoot.active = false;
         this.mapRoot.active = false;
+        this.hideChapterPages();
         this.homeRoot.active = true;
 
         let nextLevelId: LevelId;
@@ -213,6 +348,7 @@ export class AppFlowController extends Component {
         this.gameFlow.teardown();
         this.gameRoot.active = false;
         this.homeRoot.active = false;
+        this.hideChapterPages();
         this.mapRoot.active = true;
 
         const chapters = await ChapterRepository.loadAll();
@@ -230,10 +366,78 @@ export class AppFlowController extends Component {
         this.mapView.show();
     }
 
+    private async goChapterStart(chapterId: string): Promise<void> {
+        if (!(chapterId in CHAPTER_START_PAGES)) return;
+        await this.goChapterStartById(chapterId as ChapterStartId);
+    }
+
+    private async goChapterStartByLevel(levelId: LevelId): Promise<void> {
+        const chapterId = CHAPTER_START_BY_LEVEL[levelId];
+        if (!chapterId) {
+            await this.startLevel(levelId);
+            return;
+        }
+        await this.goChapterStartById(chapterId);
+    }
+
+    private async goChapterStartById(id: ChapterStartId): Promise<void> {
+        const root = this.chapterStartRoots[id];
+        if (!root) return;
+        this.currentScene = 'chapterStart';
+        this.gameFlow.teardown();
+        this.gameRoot.active = false;
+        this.homeRoot.active = false;
+        this.mapRoot.active = false;
+        this.hideChapterPages();
+        root.active = true;
+        this.bindChapterStartPage(id);
+    }
+
+    private async goChapterEndByLevel(levelId: LevelId): Promise<void> {
+        const chapterId = CHAPTER_END_BY_LEVEL[levelId];
+        if (!chapterId) {
+            await this.startLevel(levelId + 1);
+            return;
+        }
+        await this.goChapterEndById(chapterId);
+    }
+
+    private async goChapterEndById(id: ChapterEndId): Promise<void> {
+        const root = this.chapterEndRoots[id];
+        if (!root) return;
+        this.currentScene = 'chapterEnd';
+        this.gameFlow.teardown();
+        this.gameRoot.active = false;
+        this.homeRoot.active = false;
+        this.mapRoot.active = false;
+        this.hideChapterPages();
+        root.active = true;
+        this.bindChapterEndPage(id);
+    }
+
+    private async continueFromChapterEnd(id: ChapterEndId): Promise<void> {
+        const nextStart = CHAPTER_END_PAGES[id].nextStart;
+        if (nextStart) {
+            await this.goChapterStartById(nextStart);
+            return;
+        }
+        await this.goMap();
+    }
+
+    private async requestStartLevel(levelId: LevelId): Promise<void> {
+        const chapterId = CHAPTER_START_BY_LEVEL[levelId];
+        if (chapterId) {
+            await this.goChapterStartById(chapterId);
+            return;
+        }
+        await this.startLevel(levelId);
+    }
+
     private async startLevel(levelId: LevelId): Promise<void> {
         this.currentScene = 'game';
         this.homeRoot.active = false;
         this.mapRoot.active = false;
+        this.hideChapterPages();
         this.gameRoot.active = true;
         this.gameFlow.teardown();
         await this.gameFlow.boot(levelId);

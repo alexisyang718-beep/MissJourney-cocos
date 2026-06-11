@@ -1,4 +1,4 @@
-import { _decorator, Button, Component, Node, ScrollView, Sprite, SpriteFrame, Vec3 } from 'cc';
+import { _decorator, Button, Component, EventTouch, Label, Node, ScrollView, Sprite, SpriteFrame, UITransform, Vec3 } from 'cc';
 import { LevelId } from '../../core/Types';
 import { ChapterModel } from '../../data/models/ChapterModel';
 import { ScreenAdapter } from '../common/ScreenAdapter';
@@ -15,13 +15,27 @@ import {
 
 const { ccclass } = _decorator;
 
-const MAP_FONT_FAMILY = 'Arial Rounded MT Bold';
+const MAP_FONT_FAMILY = 'Comic Sans MS';
+
+const CHAPTER_START_LEVELS: Record<string, LevelId> = {
+    france: 1,
+    argentina: 4,
+    sweden: 9,
+    usa: 15,
+};
+
+const EDITABLE_BOOK_NODES: Array<{ nodeName: string; chapterId: string }> = [
+    { nodeName: 'ParisBook', chapterId: 'france' },
+    { nodeName: 'ElCalafateBook', chapterId: 'argentina' },
+    { nodeName: 'StockholmBook', chapterId: 'sweden' },
+    { nodeName: 'NewYorkBook', chapterId: 'usa' },
+];
 
 const CHAPTER_NAMES: Record<string, string> = {
-    france: 'France',
-    argentina: 'Argentina',
-    sweden: 'Sweden',
-    usa: 'United States',
+    france: 'Paris',
+    argentina: 'El Calafate',
+    sweden: 'Stockholm',
+    usa: 'New York',
     italy: 'Italy',
     portugal: 'Portugal',
     spain: 'Spain',
@@ -34,32 +48,16 @@ const CHAPTER_NAMES: Record<string, string> = {
 
 const CHAPTER_THUMB_IMAGES: Record<string, string[]> = {
     france: [
-        'art/ui/map/chapter_thumbs/france_1',
-        'art/ui/map/chapter_thumbs/france_2',
-        'art/ui/map/chapter_thumbs/france_3',
+        'newtheme/bg/paris',
     ],
     argentina: [
-        'art/ui/map/chapter_thumbs/argentina_1',
-        'art/ui/map/chapter_thumbs/argentina_2',
-        'art/ui/map/chapter_thumbs/argentina_3',
-        'art/ui/map/chapter_thumbs/argentina_4',
-        'art/ui/map/chapter_thumbs/argentina_5',
+        'newtheme/bg/el_calafate',
     ],
     sweden: [
-        'art/ui/map/chapter_thumbs/sweden_1',
-        'art/ui/map/chapter_thumbs/sweden_2',
-        'art/ui/map/chapter_thumbs/sweden_3',
-        'art/ui/map/chapter_thumbs/sweden_4',
-        'art/ui/map/chapter_thumbs/sweden_5',
-        'art/ui/map/chapter_thumbs/sweden_6',
+        'newtheme/bg/stockholm',
     ],
     usa: [
-        'art/ui/map/chapter_thumbs/usa_1',
-        'art/ui/map/chapter_thumbs/usa_2',
-        'art/ui/map/chapter_thumbs/usa_3',
-        'art/ui/map/chapter_thumbs/usa_4',
-        'art/ui/map/chapter_thumbs/usa_5',
-        'art/ui/map/chapter_thumbs/usa_6',
+        'newtheme/bg/new_york',
     ],
     italy: [
         'art/ui/map/chapter_thumbs/italy_1',
@@ -122,6 +120,7 @@ const CHAPTER_THUMB_IMAGES: Record<string, string[]> = {
 export interface MapHandlers {
     onBack: () => void;
     onSelectLevel: (levelId: LevelId) => void;
+    onOpenChapterStart?: (chapterId: string) => void;
 }
 
 interface ChapterDisplay {
@@ -142,6 +141,7 @@ interface ChapterDisplay {
 export class LevelSelectView extends Component {
     private handlers: MapHandlers | null = null;
     private chapters: ChapterDisplay[] = [];
+    private editableLayoutBound = false;
 
     protected onEnable(): void {
         ScreenAdapter.onResize(this.handleResize, this);
@@ -153,11 +153,13 @@ export class LevelSelectView extends Component {
 
     private handleResize = (): void => {
         if (!this.node.activeInHierarchy || this.chapters.length === 0) return;
+        if (this.hasEditableLayout()) return;
         this.rebuild();
     };
 
     bind(handlers: MapHandlers): void {
         this.handlers = handlers;
+        if (this.hasEditableLayout()) this.bindEditableLayout();
     }
 
     /** 兼容旧接口：仍保留 setLevels 方法（不再使用，改用 setChapters） */
@@ -178,7 +180,45 @@ export class LevelSelectView extends Component {
         this.node.active = false;
     }
 
+    private hasEditableLayout(): boolean {
+        return !!this.node.getChildByName('MapBack')
+            && !!this.node.getChildByName('ParisBook');
+    }
+
+    private findEditableNode(path: string): Node | null {
+        return path.split('/').reduce<Node | null>((parent, name) => parent?.getChildByName(name) ?? null, this.node);
+    }
+
+    private bindEditableLayout(): void {
+        const title = this.findEditableNode('MapTitle')?.getComponent(Label) ?? null;
+        if (title) {
+            title.string = 'Level Select';
+            title.fontFamily = MAP_FONT_FAMILY;
+        }
+        this.bindEditableButton('MapBack', () => this.handlers?.onBack(), 0.9);
+        EDITABLE_BOOK_NODES.forEach(({ nodeName, chapterId }) => {
+            this.bindEditableButton(nodeName, () => this.handlers?.onOpenChapterStart?.(chapterId), 0.96);
+        });
+        this.editableLayoutBound = true;
+    }
+
+    private bindEditableButton(path: string, onClick: () => void, pressedScale = 0.9): Node | null {
+        const node = this.findEditableNode(path);
+        if (!node) return null;
+        if (!node.getComponent(Button)) node.addComponent(Button);
+        if (!this.editableLayoutBound) {
+            bindPressScale(node, pressedScale);
+            node.on(Node.EventType.TOUCH_END, onClick);
+        }
+        return node;
+    }
+
     private rebuild(): void {
+        if (this.hasEditableLayout()) {
+            this.bindEditableLayout();
+            return;
+        }
+
         this.node.removeAllChildren();
 
         // 地图页背景
@@ -192,17 +232,13 @@ export class LevelSelectView extends Component {
             if (frame) bgSprite.spriteFrame = frame;
         });
 
-        // 顶部条：返回按钮 + LOGO
+        // 顶部条：返回按钮 + 标题
         const topCfg = UI_LAYOUT.map.topBar;
         const topY = ScreenAdapter.topY(topCfg.topInset);
         this.makeBackButton(ScreenAdapter.leftX(topCfg.leftInset), topY, topCfg.backScale);
-        const logoNode = createNode(this.node, 'MapLogo', topCfg.logoX, topY + topCfg.logoYOffset, topCfg.logoWidth, topCfg.logoHeight);
-        logoNode.setScale(new Vec3(topCfg.logoScale, topCfg.logoScale, 1));
-        const logoSprite = logoNode.addComponent(Sprite);
-        logoSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/home/logo_clean_v4', (frame) => {
-            if (frame) logoSprite.spriteFrame = frame;
-        });
+        const title = createLabel(this.node, 'MapTitle', 'Level Select', 0, topY + topCfg.logoYOffset, 58, colorFromHex('#FFFFFF'), 520, 96);
+        title.fontFamily = MAP_FONT_FAMILY;
+        (title as unknown as { isBold?: boolean }).isBold = true;
 
         // 章节滚动区
         this.buildChapterScroll();
@@ -218,8 +254,8 @@ export class LevelSelectView extends Component {
 
         const sp = node.addComponent(Sprite);
         sp.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/home/icon_back_crisp_128', (frame) => {
-            if (frame) sp.spriteFrame = frame;
+        loadSpriteFrameFromResources('newtheme/back', (frame) => {
+            if (frame && sp.isValid) sp.spriteFrame = frame;
         });
     }
 
@@ -229,21 +265,36 @@ export class LevelSelectView extends Component {
      */
     private buildChapterScroll(): void {
         const cfg = UI_LAYOUT.map.scroll;
-        const cardCfg = UI_LAYOUT.map.card;
         const viewW = ScreenAdapter.contentWidth(cfg.horizontalPadding, cfg.maxWidth, cfg.minWidth);
         const viewH = ScreenAdapter.contentHeight(cfg.verticalPadding, cfg.maxHeight, cfg.minHeight);
-        const cardW = Math.max(220, viewW - cfg.cardHorizontalInset);
         const scrollNode = createNode(this.node, 'MapScroll', cfg.x, cfg.y, viewW, viewH);
-        const scrollView = scrollNode.addComponent(ScrollView);
+        this.populateChapterScroll(scrollNode, viewW, viewH);
+    }
+
+    private buildEditableChapterScroll(): void {
+        const scrollNode = this.findEditableNode('MapScroll');
+        if (!scrollNode) return;
+        const transform = scrollNode.getComponent(UITransform);
+        const viewW = transform?.contentSize.width ?? UI_LAYOUT.map.scroll.maxWidth;
+        const viewH = transform?.contentSize.height ?? UI_LAYOUT.map.scroll.maxHeight;
+        this.populateChapterScroll(scrollNode, viewW, viewH);
+    }
+
+    private populateChapterScroll(scrollNode: Node, viewW: number, viewH: number): void {
+        const cfg = UI_LAYOUT.map.scroll;
+        const cardCfg = UI_LAYOUT.map.card;
+        const cardW = Math.max(220, viewW - cfg.cardHorizontalInset);
+        const scrollView = scrollNode.getComponent(ScrollView) ?? scrollNode.addComponent(ScrollView);
         scrollView.vertical = true;
         scrollView.horizontal = false;
+        scrollNode.removeAllChildren();
 
         const scrollViewport = createNode(scrollNode, 'view', 0, 0, viewW, viewH);
         scrollViewport.layer = scrollNode.layer;
         const cardCount = this.chapters.length;
         const cardH = Math.round(Math.max(cardCfg.minHeight, Math.min(cardCfg.maxHeight, cardW * cardCfg.heightRatio)));
         const gap = cardCfg.gap;
-        const totalH = cardCount * cardH + (cardCount - 1) * gap + 32;
+        const totalH = cardCount * cardH + Math.max(0, cardCount - 1) * gap + 32;
 
         const content = createNode(scrollViewport, 'content', 0, 0, viewW, totalH);
         let curY = totalH / 2 - cardH / 2 - 16;
@@ -299,7 +350,7 @@ export class LevelSelectView extends Component {
             const targetLevel = range[0] + i * groupSize;
             const thumbPath = thumbIds[i % thumbIds.length];
             // 调试期：所有缩略图常驻可点（不带锁），方便逐关验难度。
-            this.buildThumbnail(card, tx, thumbY, thumbW, thumbH, thumbPath, targetLevel, false);
+            this.buildThumbnail(card, tx, thumbY, thumbW, thumbH, thumbPath, targetLevel, false, info.chapter.id);
         }
 
         if (!info.locked) {
@@ -312,7 +363,7 @@ export class LevelSelectView extends Component {
                     cursor = cursor.parent;
                 }
                 const next = Math.min(range[1], Math.max(range[0], info.clearedMaxLevel + 1));
-                this.handlers?.onSelectLevel(next);
+                this.openChapterOrLevel(info.chapter.id, next);
             });
         }
     }
@@ -326,6 +377,7 @@ export class LevelSelectView extends Component {
         thumbPath: string,
         levelId: LevelId,
         locked: boolean,
+        chapterId?: string,
     ): void {
         const cfg = UI_LAYOUT.map.card;
         const node = createNode(parent, `Thumb_${Math.round(x)}_${Math.round(y)}`, x, y, w, h);
@@ -346,7 +398,7 @@ export class LevelSelectView extends Component {
             node.addComponent(Button);
             bindPressScale(node, 0.96);
             node.on(Node.EventType.TOUCH_END, () => {
-                this.handlers?.onSelectLevel(levelId);
+                this.openChapterOrLevel(chapterId, levelId);
             });
         }
 
@@ -360,6 +412,14 @@ export class LevelSelectView extends Component {
                 if (frame) lockSprite.spriteFrame = frame;
             });
         }
+    }
+
+    private openChapterOrLevel(chapterId: string | undefined, levelId: LevelId): void {
+        if (chapterId && CHAPTER_START_LEVELS[chapterId]) {
+            this.handlers?.onOpenChapterStart?.(chapterId);
+            return;
+        }
+        this.handlers?.onSelectLevel(levelId);
     }
 
     private applySpriteFrameContain(sprite: Sprite, frame: SpriteFrame, maxWidth: number, maxHeight: number): void {

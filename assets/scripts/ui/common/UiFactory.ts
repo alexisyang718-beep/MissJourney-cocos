@@ -75,7 +75,7 @@ export function createLabel(parent: Node, name: string, text: string, x: number,
     const label = node.addComponent(Label);
         label.string = text;
         label.fontSize = fontSize;
-        label.fontFamily = 'Arial Rounded MT Bold';
+        label.fontFamily = 'Comic Sans MS';
         label.lineHeight = Math.round(fontSize * 1.22);
         label.color = color;
     label.horizontalAlign = Label.HorizontalAlign.CENTER;
@@ -127,12 +127,19 @@ export function imageAssetToSpriteFrame(image: ImageAsset): SpriteFrame {
 }
 
 export function loadSpriteFrameFromResources(path: string, callback: (frame: SpriteFrame | null) => void): void {
+    const safeCallback = (frame: SpriteFrame | null): void => {
+        try {
+            callback(frame);
+        } catch (error) {
+            console.warn(`[UiFactory] ignore stale sprite callback: ${path}`, error);
+        }
+    };
     resources.load(path, ImageAsset, (error, image) => {
         if (error || !image) {
-            callback(null);
+            safeCallback(null);
             return;
         }
-        callback(imageAssetToSpriteFrame(image));
+        safeCallback(imageAssetToSpriteFrame(image));
     });
 }
 

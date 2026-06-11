@@ -1,12 +1,12 @@
 {
   "id": 5,
-  "name": "第5关 · 阿根廷",
+  "name": "Level 5 · El Calafate",
   "difficulty": 2,
   "chapterId": "argentina",
   "rows": 7,
   "cols": 7,
   "layers": 3,
-  "background": "art/bg/levelbg_argentina_02",
+  "background": "newtheme/bg/el_calafate",
   "slotCapacity": 7,
   "masked": [
     [
@@ -505,5 +505,6 @@
       "col": 2,
       "layer": 2
     }
-  ]
+  ],
+  "tileBase": "newtheme/tile_base"
 }

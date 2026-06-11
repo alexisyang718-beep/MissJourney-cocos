@@ -226,7 +226,7 @@ export class ComboFeedback extends Component {
         const label = node.addComponent(Label);
         label.string = text;
         label.fontSize = fontSize;
-        label.fontFamily = 'Arial Rounded MT Bold';
+        label.fontFamily = 'Comic Sans MS';
         label.lineHeight = Math.round(fontSize * 1.15);
         label.color = colorFromHex(colorHex);
         label.horizontalAlign = Label.HorizontalAlign.CENTER;

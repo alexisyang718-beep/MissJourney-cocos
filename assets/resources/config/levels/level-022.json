@@ -595,5 +595,6 @@
       "col": 0,
       "layer": 3
     }
-  ]
+  ],
+  "tileBase": "newtheme/tile_base"
 }

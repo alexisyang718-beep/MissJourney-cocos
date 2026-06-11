@@ -1,12 +1,12 @@
 {
   "id": 8,
-  "name": "第8关 · 阿根廷",
+  "name": "Level 8 · El Calafate",
   "difficulty": 2,
   "chapterId": "argentina",
   "rows": 8,
   "cols": 7,
   "layers": 4,
-  "background": "art/bg/levelbg_argentina_05",
+  "background": "newtheme/bg/el_calafate",
   "slotCapacity": 8,
   "masked": [
     [
@@ -541,5 +541,6 @@
       "col": 3,
       "layer": 3
     }
-  ]
+  ],
+  "tileBase": "newtheme/tile_base"
 }

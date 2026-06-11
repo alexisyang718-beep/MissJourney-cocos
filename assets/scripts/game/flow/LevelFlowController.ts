@@ -8,7 +8,6 @@ import { ChapterRepository } from '../../data/repositories/ChapterRepository';
 import { ConfigRepository } from '../../data/repositories/ConfigRepository';
 import { LevelRepository } from '../../data/repositories/LevelRepository';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
-import { ChapterTransitionContext } from '../../data/models/ChapterModel';
 import { LevelModel } from '../../data/models/LevelModel';
 import { ResolvedLevelTheme, ShakeLevel } from '../../data/models/LevelThemeModel';
 import { TileRuntimeModel } from '../../data/models/TileModel';
@@ -18,7 +17,6 @@ import { BoardManager } from '../board/BoardManager';
 import { SlotManager, type SlotAddResult } from '../slot/SlotManager';
 import { HudView } from '../../ui/hud/HudView';
 import { ResultView } from '../../ui/result/ResultView';
-import { LevelTransitionView } from '../../ui/transition/LevelTransitionView';
 import { AudioFeedback } from '../feedback/AudioFeedback';
 import { colorFromHex, createLabel, createNode, drawCircle, drawRect, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { ScreenAdapter } from '../../ui/common/ScreenAdapter';
@@ -46,7 +44,6 @@ export class LevelFlowController extends Component {
     private slot!: SlotManager;
     private hud!: HudView;
     private result!: ResultView;
-    private transitionView!: LevelTransitionView;
     private audio!: AudioFeedback;
     private comboFeedback: ComboFeedback | null = null;
     private currentTheme: ResolvedLevelTheme | null = null;
@@ -94,6 +91,14 @@ export class LevelFlowController extends Component {
         this.onReturnHome = cb;
     }
 
+    setChapterStartHandler(cb: (levelId: LevelId) => void): void {
+        this.onOpenChapterStart = cb;
+    }
+
+    setChapterEndHandler(cb: (levelId: LevelId) => void): void {
+        this.onOpenChapterEnd = cb;
+    }
+
 
     /** v1.5：外层显式启动入口（替代 start 自动 bootstrap） */
     async boot(levelId: LevelId = GAME_CONFIG.defaultLevelId): Promise<GameSnapshot> {
@@ -105,7 +110,9 @@ export class LevelFlowController extends Component {
 
     /** v1.5：清理 runtime 子节点，便于 AppFlow 切换到首页/地图后释放资源 */
     teardown(): void {
-        this.node.removeAllChildren();
+        if (!this.hasEditableLayout()) {
+            this.node.removeAllChildren();
+        }
         this.session.state = GameState.Home;
     }
 
@@ -587,9 +594,7 @@ export class LevelFlowController extends Component {
         return this.getSnapshot();
     }
 
-    /**
-     * 通关后先展示下一关目的地过渡页，再进入下一关。
-     */
+    /** 通关后直接进入下一关；章节起始关交给 AppFlow 展示 *_start 起始页。 */
     private async advanceAfterWin(): Promise<void> {
         const currentLevel = this.session.level;
         if (!currentLevel) {
@@ -597,54 +602,55 @@ export class LevelFlowController extends Component {
             return;
         }
 
+        const nextLevelId = currentLevel.id + 1;
         const chapterTransition = await ChapterRepository.detectChapterTransition(currentLevel.id);
         if (chapterTransition) {
-            await this.runChapterTransition({
+            this.session.state = GameState.ChapterTransition;
+            director.emit(EventKeys.ChapterTransitionStart, {
                 fromChapter: chapterTransition.from,
                 toChapter: chapterTransition.to,
                 triggerLevelId: currentLevel.id,
             });
-            return;
-        }
-
-        await this.showTransitionThenStart(currentLevel.id + 1);
-    }
-
-    /**
-     * 章节切换时也使用下一关背景作为过渡页，并保留章节解锁事件。
-     */
-    private async runChapterTransition(ctx: ChapterTransitionContext): Promise<void> {
-        this.session.state = GameState.ChapterTransition;
-        director.emit(EventKeys.ChapterTransitionStart, ctx);
-        ProgressRepository.unlockChapter(ctx.toChapter.id);
-        director.emit(EventKeys.ChapterUnlocked, ctx.toChapter.id);
-        director.emit(EventKeys.ChapterTransitionEnd, ctx);
-        await this.showTransitionThenStart(ctx.toChapter.levelRange[0]);
-    }
-
-    private async showTransitionThenStart(levelId: LevelId): Promise<void> {
-        let nextLevel: LevelModel;
-        try {
-            nextLevel = await LevelRepository.loadLevel(levelId);
-        } catch (_error) {
-            this.backToHome();
-            return;
+            ProgressRepository.unlockChapter(chapterTransition.to.id);
+            director.emit(EventKeys.ChapterUnlocked, chapterTransition.to.id);
+            director.emit(EventKeys.ChapterTransitionEnd, {
+                fromChapter: chapterTransition.from,
+                toChapter: chapterTransition.to,
+                triggerLevelId: currentLevel.id,
+            });
         }
 
         this.result.hide();
+        if (this.onOpenChapterEnd && this.isChapterEndLevel(currentLevel.id)) {
+            this.onOpenChapterEnd(currentLevel.id);
+            return;
+        }
+        if (this.onOpenChapterStart && this.isChapterStartLevel(nextLevelId)) {
+            this.onOpenChapterStart(nextLevelId);
+            return;
+        }
+
         try {
-            this.transitionView.show(nextLevel, {
-                onContinue: () => {
-                    this.transitionView.hide();
-                    void this.startLevel(levelId);
-                },
-            });
+            await LevelRepository.loadLevel(nextLevelId);
+            await this.startLevel(nextLevelId);
         } catch (_error) {
-            void this.startLevel(levelId);
+            this.backToHome();
         }
     }
 
+    private isChapterStartLevel(levelId: LevelId): boolean {
+        return levelId === 1 || levelId === 4 || levelId === 9 || levelId === 15;
+    }
+
+    private isChapterEndLevel(levelId: LevelId): boolean {
+        return levelId === 3 || levelId === 8 || levelId === 14 || levelId === 20;
+    }
+
     private buildRuntimeView(): void {
+        if (this.hasEditableLayout()) {
+            this.bindEditableRuntimeView();
+            return;
+        }
         this.node.removeAllChildren();
         this.audio = new AudioFeedback(this.node);
         ScreenAdapter.applyFullscreen(this.node);
@@ -686,7 +692,7 @@ export class LevelFlowController extends Component {
             onRestart: () => { void this.restartLevel(); },
             onTileDebugSelect: (tileId) => this.selectTile(tileId),
             onBooster: (type) => this.useBooster(type),
-            onGotoLevel: (levelId) => { void this.showTransitionThenStart(Math.max(1, levelId)); },
+            onGotoLevel: (levelId) => { void this.startLevel(Math.max(1, levelId)); },
             onSetting: () => director.emit(EventKeys.AppOpenSettings),
         });
 
@@ -700,14 +706,98 @@ export class LevelFlowController extends Component {
         effectLayer.setSiblingIndex(50);
         this.effectLayer = effectLayer;
 
-        const transitionNode = ScreenAdapter.createFullscreenNode(this.node, 'LevelTransition');
-        transitionNode.setSiblingIndex(60);
-        this.transitionView = transitionNode.addComponent(LevelTransitionView);
-        this.transitionView.hide();
         // ComboFeedback 监听 EventKeys.TileMatched 自动弹文字
         this.comboFeedback = effectLayer.addComponent(ComboFeedback);
         // 预加载碎片图（异步，第一次三消时基本已就绪）
         MatchEffect.preload();
+    }
+
+    private hasEditableLayout(): boolean {
+        return !!this.node.getChildByName('ChapterBackground')
+            && !!this.node.getChildByName('Slot')
+            && !!this.node.getChildByName('Board')
+            && !!this.node.getChildByName('HUD');
+    }
+
+    private getOrCreateChild(name: string): Node {
+        return this.node.getChildByName(name) ?? createNode(this.node, name, 0, 0);
+    }
+
+    private getNodeSize(node: Node, fallbackWidth: number, fallbackHeight: number): { width: number; height: number } {
+        const transform = node.getComponent(UITransform);
+        return {
+            width: transform?.contentSize.width ?? fallbackWidth,
+            height: transform?.contentSize.height ?? fallbackHeight,
+        };
+    }
+
+    private bindEditableRuntimeView(): void {
+        this.audio = new AudioFeedback(this.node);
+        this.fitDesignToCanvas();
+
+        const size = ScreenAdapter.fullSize();
+        const bgNode = this.getOrCreateChild('ChapterBackground');
+        bgNode.setSiblingIndex(1);
+        const bgSprite = bgNode.getComponent(Sprite) ?? bgNode.addComponent(Sprite);
+        bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        this.bgSprite = bgSprite;
+        this.loadBackgroundSpriteByPath('art/bg/levelbg_france');
+
+        const slotNode = this.getOrCreateChild('Slot');
+        slotNode.setSiblingIndex(10);
+        const slotSize = this.getNodeSize(slotNode, ScreenAdapter.contentWidth(UI_LAYOUT.game.content.horizontalPadding, UI_LAYOUT.game.content.maxWidth, UI_LAYOUT.game.content.minWidth), UI_LAYOUT.game.slot.height);
+        this.slot = slotNode.getComponent(SlotManager) ?? slotNode.addComponent(SlotManager);
+        this.slot.configureLayout(slotSize.width, slotSize.height);
+
+        const boardNode = this.getOrCreateChild('Board');
+        boardNode.setSiblingIndex(20);
+        const boardSize = this.getNodeSize(boardNode, slotSize.width, UI_LAYOUT.game.board.height);
+        this.board = boardNode.getComponent(BoardManager) ?? boardNode.addComponent(BoardManager);
+        this.board.setAvailableWidth(boardSize.width);
+        const boardY = boardNode.position.y;
+        const slotBottom = slotNode.position.y - slotSize.height / 2 - UI_LAYOUT.game.board.verticalGap;
+        const boosterTop = this.computeEditableBoosterTop() + UI_LAYOUT.game.board.verticalGap;
+        this.board.setSafeArea(
+            slotBottom - boardY - UI_LAYOUT.game.board.safetyGap,
+            boosterTop - boardY + UI_LAYOUT.game.board.safetyGap,
+        );
+        this.bindCanvasPointerFallback();
+
+        const hudNode = this.getOrCreateChild('HUD');
+        hudNode.setSiblingIndex(30);
+        this.hud = hudNode.getComponent(HudView) ?? hudNode.addComponent(HudView);
+        this.hud.bind({
+            onBack: () => this.backToHome(),
+            onRestart: () => { void this.restartLevel(); },
+            onTileDebugSelect: (tileId) => this.selectTile(tileId),
+            onBooster: (type) => this.useBooster(type),
+            onGotoLevel: (levelId) => { void this.startLevel(Math.max(1, levelId)); },
+            onSetting: () => director.emit(EventKeys.AppOpenSettings),
+        });
+
+        const resultNode = this.node.getChildByName('Result') ?? ScreenAdapter.createFullscreenNode(this.node, 'Result');
+        resultNode.setSiblingIndex(40);
+        this.result = resultNode.getComponent(ResultView) ?? resultNode.addComponent(ResultView);
+        this.result.hide();
+
+        const effectLayer = this.node.getChildByName('EffectLayer') ?? ScreenAdapter.createFullscreenNode(this.node, 'EffectLayer');
+        effectLayer.setSiblingIndex(50);
+        this.effectLayer = effectLayer;
+
+        this.comboFeedback = effectLayer.getComponent(ComboFeedback) ?? effectLayer.addComponent(ComboFeedback);
+        MatchEffect.preload();
+    }
+
+    private computeEditableBoosterTop(): number {
+        const hud = this.node.getChildByName('HUD');
+        const names = ['undoButton', 'hintButton', 'shuffleButton'];
+        const tops = names.map((name) => {
+            const button = hud?.getChildByName(name);
+            const transform = button?.getComponent(UITransform);
+            if (!button || !transform) return ScreenAdapter.bottomY(UI_LAYOUT.hud.boosters.bottomInset) + UI_LAYOUT.hud.boosters.buttonSize * UI_LAYOUT.hud.boosters.scale / 2;
+            return button.position.y + transform.contentSize.height * button.scale.y / 2;
+        });
+        return Math.max(...tops);
     }
 
     private fitDesignToCanvas(): void {
