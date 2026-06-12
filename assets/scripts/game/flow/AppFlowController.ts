@@ -1,4 +1,4 @@
-import { _decorator, Button, Color, Component, Label, Node, UITransform, director, game } from 'cc';
+import { _decorator, Button, Color, Component, Label, Node, Sprite, UITransform, director, game } from 'cc';
 import { APP_VERSION } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { LevelId } from '../../core/Types';
@@ -10,31 +10,31 @@ import { LevelSelectView } from '../../ui/level-select/LevelSelectView';
 import { SettingsModal } from '../../ui/common/SettingsModal';
 import { ProfileModal } from '../../ui/common/ProfileModal';
 import { ScreenAdapter } from '../../ui/common/ScreenAdapter';
-import { bindPressScale } from '../../ui/common/UiFactory';
+import { bindPressScale, createNode, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { ShopView } from '../../ui/shop/ShopView';
 import { LevelFlowController } from './LevelFlowController';
 
 const { ccclass } = _decorator;
 
 const CHAPTER_START_PAGES = {
-    france: { rootName: 'ParisStartRoot', levelId: 1 },
-    argentina: { rootName: 'ElCalafateStartRoot', levelId: 4 },
-    sweden: { rootName: 'StockholmStartRoot', levelId: 9 },
-    usa: { rootName: 'NewYorkStartRoot', levelId: 15 },
+    france: { rootName: 'ParisStartRoot', levelId: 1, questionColor: 'pink' },
+    argentina: { rootName: 'ElCalafateStartRoot', levelId: 5, questionColor: 'blue' },
+    sweden: { rootName: 'StockholmStartRoot', levelId: 10, questionColor: 'blue' },
+    usa: { rootName: 'NewYorkStartRoot', levelId: 15, questionColor: 'green' },
 } as const;
 
 type ChapterStartId = keyof typeof CHAPTER_START_PAGES;
 
 const CHAPTER_START_BY_LEVEL: Record<number, ChapterStartId> = {
     1: 'france',
-    4: 'argentina',
-    9: 'sweden',
+    5: 'argentina',
+    10: 'sweden',
     15: 'usa',
 };
 
 const CHAPTER_END_PAGES = {
-    france: { rootName: 'ParisEndRoot', completedLevelId: 3, nextStart: 'argentina' },
-    argentina: { rootName: 'ElCalafateEndRoot', completedLevelId: 8, nextStart: 'sweden' },
+    france: { rootName: 'ParisEndRoot', completedLevelId: 4, nextStart: 'argentina' },
+    argentina: { rootName: 'ElCalafateEndRoot', completedLevelId: 9, nextStart: 'sweden' },
     sweden: { rootName: 'StockholmEndRoot', completedLevelId: 14, nextStart: 'usa' },
     usa: { rootName: 'NewYorkEndRoot', completedLevelId: 20, nextStart: null },
 } as const;
@@ -42,8 +42,8 @@ const CHAPTER_END_PAGES = {
 type ChapterEndId = keyof typeof CHAPTER_END_PAGES;
 
 const CHAPTER_END_BY_LEVEL: Record<number, ChapterEndId> = {
-    3: 'france',
-    8: 'argentina',
+    4: 'france',
+    9: 'argentina',
     14: 'sweden',
     20: 'usa',
 };
@@ -282,10 +282,34 @@ export class AppFlowController extends Component {
 
     private bindChapterStartPage(chapterId: ChapterStartId): void {
         const root = this.chapterStartRoots[chapterId];
-        if (!root || this.boundChapterStartRoots.has(chapterId)) return;
+        if (!root) return;
+        this.ensureChapterStartQuestion(chapterId);
+        if (this.boundChapterStartRoots.has(chapterId)) return;
+        const startLevel = CHAPTER_START_PAGES[chapterId].levelId;
         this.bindSceneButton(root.getChildByName('StartBack'), () => { void this.goMap(); }, 0.9);
-        this.bindSceneButton(root.getChildByName('StartButton'), () => { void this.startLevel(CHAPTER_START_PAGES[chapterId].levelId); }, 0.94);
+        this.bindSceneButton(root.getChildByName('StartButton'), () => { void this.startLevel(startLevel); }, 0.94);
+        this.bindSceneButton(root.getChildByName('StartQuestion'), () => { void this.startLevel(startLevel); }, 0.94);
         this.boundChapterStartRoots.add(chapterId);
+    }
+
+    private ensureChapterStartQuestion(chapterId: ChapterStartId): void {
+        const root = this.chapterStartRoots[chapterId];
+        if (!root) return;
+        const size = 420;
+        const existing = root.getChildByName('StartQuestion');
+        const question = existing ?? createNode(root, 'StartQuestion', 0, 0, size, size);
+        if (!existing) {
+            question.setPosition(0, 0, 0);
+            question.setSiblingIndex(Math.min(1, root.children.length - 1));
+            const transform = question.getComponent(UITransform) ?? question.addComponent(UITransform);
+            transform.setContentSize(size, size);
+        }
+        const sprite = question.getComponent(Sprite) ?? question.addComponent(Sprite);
+        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
+        const color = CHAPTER_START_PAGES[chapterId].questionColor;
+        loadSpriteFrameFromResources(`newtheme/bg/question_${color}`, (frame) => {
+            if (frame && sprite.isValid) sprite.spriteFrame = frame;
+        });
     }
 
     private bindChapterEndPage(chapterId: ChapterEndId): void {

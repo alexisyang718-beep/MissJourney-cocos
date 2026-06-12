@@ -5,7 +5,7 @@ import { TileSkinMap } from '../../data/models/LevelThemeModel';
  * 关卡视觉主题统一配置：图标主题 + 底盘
  *
  * 图标主题：每关对应一个 theme-XX 文件夹（art/level-theme-icons/theme-XX/）
- * 底盘：newtheme 阶段统一使用 newtheme/tile_base.png。
+ * 底盘：newtheme 阶段按章节主色使用 pink / blue / green 三色底盘。
  *
  * 两者都在此文件管理。
  */
@@ -30,9 +30,15 @@ const LEVEL_ICON_THEME_COUNTS: Record<number, number> = {
     9: 23,
 };
 
-// ── 底盘配置 ──────────────────────────────────────────────
+// ── 章节主色 / 底盘配置 ────────────────────────────────────
 
-const NEW_THEME_TILE_BASE = 'newtheme/tile_base';
+export type NewThemeColorKey = 'pink' | 'blue' | 'green';
+
+export function getLevelThemeColorKey(levelId: LevelId): NewThemeColorKey {
+    if (levelId >= 15) return 'green';
+    if (levelId >= 5) return 'blue';
+    return 'pink';
+}
 
 // ── 公开 API ──────────────────────────────────────────────
 
@@ -59,14 +65,15 @@ function pickIconThemeForLevel(levelId: LevelId, requiredIcons: number): number 
 }
 
 /** 获取指定关卡的底盘资源路径（resources 相对路径，不带扩展名） */
-export function getLevelTileBase(_levelId: LevelId): string {
-    return NEW_THEME_TILE_BASE;
+export function getLevelTileBase(levelId: LevelId): string {
+    return `newtheme/tile_base_${getLevelThemeColorKey(levelId)}`;
 }
 
 export function buildLevelTileIcons(levelId: LevelId, tileTypes: TileTypeId[]): TileSkinMap {
     const orderedTypes = [...new Set(tileTypes)].filter((type) => type !== 'golden').sort();
     if (orderedTypes.length === 0) return {};
     if (levelId === 1) return buildLevelOneNewThemeIcons(orderedTypes);
+    if (levelId === 2) return buildLevelTwoNewThemeIcons(orderedTypes);
     const themeId = pickIconThemeForLevel(levelId, orderedTypes.length);
     const iconCount = LEVEL_ICON_THEME_COUNTS[themeId] ?? 0;
     if (orderedTypes.length > iconCount) {
@@ -94,6 +101,23 @@ function buildLevelOneNewThemeIcons(orderedTypes: TileTypeId[]): TileSkinMap {
             iconAsset: `newtheme/tile/level1/${slotNo}`,
             matchKey: `newtheme-level1-${slotNo}`,
         };
+        return acc;
+    }, {});
+}
+
+function buildLevelTwoNewThemeIcons(orderedTypes: TileTypeId[]): TileSkinMap {
+    const newThemeIconCount = 9;
+    return orderedTypes.reduce<TileSkinMap>((acc, type, index) => {
+        const slotNo = String(index + 1).padStart(3, '0');
+        acc[type] = index < newThemeIconCount
+            ? {
+                iconAsset: `newtheme/tile/level2/${slotNo}`,
+                matchKey: `newtheme-level2-${slotNo}`,
+            }
+            : {
+                iconAsset: `art/level-theme-icons/theme-02/${slotNo}`,
+                matchKey: `slot-${slotNo}`,
+            };
         return acc;
     }, {});
 }

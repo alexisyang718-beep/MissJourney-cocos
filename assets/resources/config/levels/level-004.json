@@ -6,7 +6,7 @@
   "rows": 6,
   "cols": 7,
   "layers": 3,
-  "background": "newtheme/bg/el_calafate",
+  "background": "newtheme/bg/paris",
   "slotCapacity": 7,
   "masked": [
     [
@@ -474,5 +474,5 @@
     "slotLockRight": 1,
     "goldenTileCount": 1
   },
-  "tileBase": "newtheme/tile_base"
+  "tileBase": "newtheme/tile_base_pink"
 }

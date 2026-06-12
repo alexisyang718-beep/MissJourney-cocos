@@ -545,5 +545,5 @@
   "mechanics": {
     "coverTileCount": 3
   },
-  "tileBase": "newtheme/tile_base"
+  "tileBase": "newtheme/tile_base_blue"
 }

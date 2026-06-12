@@ -19,8 +19,8 @@ const MAP_FONT_FAMILY = 'Comic Sans MS';
 
 const CHAPTER_START_LEVELS: Record<string, LevelId> = {
     france: 1,
-    argentina: 4,
-    sweden: 9,
+    argentina: 5,
+    sweden: 10,
     usa: 15,
 };
 

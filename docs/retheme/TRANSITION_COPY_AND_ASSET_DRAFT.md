@@ -2,7 +2,7 @@
 
 > 用途：自用
 > 范围：`1-20关过渡页文案配置草案` + `过渡页所需美术素材清单`
-> 不含：局内 HUD、首页、地图页
+> 当前章节节奏：`Paris 4 / El Calafate 5 / Stockholm 5 / New York 6`
 
 ---
 
@@ -36,18 +36,18 @@
 |---|---|---|---|---|---|---|
 | 1 | Paris | Day 1 | Paris First Glance | A city I knew from postcards finally opened in front of me. | Open Diary | City Header |
 | 2 | Paris | Day 2 | Museum Walk & Garden Notes | Frames, quiet halls, and a garden path that felt like a painting. | Open Diary | Art Collage |
-| 3 | Paris | Day 3 | Left Bank Little Things | Coffee, windows, perfume, and all the tiny reasons I wanted to stay longer. | Open Diary | Daily Life Block |
-| 4 | El Calafate | Day 1 | Arrival by the Lake | Cold air, pale water, and a town that felt small enough to keep in a notebook. | Open Diary | Title & Pin Block |
-| 5 | El Calafate | Day 2 | Glacier Viewpoint | Blue light in the ice, wind in my sleeves, and a silence that felt enormous. | Open Diary | Main Photo Block |
-| 6 | El Calafate | Day 3 | Trail and Wild Flowers | The trail bent through wind and light, and every small flower felt worth keeping. | Open Diary | Nature Collage |
-| 7 | El Calafate | Day 4 | Wind on the High Plain | Nothing but wind, long grass, and the feeling that the sky had no edges. | Open Diary | High Plain Stickers |
-| 8 | El Calafate | Day 5 | Last Page Before Leaving | I kept the blue of the ice, the smell of wool, and the quiet of the lake for one more page. | Open Diary | Final Memory Block |
-| 9 | Stockholm | Day 1 | Gamla Stan Morning | Warm facades, narrow lanes, and a city that felt quietly awake. | Open Diary | Old Town Header |
-| 10 | Stockholm | Day 2 | Nordic Design Stops | Clean lines, pale wood, and little objects that made every room feel calm. | Open Diary | Design Notes Block |
-| 11 | Stockholm | Day 3 | Island Museum Notes | Ships, brass details, and a museum that carried the sea indoors. | Open Diary | Maritime Block |
-| 12 | Stockholm | Day 4 | Fika and Bookshops | A slow table, a sweet bun, and a corner I wanted to read in forever. | Open Diary | Fika Block |
-| 13 | Stockholm | Day 5 | Midsummer Garden | Flowers, ribbons, and a page full of light summer colors. | Open Diary | Garden Block |
-| 14 | Stockholm | Day 6 | Archipelago Evening | The water turned silver, and the day folded up like a soft letter. | Open Diary | Evening Shore Block |
+| 3 | Paris | Day 3 | Cafe & Patisserie Street | Warm cups, sweet crumbs, and one street that felt too lovely to leave. | Open Diary | Cafe Block |
+| 4 | Paris | Day 4 | Parisian Wardrobe Notes | Silk, lipstick, and window displays turned the last page into a fashion note. | Open Diary | Fashion Block |
+| 5 | El Calafate | Day 1 | Arrival by the Lake | Cold air, pale water, and a town that felt small enough to keep in a notebook. | Open Diary | Title & Pin Block |
+| 6 | El Calafate | Day 2 | Glacier Viewpoint | Blue light in the ice, wind in my sleeves, and a silence that felt enormous. | Open Diary | Main Photo Block |
+| 7 | El Calafate | Day 3 | Trail and Wild Flowers | The trail bent through wind and light, and every small flower felt worth keeping. | Open Diary | Nature Collage |
+| 8 | El Calafate | Day 4 | Wind on the High Plain | Nothing but wind, long grass, and the feeling that the sky had no edges. | Open Diary | High Plain Stickers |
+| 9 | El Calafate | Day 5 | Last Page Before Leaving | I kept the blue of the ice, the smell of wool, and the quiet of the lake for one more page. | Open Diary | Final Memory Block |
+| 10 | Stockholm | Day 1 | Gamla Stan Morning | Warm facades, narrow lanes, and a city that felt quietly awake. | Open Diary | Old Town Header |
+| 11 | Stockholm | Day 2 | Nordic Design Stops | Clean lines, pale wood, and little objects that made every room feel calm. | Open Diary | Design Notes Block |
+| 12 | Stockholm | Day 3 | Island Museum Notes | Ships, brass details, and a museum that carried the sea indoors. | Open Diary | Maritime Block |
+| 13 | Stockholm | Day 4 | Fika and Bookshops | A slow table, a sweet bun, and a corner I wanted to read in forever. | Open Diary | Fika Block |
+| 14 | Stockholm | Day 5 | Archipelago Evening | The water turned silver, and the day folded up like a soft letter. | Open Diary | Evening Shore Block |
 | 15 | New York | Day 1 | Harbor Arrival | The skyline rose all at once, as if the city had been waiting in plain sight. | Open Diary | Harbor Header |
 | 16 | New York | Day 2 | Midtown Rush | Signs, lights, footsteps, and the strange fun of moving too fast. | Open Diary | Midtown Block |
 | 17 | New York | Day 3 | Museum Mile | Quiet halls and bright ideas made the city feel suddenly still. | Open Diary | Museum Block |
@@ -61,10 +61,10 @@
 
 | 章节 | 完成标题 | 完成副文案 | 按钮 |
 |---|---|---|---|
-| Paris | Paris Complete | The first page is finished, full of light, art, and little Parisian details. | Continue Journey |
+| Paris | Paris Complete | The page is finished with landmarks, art, cafe notes, and a final touch of Parisian style. | Continue Journey |
 | El Calafate | El Calafate Complete | Ice, wind, wool, and quiet water now live together on one finished page. | Continue Journey |
-| Stockholm | Stockholm Complete | Old streets, soft design, and island evenings now rest on one calm Nordic spread. | Continue Journey |
-| New York | New York Complete | Harbor light, city rush, and rooftop nights now belong to one bright final page. | Continue Journey |
+| Stockholm | Stockholm Complete | Old streets, soft design, museum notes, and island evening light now rest on one calm Nordic spread. | Continue Journey |
+| New York | New York Complete | Harbor light, city rush, quiet parks, and rooftop nights now belong to one bright final page. | Continue Journey |
 
 ---
 
@@ -112,15 +112,3 @@
 | 底部 | 主按钮 |
 
 这样程序实现最稳，美术也不用每关重新发明结构。
-
----
-
-## 6. 你自己使用时最重要的点
-
-这份文案草案的作用不是直接上线，而是帮你先把以下三件事锁住：
-
-1. 每关过渡页到底在讲什么
-2. 每关解锁的是手帐页哪一块
-3. 过渡页美术到底需要准备哪些块型素材
-
-如果后面你要继续扩到 Amsterdam、Shanghai、Bali、Bangkok、Cairo、Cape Town，这份结构可以直接复用，只需要换城市主题和 icon 词表。

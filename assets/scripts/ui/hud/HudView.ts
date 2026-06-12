@@ -2,6 +2,7 @@ import { _decorator, Button, Component, Label, Node, Sprite, UITransform, Vec3, 
 import { ECONOMY_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { BoosterType, TileId } from '../../core/Types';
+import { getLevelThemeColorKey } from '../../config/level-themes/levelIconThemes';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
 import { GameSnapshot } from '../../game/flow/GameSession';
 import { ScreenAdapter } from '../common/ScreenAdapter';
@@ -14,10 +15,10 @@ const HUD_FONT_FAMILY = 'Comic Sans MS';
 const NEW_THEME_BACK_ICON = 'newtheme/back';
 const NEW_THEME_SETTINGS_ICON = 'newtheme/settings';
 
-const BOOSTER_ICON_PATHS: Record<BoosterType, string> = {
-    undo: 'newtheme/withdraw',
-    hint: 'newtheme/star',
-    shuffle: 'newtheme/change',
+const BOOSTER_ICON_NAMES: Record<BoosterType, string> = {
+    undo: 'undo',
+    hint: 'hint',
+    shuffle: 'shuffle',
 };
 
 /**
@@ -47,6 +48,7 @@ export class HudView extends Component {
     private boosterBadgeNodes: Partial<Record<BoosterType, Node>> = {};
     private boosterBadgeModes: Partial<Record<BoosterType, 'count' | 'price'>> = {};
     private boosterButtons: Partial<Record<BoosterType, Node>> = {};
+    private boosterIconPaths: Partial<Record<BoosterType, string>> = {};
     private handlers: HudHandlers | null = null;
     private currentLevelId = 1;
     private prevArrow: Node | null = null;
@@ -104,6 +106,7 @@ export class HudView extends Component {
         this.boosterBadgeNodes = {};
         this.boosterBadgeModes = {};
         this.boosterButtons = {};
+        this.boosterIconPaths = {};
         this.prevArrow = null;
         this.nextArrow = null;
         this.coinsLabel = null;
@@ -120,6 +123,7 @@ export class HudView extends Component {
             const count = snapshot.boosters[type] ?? 0;
             const mode = this.boosterBadgeModes[type];
             const label = this.boosterLabels[type];
+            this.updateBoosterIcon(type, count);
             if (count > 0 && mode === 'count' && label) {
                 label.string = String(count);
             } else if (count <= 0 && mode === 'price') {
@@ -160,6 +164,7 @@ export class HudView extends Component {
         this.boosterBadgeNodes = {};
         this.boosterBadgeModes = {};
         this.boosterButtons = {};
+        this.boosterIconPaths = {};
         this.titleLabel = this.findEditableNode('Title')?.getComponent(Label) ?? null;
         this.comboLabel = this.findEditableNode('ComboFx/ComboText')?.getComponent(Label) ?? null;
 
@@ -323,8 +328,28 @@ export class HudView extends Component {
     private createBoosterButton(type: BoosterType, x: number, y: number, onBooster: (type: BoosterType) => void, scale = 1): void {
         const button = this.createOriginalBoosterButton(`${type}Button`, x, y, () => onBooster(type), scale);
         this.boosterButtons[type] = button;
-        this.createSpriteIcon(button, `${type}Icon`, BOOSTER_ICON_PATHS[type], () => {
+        this.createSpriteIcon(button, `${type}Icon`, this.getBoosterIconPath(type, ProgressRepository.getBoosters()[type] ?? 0), () => {
             this.refreshBoosterBadge(type);
+        });
+    }
+
+    private getBoosterIconPath(type: BoosterType, count: number): string {
+        const color = count > 0 ? getLevelThemeColorKey(this.currentLevelId) : 'grey';
+        return `newtheme/special_items/${BOOSTER_ICON_NAMES[type]}_${color}`;
+    }
+
+    private updateBoosterIcon(type: BoosterType, count: number): void {
+        const button = this.boosterButtons[type];
+        if (!button || !button.isValid) return;
+        const iconPath = this.getBoosterIconPath(type, count);
+        if (this.boosterIconPaths[type] === iconPath) return;
+
+        const iconNode = button.getChildByName(`${type}Icon`) ?? button.getChildByName(`${type.toLowerCase()}Icon`);
+        const sprite = iconNode?.getComponent(Sprite) ?? button.getComponent(Sprite);
+        if (!sprite) return;
+        this.boosterIconPaths[type] = iconPath;
+        loadSpriteFrameFromResources(iconPath, (frame) => {
+            if (frame && sprite.isValid) sprite.spriteFrame = frame;
         });
     }
 
@@ -337,6 +362,7 @@ export class HudView extends Component {
         this.boosterLabels[type] = undefined;
 
         const inventory = ProgressRepository.getBoosters()[type] ?? 0;
+        this.updateBoosterIcon(type, inventory);
 
         const badge = inventory > 0
             ? this.createInventoryBadge(button, `${type}Badge`, inventory)

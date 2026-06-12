@@ -6,7 +6,7 @@
   "rows": 7,
   "cols": 6,
   "layers": 4,
-  "background": "newtheme/bg/stockholm",
+  "background": "newtheme/bg/el_calafate",
   "slotCapacity": 8,
   "masked": [
     [
@@ -513,5 +513,5 @@
   "mechanics": {
     "crowSnatchCount": 3
   },
-  "tileBase": "newtheme/tile_base"
+  "tileBase": "newtheme/tile_base_blue"
 }

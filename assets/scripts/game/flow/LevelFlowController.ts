@@ -639,11 +639,11 @@ export class LevelFlowController extends Component {
     }
 
     private isChapterStartLevel(levelId: LevelId): boolean {
-        return levelId === 1 || levelId === 4 || levelId === 9 || levelId === 15;
+        return levelId === 1 || levelId === 5 || levelId === 10 || levelId === 15;
     }
 
     private isChapterEndLevel(levelId: LevelId): boolean {
-        return levelId === 3 || levelId === 8 || levelId === 14 || levelId === 20;
+        return levelId === 4 || levelId === 9 || levelId === 14 || levelId === 20;
     }
 
     private buildRuntimeView(): void {
