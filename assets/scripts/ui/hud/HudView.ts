@@ -1,11 +1,11 @@
 import { _decorator, Button, Component, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
-import { BoosterType, TileId } from '../../core/Types';
+import { BoosterType } from '../../core/Types';
 import { getLevelThemeColorKey } from '../../config/level-themes/levelIconThemes';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
 import { GameSnapshot } from '../../game/flow/GameSession';
 import { ScreenAdapter } from '../common/ScreenAdapter';
 import { UI_LAYOUT } from '../common/UILayoutConfig';
-import { bindPressScale, colorFromHex, createLabel, createNode, drawCircle, drawRect, loadSpriteFrameFromResources, playComboLabel } from '../common/UiFactory';
+import { bindPressScale, colorFromHex, createLabel, createNode, drawRect, loadSpriteFrameFromResources, playComboLabel } from '../common/UiFactory';
 
 const { ccclass } = _decorator;
 
@@ -19,21 +19,10 @@ const BOOSTER_ICON_NAMES: Record<BoosterType, string> = {
     shuffle: 'shuffle',
 };
 
-/**
- * 调试用关卡跳转开关。上线前置 false。
- * true 时，HUD 关卡文字两侧显示 ◀ ▶ 按钮，可快速切换关卡查看效果。
- */
-const DEBUG_LEVEL_SWITCHER = true;
-/** 调试跳关上界（v1.5.5 当前有效关卡 1-20） */
-const DEBUG_LEVEL_MAX = 100;
-
 export interface HudHandlers {
     onBack: () => void;
     onRestart: () => void;
-    onTileDebugSelect?: (tileId: TileId) => void;
     onBooster: (type: BoosterType) => void;
-    /** 调试：跳到指定关卡（DEBUG_LEVEL_SWITCHER=true 时使用） */
-    onGotoLevel?: (levelId: number) => void;
     /** v1.5：点击设置齿轮（暂占位，弹"敬请期待"提示） */
     onSetting?: () => void;
 }
@@ -49,8 +38,6 @@ export class HudView extends Component {
     private boosterIconPaths: Partial<Record<BoosterType, string>> = {};
     private handlers: HudHandlers | null = null;
     private currentLevelId = 1;
-    private prevArrow: Node | null = null;
-    private nextArrow: Node | null = null;
     private lastSnapshot: GameSnapshot | null = null;
     private editableLayoutBound = false;
 
@@ -86,8 +73,6 @@ export class HudView extends Component {
         this.boosterBadgeModes = {};
         this.boosterButtons = {};
         this.boosterIconPaths = {};
-        this.prevArrow = null;
-        this.nextArrow = null;
         this.createTopBar(handlers);
         this.createComboLabel();
         this.createBottomBoosters(handlers.onBooster);
@@ -110,9 +95,6 @@ export class HudView extends Component {
                 this.refreshBoosterBadge(type, count);
             }
         });
-        // 边界保护：到关 1 时隐藏 ◀，到关 MAX 时隐藏 ▶
-        if (this.prevArrow) this.prevArrow.active = this.currentLevelId > 1;
-        if (this.nextArrow) this.nextArrow.active = this.currentLevelId < DEBUG_LEVEL_MAX;
     }
 
     private hasEditableLayout(): boolean {
@@ -148,12 +130,8 @@ export class HudView extends Component {
 
         this.bindEditableButton('BackBtn', () => handlers.onBack(), 0.9);
         this.bindEditableButton('SettingBtn', () => handlers.onSetting ? handlers.onSetting() : this.showToast('设置功能敬请期待'), 0.9);
-        this.prevArrow = this.bindEditableButton('LevelPrev', () => {
-            if (this.currentLevelId > 1) this.handlers?.onGotoLevel?.(this.currentLevelId - 1);
-        }, 0.9);
-        this.nextArrow = this.bindEditableButton('LevelNext', () => {
-            if (this.currentLevelId < DEBUG_LEVEL_MAX) this.handlers?.onGotoLevel?.(this.currentLevelId + 1);
-        }, 0.9);
+        this.findEditableNode('LevelPrev')?.destroy();
+        this.findEditableNode('LevelNext')?.destroy();
 
         (['undo', 'hint', 'shuffle'] as BoosterType[]).forEach((type) => {
             const button = this.bindEditableButton(`${type}Button`, () => handlers.onBooster(type), 0.9);
@@ -174,7 +152,6 @@ export class HudView extends Component {
 
     private createTopBar(handlers: HudHandlers): void {
         const cfg = UI_LAYOUT.hud.topBar;
-        const switchCfg = UI_LAYOUT.hud.levelSwitch;
         const topY = ScreenAdapter.topY(cfg.topInset);
         const backX = ScreenAdapter.leftX(cfg.leftInset);
 
@@ -185,16 +162,6 @@ export class HudView extends Component {
         // 中间关卡文字
         this.titleLabel = createLabel(this.node, 'Title', 'Level 1', 0, topY + 2, cfg.titleFontSize, colorFromHex('#FFFFFF'), cfg.titleWidth, cfg.titleHeight);
         this.titleLabel.fontFamily = HUD_FONT_FAMILY;
-
-        // 调试用左右跳关箭头（边界保护：updateSnapshot 时按 currentLevelId 切显隐）
-        if (DEBUG_LEVEL_SWITCHER) {
-            this.prevArrow = this.createDebugArrow('LevelPrev', switchCfg.prevX, topY, '◀', () => {
-                if (this.currentLevelId > 1) this.handlers?.onGotoLevel?.(this.currentLevelId - 1);
-            }, switchCfg.buttonSize, switchCfg.radius, switchCfg.fontSize);
-            this.nextArrow = this.createDebugArrow('LevelNext', switchCfg.nextX, topY, '▶', () => {
-                if (this.currentLevelId < DEBUG_LEVEL_MAX) this.handlers?.onGotoLevel?.(this.currentLevelId + 1);
-            }, switchCfg.buttonSize, switchCfg.radius, switchCfg.fontSize);
-        }
     }
 
     /** HUD 顶部图片按钮（返回 / 设置等） */
@@ -226,16 +193,6 @@ export class HudView extends Component {
         setTimeout(() => {
             if (node.isValid) node.destroy();
         }, 1500);
-    }
-
-    private createDebugArrow(name: string, x: number, y: number, glyph: string, onClick: () => void, size: number, radius: number, fontSize: number): Node {
-        const node = createNode(this.node, name, x, y, size, size);
-        node.addComponent(Button);
-        bindPressScale(node, 0.9);
-        node.on(Node.EventType.TOUCH_END, onClick);
-        drawCircle(node, radius, colorFromHex('#FFFFFF', 90), colorFromHex('#FFFFFF', 180), 2);
-        createLabel(node, 'Glyph', glyph, 0, 0, fontSize, colorFromHex('#FFFFFF', 230), size, size);
-        return node;
     }
 
     // ----------------- Combo 弹幕 -----------------

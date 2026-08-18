@@ -16,7 +16,6 @@ export const EventKeys = {
     ProgressUpdated: 'progress:updated',
     // App 流程（v1.5）
     AppGoHome: 'app:go-home',
-    AppGoMap: 'app:go-map',
     AppStartLevel: 'app:start-level',
     AppOpenSettings: 'app:open-settings',
     AppOpenShop: 'app:open-shop',

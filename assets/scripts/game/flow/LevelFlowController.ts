@@ -70,6 +70,8 @@ export class LevelFlowController extends Component {
 
     /** v1.5：外层 AppFlowController 提供的"返回首页"回调；不存在时执行内置兜底 */
     private onReturnHome: (() => void) | null = null;
+    private onOpenChapterStart: ((levelId: LevelId) => void) | null = null;
+    private onOpenChapterEnd: ((levelId: LevelId) => void) | null = null;
     private autoBoot = true;
 
     protected start(): void {
@@ -671,9 +673,7 @@ export class LevelFlowController extends Component {
         this.hud.bind({
             onBack: () => this.backToHome(),
             onRestart: () => { void this.restartLevel(); },
-            onTileDebugSelect: (tileId) => this.selectTile(tileId),
             onBooster: (type) => this.useBooster(type),
-            onGotoLevel: (levelId) => { void this.startLevel(Math.max(1, levelId)); },
             onSetting: () => director.emit(EventKeys.AppOpenSettings),
         });
 
@@ -750,9 +750,7 @@ export class LevelFlowController extends Component {
         this.hud.bind({
             onBack: () => this.backToHome(),
             onRestart: () => { void this.restartLevel(); },
-            onTileDebugSelect: (tileId) => this.selectTile(tileId),
             onBooster: (type) => this.useBooster(type),
-            onGotoLevel: (levelId) => { void this.startLevel(Math.max(1, levelId)); },
             onSetting: () => director.emit(EventKeys.AppOpenSettings),
         });
 

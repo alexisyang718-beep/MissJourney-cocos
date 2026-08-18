@@ -22,16 +22,7 @@ const NEW_THEME_HOME_BG = 'newtheme/home';
 const NEW_THEME_BUTTON = 'newtheme/button';
 const NEW_THEME_HOME_BG_WIDTH = 1088;
 const NEW_THEME_HOME_BG_HEIGHT = 2352;
-const MAP_BOOK_HOTSPOT = {
-    x: 0,
-    y: -390,
-    width: 640,
-    height: 420,
-};
-
 export interface HomeHandlers {
-    /** 点击地图按钮（左上） */
-    onOpenMap: () => void;
     /** 点击设置齿轮（左上） */
     onOpenSettings: () => void;
     /** 点击中央大关卡按钮 */
@@ -87,7 +78,6 @@ export class HomeView extends Component {
         this.node.removeAllChildren();
         this.playButtonLabel = null;
         this.buildBackground();
-        this.buildMapBookHotspot();
         this.buildPlayButton();
         this.buildVersion();
     }
@@ -130,26 +120,9 @@ export class HomeView extends Component {
             this.applyNewThemeLabelStyle(this.playButtonLabel);
         }
         this.bindEditableButton('PlayButton', () => this.handlers?.onPlay(this.currentLevelId), 0.94);
-        this.bindMapBookHotspot();
+        const mapHotspot = this.findEditableNode('MapBookHotspot');
+        if (mapHotspot) mapHotspot.active = false;
         this.editableLayoutBound = true;
-    }
-
-    private bindMapBookHotspot(): void {
-        let node = this.findEditableNode('MapBookHotspot');
-        if (!node) {
-            node = createNode(
-                this.node,
-                'MapBookHotspot',
-                MAP_BOOK_HOTSPOT.x,
-                MAP_BOOK_HOTSPOT.y,
-                MAP_BOOK_HOTSPOT.width,
-                MAP_BOOK_HOTSPOT.height,
-            );
-        }
-        if (!node.getComponent(Button)) node.addComponent(Button);
-        if (!this.editableLayoutBound) {
-            node.on(Node.EventType.TOUCH_END, () => this.handlers?.onOpenMap());
-        }
     }
 
     private refreshEditableAvatar(): boolean {
@@ -180,20 +153,6 @@ export class HomeView extends Component {
         loadSpriteFrameFromResources(NEW_THEME_HOME_BG, (frame) => {
             if (frame) sprite.spriteFrame = frame;
         });
-    }
-
-    // ----- 首页中间书本热区：点击进入关卡选择页 -----
-    private buildMapBookHotspot(): void {
-        const node = createNode(
-            this.node,
-            'MapBookHotspot',
-            MAP_BOOK_HOTSPOT.x,
-            MAP_BOOK_HOTSPOT.y,
-            MAP_BOOK_HOTSPOT.width,
-            MAP_BOOK_HOTSPOT.height,
-        );
-        node.addComponent(Button);
-        node.on(Node.EventType.TOUCH_END, () => this.handlers?.onOpenMap());
     }
 
     // ----- 中上：TILE EXPLORER 大 LOGO（改为 Logo/Appear 序列帧动画）-----
