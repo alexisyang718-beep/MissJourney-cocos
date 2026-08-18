@@ -590,7 +590,7 @@ class AdManagerImpl {
         }
     }
 
-    /** 展示激励视频广告（复活 / 双倍金币等场景） */
+    /** 展示激励视频广告（复活等场景） */
     showRewarded(callbacks: RewardedAdCallbacks): void {
         if (this.adShowing) {
             console.warn('[AdManager] Ad already showing, skip');

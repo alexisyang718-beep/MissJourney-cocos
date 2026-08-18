@@ -72,8 +72,8 @@ export function getLevelTileBase(levelId: LevelId): string {
 export function buildLevelTileIcons(levelId: LevelId, tileTypes: TileTypeId[]): TileSkinMap {
     const orderedTypes = [...new Set(tileTypes)].filter((type) => type !== 'golden').sort();
     if (orderedTypes.length === 0) return {};
-    if (levelId === 1) return buildLevelOneNewThemeIcons(orderedTypes);
-    if (levelId === 2) return buildLevelTwoNewThemeIcons(orderedTypes);
+    const newThemeIconLevel = getNewThemeIconLevel(levelId);
+    if (newThemeIconLevel != null) return buildNewThemeLevelIcons(levelId, newThemeIconLevel, orderedTypes);
     const themeId = pickIconThemeForLevel(levelId, orderedTypes.length);
     const iconCount = LEVEL_ICON_THEME_COUNTS[themeId] ?? 0;
     if (orderedTypes.length > iconCount) {
@@ -90,34 +90,44 @@ export function buildLevelTileIcons(levelId: LevelId, tileTypes: TileTypeId[]): 
     }, {});
 }
 
-function buildLevelOneNewThemeIcons(orderedTypes: TileTypeId[]): TileSkinMap {
-    const iconCount = 15;
+const NEW_THEME_LEVEL_ICON_COUNTS: Record<number, number> = {
+    1: 11,
+    2: 14,
+    3: 14,
+    4: 14,
+    5: 15,
+    6: 15,
+    7: 10,
+    8: 11,
+    9: 15,
+    10: 13,
+    11: 15,
+    12: 15,
+    13: 15,
+    14: 15,
+    15: 15,
+    16: 15,
+    17: 13,
+    18: 15,
+};
+
+function getNewThemeIconLevel(levelId: LevelId): number | null {
+    if (levelId >= 1 && levelId <= 18) return levelId;
+    if (levelId >= 19 && levelId <= 20) return ((levelId - 19) % 4) + 15;
+    return null;
+}
+
+function buildNewThemeLevelIcons(levelId: LevelId, iconLevelId: number, orderedTypes: TileTypeId[]): TileSkinMap {
+    const iconCount = NEW_THEME_LEVEL_ICON_COUNTS[iconLevelId] ?? 0;
     if (orderedTypes.length > iconCount) {
-        throw new Error(`Level 1 needs ${orderedTypes.length} icons, but newtheme level1 only has ${iconCount}.`);
+        throw new Error(`Level ${levelId} needs ${orderedTypes.length} icons, but newtheme level${iconLevelId} only has ${iconCount}.`);
     }
     return orderedTypes.reduce<TileSkinMap>((acc, type, index) => {
         const slotNo = String(index + 1).padStart(3, '0');
         acc[type] = {
-            iconAsset: `newtheme/tile/level1/${slotNo}`,
-            matchKey: `newtheme-level1-${slotNo}`,
+            iconAsset: `newtheme/tile/level${iconLevelId}/${slotNo}`,
+            matchKey: `newtheme-level${levelId}-src${iconLevelId}-${slotNo}`,
         };
-        return acc;
-    }, {});
-}
-
-function buildLevelTwoNewThemeIcons(orderedTypes: TileTypeId[]): TileSkinMap {
-    const newThemeIconCount = 9;
-    return orderedTypes.reduce<TileSkinMap>((acc, type, index) => {
-        const slotNo = String(index + 1).padStart(3, '0');
-        acc[type] = index < newThemeIconCount
-            ? {
-                iconAsset: `newtheme/tile/level2/${slotNo}`,
-                matchKey: `newtheme-level2-${slotNo}`,
-            }
-            : {
-                iconAsset: `art/level-theme-icons/theme-02/${slotNo}`,
-                matchKey: `slot-${slotNo}`,
-            };
         return acc;
     }, {});
 }

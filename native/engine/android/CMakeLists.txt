@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.8)
 
-option(APP_NAME "Project Name" "Mia's Diary")
+option(APP_NAME "Project Name" "Miss Journey")
 project(${APP_NAME} CXX)
 set(CC_LIB_NAME cocos)
 set(CC_PROJECT_DIR ${CMAKE_CURRENT_LIST_DIR})

@@ -1,5 +1,5 @@
 import { _decorator, Component, EventTouch, Input, Node, Sprite, UITransform, Vec3, director, input, tween } from 'cc';
-import { calcLevelWinCoins, ECONOMY_CONFIG, GAME_CONFIG } from '../../core/Constants';
+import { GAME_CONFIG } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { resolveLevelTheme } from '../../config/LevelThemeResolver';
 import { GameState } from '../../core/GameState';
@@ -433,23 +433,14 @@ export class LevelFlowController extends Component {
             return { success: false, type, message: this.session.message };
         }
 
-        // 优先消耗免费次数，库存为0时走金币购买
-        const consumedInventory = this.session.consumeBooster(type);
-        let paidWithCoins = false;
-        if (!consumedInventory) {
-            const price = ECONOMY_CONFIG.boosterPrice[type] ?? 999;
-            if (!ProgressRepository.hasCoins(price)) {
-                this.syncSnapshot(`Not enough coins (need ${price}).`);
-                return { success: false, type, message: this.session.message };
-            }
-            ProgressRepository.spendCoins(price);
-            director.emit(EventKeys.CoinsChanged, { coins: ProgressRepository.getCoins(), delta: -price, reason: `booster-${type}` });
-            paidWithCoins = true;
+        if (!this.session.consumeBooster(type)) {
+            this.syncSnapshot(`No ${type} boosters left.`);
+            return { success: false, type, message: this.session.message };
         }
         this.updateHud();
 
         if (type === 'hint') {
-            return this.useHintClear3(paidWithCoins);
+            return this.useHintClear3();
         }
 
         if (type === 'shuffle') {
@@ -461,7 +452,7 @@ export class LevelFlowController extends Component {
 
         const restored = this.slot.undoLast();
         if (!restored) {
-            this.refundBoosterOrCoins(type, paidWithCoins);
+            this.refundBooster(type);
             this.syncSnapshot('Nothing to undo.');
             return { success: false, type, message: this.session.message };
         }
@@ -471,26 +462,19 @@ export class LevelFlowController extends Component {
         return { success: true, type, message: this.session.message };
     }
 
-    /** 退款：免费次数退回次数，金币购买退回金币 */
-    private refundBoosterOrCoins(type: BoosterType, paidWithCoins: boolean): void {
-        if (paidWithCoins) {
-            const price = ECONOMY_CONFIG.boosterPrice[type] ?? 0;
-            const coins = ProgressRepository.addCoins(price);
-            director.emit(EventKeys.CoinsChanged, { coins, delta: price, reason: `booster-refund-${type}` });
-        } else {
-            this.session.refundBooster(type);
-        }
+    private refundBooster(type: BoosterType): void {
+        this.session.refundBooster(type);
     }
 
     /**
      * Hint 道具改为 Clear3：取托盘最左 1 个 tile 的 matchKey，凑齐 3 个同 matchKey 消除。
      * 优先从托盘拿，不够从棋盘补；凑不够 3 个则退款失败。
      */
-    private useHintClear3(paidWithCoins = false): BoosterUseResult {
+    private useHintClear3(): BoosterUseResult {
         const type: BoosterType = 'hint';
 
         if (this.slot.getCount() < 1) {
-            this.refundBoosterOrCoins(type, paidWithCoins);
+            this.refundBooster(type);
             this.syncSnapshot('Tray is empty.');
             return { success: false, type, message: this.session.message };
         }
@@ -498,7 +482,7 @@ export class LevelFlowController extends Component {
         const leftmostId = this.slot.getTileIds()[0];
         const leftmostTile = this.slot.getTileById(leftmostId);
         if (!leftmostTile) {
-            this.refundBoosterOrCoins(type, paidWithCoins);
+            this.refundBooster(type);
             this.syncSnapshot('Tray error.');
             return { success: false, type, message: this.session.message };
         }
@@ -519,7 +503,7 @@ export class LevelFlowController extends Component {
             : [];
 
         if (slotKillIds.length + boardKillIds.length < need) {
-            this.refundBoosterOrCoins(type, paidWithCoins);
+            this.refundBooster(type);
             this.syncSnapshot(`Not enough ${targetMatchKey} tiles.`);
             return { success: false, type, message: this.session.message };
         }
@@ -538,7 +522,7 @@ export class LevelFlowController extends Component {
     }
 
     finishLevel(win: boolean): GameSnapshot {
-        if (this.session.state !== GameState.Playing) return this.session.snapshot();
+        if (this.session.state !== GameState.Playing) return this.getSnapshot();
         this.audio.play(win ? 'win' : 'fail', 0.85);
         this.session.setResult(win);
         this.syncSnapshot(win ? 'Level cleared.' : 'Tray is full.');
@@ -548,7 +532,6 @@ export class LevelFlowController extends Component {
         this.board.hideAllTiles();
 
         const currentLevelId = this.session.level?.id ?? GAME_CONFIG.defaultLevelId;
-        const rewardCoins = win ? calcLevelWinCoins(currentLevelId) : 0;
         // 通关后触发插屏广告计数
         if (win) {
             import('../../core/AdManager').then(({ Ad }) => {
@@ -560,11 +543,9 @@ export class LevelFlowController extends Component {
             onRetry: () => { void this.restartLevel(); },
             onHome: () => this.backToHome(),
             onRevive: () => this.reviveAndContinue(),
-            stuckTiles: this.slot?.getTiles?.()?.map((t) => ({ type: t.type, iconAsset: t.iconAsset })) ?? [],
             winData: win ? {
                 levelId: currentLevelId,
                 nextLevelId: currentLevelId + 1,
-                rewardCoins,
                 chestProgress: 12,
                 chestTarget: 16,
                 backgroundPath: this.currentTheme?.background ?? this.session.level?.background,

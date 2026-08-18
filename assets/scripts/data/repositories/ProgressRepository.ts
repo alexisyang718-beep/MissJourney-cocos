@@ -1,4 +1,4 @@
-import { ECONOMY_CONFIG, STORAGE_KEYS } from '../../core/Constants';
+import { STORAGE_KEYS } from '../../core/Constants';
 import { BoosterType, ChapterId, LevelId } from '../../core/Types';
 import { BoosterInventory } from '../models/BoosterModel';
 
@@ -15,10 +15,6 @@ export interface ProgressData {
     boosters: BoosterInventory;
     /** 关卡通关记录（含星级、最佳步数等，预留） */
     levelRecords: Record<string, LevelRecord>;
-    /** 金币余额 */
-    coins: number;
-    /** 是否已发放过新玩家初始金币，避免老存档重复发 */
-    initialCoinsGranted: boolean;
     /** 数据版本，便于将来迁移 */
     version: number;
 }
@@ -34,8 +30,6 @@ const DEFAULT_PROGRESS: ProgressData = {
     unlockedChapters: [],
     boosters: { hint: 0, shuffle: 0, undo: 0 },
     levelRecords: {},
-    coins: 0,
-    initialCoinsGranted: false,
     version: 2,
 };
 
@@ -47,7 +41,6 @@ export class ProgressRepository {
         const raw = this.readStorage(STORAGE_KEYS.progress);
         if (!raw) {
             this.cache = this.makeDefault();
-            this.grantInitialCoinsIfNeeded();
             return this.cache;
         }
         try {
@@ -58,13 +51,10 @@ export class ProgressRepository {
                 boosters: { ...DEFAULT_PROGRESS.boosters, ...(parsed.boosters ?? {}) },
                 unlockedChapters: parsed.unlockedChapters ?? [],
                 levelRecords: parsed.levelRecords ?? {},
-                coins: parsed.coins ?? 0,
-                initialCoinsGranted: parsed.initialCoinsGranted ?? false,
             };
         } catch (_error) {
             this.cache = this.makeDefault();
         }
-        this.grantInitialCoinsIfNeeded();
         return this.cache;
     }
 
@@ -74,17 +64,7 @@ export class ProgressRepository {
             boosters: { ...DEFAULT_PROGRESS.boosters },
             unlockedChapters: [],
             levelRecords: {},
-            coins: 0,
-            initialCoinsGranted: false,
         };
-    }
-
-    private static grantInitialCoinsIfNeeded(): void {
-        if (!this.cache) return;
-        if (this.cache.initialCoinsGranted) return;
-        this.cache.coins = (this.cache.coins ?? 0) + ECONOMY_CONFIG.initialCoins;
-        this.cache.initialCoinsGranted = true;
-        this.save();
     }
 
     static save(): void {
@@ -131,35 +111,6 @@ export class ProgressRepository {
         const data = this.load();
         data.boosters[type] = Math.max(0, (data.boosters[type] ?? 0) + delta);
         this.save();
-    }
-
-    /** 获取当前金币余额 */
-    static getCoins(): number {
-        return this.load().coins ?? 0;
-    }
-
-    /** 增加金币并返回最新余额 */
-    static addCoins(delta: number): number {
-        if (delta === 0) return this.getCoins();
-        const data = this.load();
-        data.coins = Math.max(0, (data.coins ?? 0) + delta);
-        this.save();
-        return data.coins;
-    }
-
-    /** 余额足够时扣金币并返回 true，否则不扣减返回 false */
-    static spendCoins(cost: number): boolean {
-        if (cost <= 0) return true;
-        const data = this.load();
-        if ((data.coins ?? 0) < cost) return false;
-        data.coins -= cost;
-        this.save();
-        return true;
-    }
-
-    /** 检查余额是否充足 */
-    static hasCoins(need: number): boolean {
-        return this.getCoins() >= need;
     }
 
     /** 重置（仅用于调试 / QA） */

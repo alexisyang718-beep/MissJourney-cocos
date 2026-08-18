@@ -1,6 +1,4 @@
-import { _decorator, Button, Component, Label, Node, Sprite, UITransform, Vec3, director } from 'cc';
-import { ECONOMY_CONFIG } from '../../core/Constants';
-import { EventKeys } from '../../core/EventKeys';
+import { _decorator, Button, Component, Label, Node, Sprite, UITransform, Vec3 } from 'cc';
 import { BoosterType, TileId } from '../../core/Types';
 import { getLevelThemeColorKey } from '../../config/level-themes/levelIconThemes';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
@@ -54,7 +52,6 @@ export class HudView extends Component {
     private prevArrow: Node | null = null;
     private nextArrow: Node | null = null;
     private lastSnapshot: GameSnapshot | null = null;
-    private coinsLabel: Label | null = null;
     private editableLayoutBound = false;
 
     protected onEnable(): void {
@@ -65,31 +62,13 @@ export class HudView extends Component {
         ScreenAdapter.offResize(this.handleResize, this);
     }
 
-    protected onDestroy(): void {
-        director.off(EventKeys.CoinsChanged, this.onCoinsChanged, this);
-    }
-
     bind(handlers: HudHandlers): void {
         this.handlers = handlers;
-        director.off(EventKeys.CoinsChanged, this.onCoinsChanged, this);
-        director.on(EventKeys.CoinsChanged, this.onCoinsChanged, this);
         if (this.hasEditableLayout()) {
             this.bindEditableLayout(handlers);
             return;
         }
         this.rebuild(handlers);
-    }
-
-    setBoosterPaidCounts(
-        _paidCoins: Record<BoosterType, number>,
-        _paidAds: Record<BoosterType, number>,
-    ): void {
-        (['hint', 'shuffle', 'undo'] as BoosterType[]).forEach((type) => this.refreshBoosterBadge(type));
-    }
-
-    private onCoinsChanged(): void {
-        if (this.coinsLabel) this.coinsLabel.string = String(ProgressRepository.getCoins());
-        (['hint', 'shuffle', 'undo'] as BoosterType[]).forEach((type) => this.refreshBoosterBadge(type));
     }
 
     private handleResize = (): void => {
@@ -109,7 +88,6 @@ export class HudView extends Component {
         this.boosterIconPaths = {};
         this.prevArrow = null;
         this.nextArrow = null;
-        this.coinsLabel = null;
         this.createTopBar(handlers);
         this.createComboLabel();
         this.createBottomBoosters(handlers.onBooster);
@@ -129,7 +107,7 @@ export class HudView extends Component {
             } else if (count <= 0 && mode === 'price') {
                 // 库存为0时保持价格角标，不用每次刷新
             } else {
-                this.refreshBoosterBadge(type);
+                this.refreshBoosterBadge(type, count);
             }
         });
         // 边界保护：到关 1 时隐藏 ◀，到关 MAX 时隐藏 ▶
@@ -181,7 +159,7 @@ export class HudView extends Component {
             const button = this.bindEditableButton(`${type}Button`, () => handlers.onBooster(type), 0.9);
             if (button) {
                 this.boosterButtons[type] = button;
-                this.refreshBoosterBadge(type);
+                this.refreshBoosterBadge(type, this.getCurrentBoosterCount(type));
             }
         });
         this.editableLayoutBound = true;
@@ -217,52 +195,6 @@ export class HudView extends Component {
                 if (this.currentLevelId < DEBUG_LEVEL_MAX) this.handlers?.onGotoLevel?.(this.currentLevelId + 1);
             }, switchCfg.buttonSize, switchCfg.radius, switchCfg.fontSize);
         }
-    }
-
-    private createCoinsHud(topY: number, rightInset: number): void {
-        const shopVisibleSize = UI_LAYOUT.hud.topBar.buttonSize * UI_LAYOUT.hud.topBar.iconScale;
-        const sourceHeight = 686;
-        const sourceWidth = 2038;
-        const coinScale = shopVisibleSize / sourceHeight;
-        const coinVisibleWidth = sourceWidth * coinScale;
-        const coinVisibleHeight = shopVisibleSize;
-        const gap = -80;
-        const shopX = ScreenAdapter.rightX(rightInset);
-        const capsuleX = shopX - shopVisibleSize / 2 - gap - coinVisibleWidth / 2;
-
-        const node = createNode(this.node, 'CoinsHud', capsuleX, topY, coinVisibleWidth, coinVisibleHeight);
-        const bgNode = createNode(node, 'CoinStatusImage', 0, 0, 2038, 686);
-        const scale = coinVisibleHeight / 686;
-        bgNode.setScale(new Vec3(scale, scale, 1));
-        const bgSprite = bgNode.addComponent(Sprite);
-        bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/hud_coin_status', (frame) => {
-            if (frame) bgSprite.spriteFrame = frame;
-        });
-
-        this.coinsLabel = createLabel(node, 'CoinsNum', String(ProgressRepository.getCoins()),
-            -15, 0, 45, colorFromHex('#FFFFFF'), 88, coinVisibleHeight);
-        this.coinsLabel.fontFamily = HUD_FONT_FAMILY;
-        (this.coinsLabel as unknown as { isBold?: boolean }).isBold = true;
-    }
-
-    private createShopButton(topY: number, rightInset: number): void {
-        const visibleSize = UI_LAYOUT.hud.topBar.buttonSize * UI_LAYOUT.hud.topBar.iconScale;
-        const x = ScreenAdapter.rightX(rightInset);
-        const node = createNode(this.node, 'ShopBtn', x, topY, visibleSize, visibleSize);
-        node.addComponent(Button);
-        bindPressScale(node, 0.92);
-        node.on(Node.EventType.TOUCH_END, () => {
-            director.emit(EventKeys.AppOpenShop);
-        });
-
-        const imageNode = createNode(node, 'ShopImage', 0, 0, 1270, 1270);
-        imageNode.setScale(new Vec3(visibleSize / 1270, visibleSize / 1270, 1));
-        const sprite = imageNode.addComponent(Sprite);
-        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/hud_shop', (frame) => {
-            if (frame) sprite.spriteFrame = frame;
-        });
     }
 
     /** HUD 顶部图片按钮（返回 / 设置等） */
@@ -333,8 +265,12 @@ export class HudView extends Component {
         });
     }
 
+    private getCurrentBoosterCount(type: BoosterType): number {
+        return this.lastSnapshot?.boosters[type] ?? ProgressRepository.getBoosters()[type] ?? 0;
+    }
+
     private getBoosterIconPath(type: BoosterType, count: number): string {
-        const color = count > 0 ? getLevelThemeColorKey(this.currentLevelId) : 'grey';
+        const color = count >= 1 ? getLevelThemeColorKey(this.currentLevelId) : 'grey';
         return `newtheme/special_items/${BOOSTER_ICON_NAMES[type]}_${color}`;
     }
 
@@ -349,11 +285,12 @@ export class HudView extends Component {
         if (!sprite) return;
         this.boosterIconPaths[type] = iconPath;
         loadSpriteFrameFromResources(iconPath, (frame) => {
+            if (this.boosterIconPaths[type] !== iconPath) return;
             if (frame && sprite.isValid) sprite.spriteFrame = frame;
         });
     }
 
-    private refreshBoosterBadge(type: BoosterType): void {
+    private refreshBoosterBadge(type: BoosterType, countOverride?: number): void {
         const button = this.boosterButtons[type];
         if (!button || !button.isValid) return;
 
@@ -361,14 +298,12 @@ export class HudView extends Component {
         if (oldBadge && oldBadge.isValid) oldBadge.destroy();
         this.boosterLabels[type] = undefined;
 
-        const inventory = ProgressRepository.getBoosters()[type] ?? 0;
+        const inventory = countOverride ?? this.getCurrentBoosterCount(type);
         this.updateBoosterIcon(type, inventory);
 
-        const badge = inventory > 0
-            ? this.createInventoryBadge(button, `${type}Badge`, inventory)
-            : this.createPriceBadge(button, `${type}PriceBadge`, type);
+        const badge = this.createInventoryBadge(button, `${type}Badge`, inventory);
         this.boosterBadgeNodes[type] = badge;
-        this.boosterBadgeModes[type] = inventory > 0 ? 'count' : 'price';
+        this.boosterBadgeModes[type] = 'count';
 
         const labelNode = badge.getChildByName('Count');
         if (labelNode) {
@@ -390,45 +325,6 @@ export class HudView extends Component {
         const label = createLabel(badge, 'Count', String(count), 0, 1, fontSize, colorFromHex('#000000'), width, height);
         label.fontFamily = HUD_FONT_FAMILY;
         (label as unknown as { isBold?: boolean }).isBold = true;
-        return badge;
-    }
-
-    private createPriceBadge(parent: Node, name: string, type: BoosterType): Node {
-        const cfg = UI_LAYOUT.hud.boosters.badge;
-        const boosterName = parent.name.replace('Button', '');
-        const anchor = parent.getChildByName(`${boosterName}BadgeAnchor`) ?? parent.getChildByName('BadgeAnchor');
-        const anchorTransform = anchor?.getComponent(UITransform);
-        const price = ECONOMY_CONFIG.boosterPrice[type] ?? 0;
-        const fontSize = Math.round(cfg.fontSize * 1.5);
-        const coinSize = Math.round(fontSize * 1.05); // 金币与数字大小相当
-        const gap = 2;
-        const padding = 5;
-        const width = anchorTransform?.contentSize.width ?? Math.round(cfg.width * 2.2);
-        const height = anchorTransform?.contentSize.height ?? cfg.height;
-        const x = anchor?.position.x ?? cfg.x;
-        const y = anchor?.position.y ?? cfg.y;
-
-        const badge = createNode(parent, name, x, y, width, height);
-        drawRect(badge, width, height, colorFromHex('#263548', 245), colorFromHex('#FFFFFF', 120), 2, Math.round(cfg.radius * 0.9));
-
-        const coinX = -width / 2 + coinSize / 2 + padding;
-        const coinNode = createNode(badge, 'CoinIcon', coinX, 0, coinSize, coinSize);
-        const coinSprite = coinNode.addComponent(Sprite);
-        coinSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/home/icon_coin_single', (frame) => {
-            if (frame && coinSprite.isValid) coinSprite.spriteFrame = frame;
-        });
-
-        const coinRightEdge = coinX + coinSize / 2;
-        const badgeRightEdge = width / 2 - padding;
-        const coinVisualRight = coinRightEdge - 3; // 金币图片有透明边距，视觉右边缘比几何值偏左
-        const labelCenterX = (coinVisualRight + gap + badgeRightEdge) / 2;
-        const labelWidth = badgeRightEdge - coinVisualRight - gap;
-        const label = createLabel(badge, 'Price', String(price), labelCenterX, 1, fontSize, colorFromHex('#000000'), labelWidth, height);
-        label.fontFamily = HUD_FONT_FAMILY;
-        (label as unknown as { isBold?: boolean }).isBold = true;
-        label.overflow = Label.Overflow.CLAMP;
-        label.horizontalAlign = Label.HorizontalAlign.CENTER;
         return badge;
     }
 

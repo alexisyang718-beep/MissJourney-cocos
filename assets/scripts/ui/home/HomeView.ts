@@ -1,7 +1,5 @@
-import { _decorator, Button, Component, Label, LabelOutline, Node, Sprite, director, tween, Vec3 } from 'cc';
-import { EventKeys } from '../../core/EventKeys';
+import { _decorator, Button, Component, Label, LabelOutline, Node, Sprite, tween, Vec3 } from 'cc';
 import { LevelId } from '../../core/Types';
-import { ProgressRepository } from '../../data/repositories/ProgressRepository';
 import { ProfileStore } from '../common/ProfileModal';
 import { ScreenAdapter } from '../common/ScreenAdapter';
 import { UI_LAYOUT } from '../common/UILayoutConfig';
@@ -51,14 +49,13 @@ export interface HomeHandlers {
  * 中下：大关卡按钮，显示当前关
  * 左下：玩家头像占位
  *
- * 0529 合并版：商城、金币、侧边卡片、每日种子暂不在首页展示。
+ * 0529 合并版：侧边卡片、每日种子暂不在首页展示。
  */
 @ccclass('HomeView')
 export class HomeView extends Component {
     private handlers: HomeHandlers | null = null;
     private currentLevelId: LevelId = 1;
     private playButtonLabel: Label | null = null;
-    private coinLabel: Label | null = null;
 
     protected onEnable(): void {
         ScreenAdapter.onResize(this.handleResize, this);
@@ -68,26 +65,16 @@ export class HomeView extends Component {
         ScreenAdapter.offResize(this.handleResize, this);
     }
 
-    protected onDestroy(): void {
-        director.off(EventKeys.CoinsChanged, this.onCoinsChanged, this);
-    }
-
     private editableLayoutBound = false;
 
     bind(handlers: HomeHandlers): void {
         this.handlers = handlers;
         this.node.active = true;
-        director.off(EventKeys.CoinsChanged, this.onCoinsChanged, this);
-        director.on(EventKeys.CoinsChanged, this.onCoinsChanged, this);
         if (this.hasEditableLayout()) {
             this.bindEditableLayout();
             return;
         }
         this.rebuild();
-    }
-
-    private onCoinsChanged(): void {
-        this.setCoin(ProgressRepository.getCoins());
     }
 
     private handleResize = (): void => {
@@ -99,7 +86,6 @@ export class HomeView extends Component {
     private rebuild(): void {
         this.node.removeAllChildren();
         this.playButtonLabel = null;
-        this.coinLabel = null;
         this.buildBackground();
         this.buildMapBookHotspot();
         this.buildPlayButton();
@@ -116,10 +102,6 @@ export class HomeView extends Component {
 
     hide(): void {
         this.node.active = false;
-    }
-
-    setCoin(coin: number): void {
-        if (this.coinLabel) this.coinLabel.string = String(coin);
     }
 
     private hasEditableLayout(): boolean {
@@ -212,77 +194,6 @@ export class HomeView extends Component {
         );
         node.addComponent(Button);
         node.on(Node.EventType.TOUCH_END, () => this.handlers?.onOpenMap());
-    }
-
-    // ----- 顶部操作栏：左上 设置+地图；右上 金币+商城 -----
-    private buildTopBar(): void {
-        const cfg = UI_LAYOUT.home.topBar;
-        const topY = ScreenAdapter.topY(cfg.topInset);
-        const settingX = ScreenAdapter.leftX(cfg.leftInset);
-        const rightX = ScreenAdapter.rightX(cfg.leftInset);
-
-        this.makeRoundIconButton(
-            'HomeSetting',
-            settingX,
-            topY,
-            'art/ui/home/icon_settings_crisp_128',
-            () => this.handlers?.onOpenSettings(),
-            cfg.iconScale,
-        );
-        this.makeRoundIconButton(
-            'HomeMap',
-            settingX + cfg.gap,
-            topY,
-            'art/ui/home/icon_map_crisp_128',
-            () => this.handlers?.onOpenMap(),
-            cfg.iconScale,
-        );
-
-        const shopSize = UI_LAYOUT.home.topBar.buttonSize * cfg.iconScale;
-        const sourceHeight = 686;
-        const sourceWidth = 2038;
-        const coinScale = shopSize / sourceHeight;
-        const capsuleWidth = sourceWidth * coinScale;
-        const gap = -80;
-        const shopX = rightX;
-        const capsuleX = shopX - shopSize / 2 - gap - capsuleWidth / 2;
-
-        this.buildCoinCapsule(capsuleX, topY, capsuleWidth, shopSize);
-        this.buildShopButton(shopX, topY);
-    }
-
-    private buildCoinCapsule(x: number, y: number, width: number, height: number): void {
-        const cap = createNode(this.node, 'CoinCapsule', x, y, width, height);
-
-        const bgNode = createNode(cap, 'CoinStatusImage', 0, 0, 2038, 686);
-        const scale = height / 686;
-        bgNode.setScale(new Vec3(scale, scale, 1));
-        const bgSprite = bgNode.addComponent(Sprite);
-        bgSprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/hud_coin_status', (frame) => {
-            if (frame) bgSprite.spriteFrame = frame;
-        });
-
-        this.coinLabel = createLabel(cap, 'CoinValue', String(ProgressRepository.getCoins()),
-            -15, 0, 45, colorFromHex('#FFFFFF'), 88, height);
-        this.coinLabel.fontFamily = HOME_FONT_FAMILY;
-        (this.coinLabel as unknown as { isBold?: boolean }).isBold = true;
-    }
-
-    private buildShopButton(x: number, y: number): void {
-        const visibleSize = UI_LAYOUT.home.topBar.buttonSize * UI_LAYOUT.home.topBar.iconScale;
-        const node = createNode(this.node, 'HomeShop', x, y, visibleSize, visibleSize);
-        node.addComponent(Button);
-        bindPressScale(node, 0.92);
-        node.on(Node.EventType.TOUCH_END, () => this.handlers?.onShop?.() ?? this.toast('商城暂未开放'));
-
-        const imageNode = createNode(node, 'ShopImage', 0, 0, 1270, 1270);
-        imageNode.setScale(new Vec3(visibleSize / 1270, visibleSize / 1270, 1));
-        const sprite = imageNode.addComponent(Sprite);
-        sprite.sizeMode = Sprite.SizeMode.CUSTOM;
-        loadSpriteFrameFromResources('art/ui/hud_shop', (frame) => {
-            if (frame) sprite.spriteFrame = frame;
-        });
     }
 
     // ----- 中上：TILE EXPLORER 大 LOGO（改为 Logo/Appear 序列帧动画）-----

@@ -1,4 +1,4 @@
-import { _decorator, Button, Color, Component, Label, Node, Sprite, UITransform, director, game } from 'cc';
+import { _decorator, Button, Color, Component, Label, Node, Sprite, Tween, UIOpacity, UITransform, Vec3, director, game, tween } from 'cc';
 import { APP_VERSION } from '../../core/Constants';
 import { EventKeys } from '../../core/EventKeys';
 import { LevelId } from '../../core/Types';
@@ -10,7 +10,7 @@ import { LevelSelectView } from '../../ui/level-select/LevelSelectView';
 import { SettingsModal } from '../../ui/common/SettingsModal';
 import { ProfileModal } from '../../ui/common/ProfileModal';
 import { ScreenAdapter } from '../../ui/common/ScreenAdapter';
-import { bindPressScale, createNode, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
+import { bindPressScale, createNode, drawRect, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { ShopView } from '../../ui/shop/ShopView';
 import { LevelFlowController } from './LevelFlowController';
 
@@ -136,8 +136,7 @@ export class AppFlowController extends Component {
         }
         if (Object.values(CHAPTER_END_PAGES).some((page) => page.rootName === root.name)) {
             return !!root.getChildByName('EndBg')
-                && !!root.getChildByName('EndNextButton')
-                && !!root.getChildByName('EndMapButton');
+                && !!root.getChildByName('EndNextButton');
         }
         return false;
     }
@@ -312,12 +311,49 @@ export class AppFlowController extends Component {
         });
     }
 
+    private startQuestionFloat(chapterId: ChapterStartId): void {
+        const question = this.chapterStartRoots[chapterId]?.getChildByName('StartQuestion');
+        if (!question) return;
+        const state = question as Node & { __floatBase?: Vec3 };
+        state.__floatBase ??= question.position.clone();
+        const base = state.__floatBase.clone();
+        Tween.stopAllByTarget(question);
+        question.setPosition(base);
+        tween(question)
+            .repeatForever(
+                tween()
+                    .to(0.85, { position: new Vec3(base.x, base.y + 18, base.z) })
+                    .to(0.85, { position: base }),
+            )
+            .start();
+    }
+
+    private stopQuestionFloat(root: Node | null | undefined): void {
+        const question = root?.getChildByName('StartQuestion');
+        if (!question) return;
+        Tween.stopAllByTarget(question);
+        const base = (question as Node & { __floatBase?: Vec3 }).__floatBase;
+        if (base) question.setPosition(base);
+    }
+
     private bindChapterEndPage(chapterId: ChapterEndId): void {
         const root = this.chapterEndRoots[chapterId];
-        if (!root || this.boundChapterEndRoots.has(chapterId)) return;
+        if (!root) return;
+        this.ensureChapterEndButtonText(root);
+        if (this.boundChapterEndRoots.has(chapterId)) return;
         this.bindSceneButton(root.getChildByName('EndNextButton') ?? root.getChildByName('EndButton'), () => { void this.continueFromChapterEnd(chapterId); }, 0.94);
-        this.bindSceneButton(root.getChildByName('EndMapButton'), () => { void this.goMap(); }, 0.94);
         this.boundChapterEndRoots.add(chapterId);
+    }
+
+    private ensureChapterEndButtonText(root: Node): void {
+        const setText = (path: string, text: string): void => {
+            const parts = path.split('/');
+            let node: Node | null = root;
+            parts.forEach((part) => { node = node?.getChildByName(part) ?? null; });
+            const label = node?.getComponent(Label);
+            if (label) label.string = text;
+        };
+        setText('EndNextButton/EndNextText', 'NEXT CHAPTER');
     }
 
     private bindSceneButton(node: Node | null, onClick: () => void, pressedScale: number): void {
@@ -327,12 +363,84 @@ export class AppFlowController extends Component {
         node.on(Node.EventType.TOUCH_END, onClick);
     }
 
+    private playChapterEndReveal(root: Node): void {
+        root.getChildByName('EndRevealWipe')?.destroy();
+        root.getChildByName('EndPageFlipShadow')?.destroy();
+
+        const state = root as Node & {
+            __chapterEndBasePosition?: Vec3;
+            __chapterEndBaseScale?: Vec3;
+            __chapterEndBaseAngle?: number;
+        };
+        state.__chapterEndBasePosition ??= root.position.clone();
+        state.__chapterEndBaseScale ??= root.scale.clone();
+        state.__chapterEndBaseAngle ??= root.angle;
+
+        const basePosition = state.__chapterEndBasePosition.clone();
+        const baseScale = state.__chapterEndBaseScale.clone();
+        const baseAngle = state.__chapterEndBaseAngle;
+        const transform = root.getComponent(UITransform);
+        const size = transform?.contentSize ?? ScreenAdapter.fullSize();
+        const width = Math.max(1, size.width);
+        const height = Math.max(1, size.height);
+
+        Tween.stopAllByTarget(root);
+        root.setPosition(basePosition.x + width * 0.48, basePosition.y, basePosition.z);
+        root.setScale(baseScale.x * 0.06, baseScale.y * 1.02, baseScale.z);
+        root.angle = baseAngle - 2.5;
+
+        const shadow = createNode(root, 'EndPageFlipShadow', -width * 0.18, 0, width, height + 160);
+        shadow.setSiblingIndex(9999);
+        drawRect(shadow, width, height + 160, new Color(0, 0, 0, 135), undefined, 0, 0);
+        const opacity = shadow.addComponent(UIOpacity);
+        opacity.opacity = 180;
+
+        tween(root)
+            .to(0.16, {
+                position: new Vec3(basePosition.x + width * 0.16, basePosition.y, basePosition.z),
+                scale: new Vec3(baseScale.x * 0.46, baseScale.y * 1.015, baseScale.z),
+                angle: baseAngle + 1.2,
+            }, { easing: 'quadOut' })
+            .to(0.36, {
+                position: basePosition,
+                scale: baseScale,
+                angle: baseAngle,
+            }, { easing: 'backOut' })
+            .call(() => {
+                root.setPosition(basePosition);
+                root.setScale(baseScale);
+                root.angle = baseAngle;
+            })
+            .start();
+
+        tween(opacity)
+            .delay(0.08)
+            .to(0.42, { opacity: 0 }, { easing: 'quadOut' })
+            .call(() => {
+                if (shadow.isValid) shadow.destroy();
+            })
+            .start();
+    }
+
     private hideChapterPages(): void {
         Object.values(this.chapterStartRoots).forEach((root) => {
+            this.stopQuestionFloat(root);
             if (root) root.active = false;
         });
         Object.values(this.chapterEndRoots).forEach((root) => {
-            if (root) root.active = false;
+            if (!root) return;
+            Tween.stopAllByTarget(root);
+            root.getChildByName('EndRevealWipe')?.destroy();
+            root.getChildByName('EndPageFlipShadow')?.destroy();
+            const state = root as Node & {
+                __chapterEndBasePosition?: Vec3;
+                __chapterEndBaseScale?: Vec3;
+                __chapterEndBaseAngle?: number;
+            };
+            if (state.__chapterEndBasePosition) root.setPosition(state.__chapterEndBasePosition);
+            if (state.__chapterEndBaseScale) root.setScale(state.__chapterEndBaseScale);
+            if (state.__chapterEndBaseAngle !== undefined) root.angle = state.__chapterEndBaseAngle;
+            root.active = false;
         });
     }
 
@@ -415,6 +523,7 @@ export class AppFlowController extends Component {
         this.hideChapterPages();
         root.active = true;
         this.bindChapterStartPage(id);
+        this.startQuestionFloat(id);
     }
 
     private async goChapterEndByLevel(levelId: LevelId): Promise<void> {
@@ -437,6 +546,7 @@ export class AppFlowController extends Component {
         this.hideChapterPages();
         root.active = true;
         this.bindChapterEndPage(id);
+        this.playChapterEndReveal(root);
     }
 
     private async continueFromChapterEnd(id: ChapterEndId): Promise<void> {
