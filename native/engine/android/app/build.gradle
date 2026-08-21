@@ -119,3 +119,13 @@ dependencies {
 dependencies {
     implementation project(':libadmob')
 }
+// Firebase Analytics（手动初始化模式，无 google-services 插件）：
+// firebase-analytics 要求 minSdk>=23，构建产物 gradle.properties 的 PROP_MIN_SDK_VERSION 需 >= 23。
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:34.13.0')
+    implementation 'com.google.firebase:firebase-analytics'
+    // 强制提升 androidx.core 到 1.13.1：play-services-basement（firebase-analytics 间接依赖）
+    // 内部调用了 androidx.core.app.PendingIntentCompat（1.10.0 才新增的类），但各方依赖仲裁
+    // 后可能解析到旧版 androidx.core，运行时崩溃 NoClassDefFoundError: PendingIntentCompat。
+    implementation 'androidx.core:core:1.13.1'
+}

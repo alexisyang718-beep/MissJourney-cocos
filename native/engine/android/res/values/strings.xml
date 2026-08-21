@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Miss Journey</string>
+    <!-- Firebase Analytics 手动初始化模式下，FirebaseAnalytics 底层测量服务读取的是
+         R.string.google_app_id 等字符串资源（不是 FirebaseOptions 运行时对象），
+         正常由 google-services.json + gradle 插件在构建期自动生成，我们没走插件路线所以手动补上。
+         缺失这几个资源会导致"不闪退但事件完全不上报"，日志报 Missing google_app_id（隐藏坑）。
+         值来自 /Users/ivan/Downloads/com.missjourney.game2.json（Firebase 项目 roblcok，
+         client com.missjourney.game = 1:931366712066:android:c45ca765c6bea3373f081b）。
+         注意：app_name 不要放在这里（会与 proj/res/values/strings.xml 冲突），只放 Firebase 资源。 -->
+    <string name="google_app_id" translatable="false">1:931366712066:android:c45ca765c6bea3373f081b</string>
+    <string name="google_api_key" translatable="false">AIzaSyBeD8LbgV1bR3zaUPZb1QnphadeZ_tu_ow</string>
+    <string name="google_crash_reporting_api_key" translatable="false">AIzaSyBeD8LbgV1bR3zaUPZb1QnphadeZ_tu_ow</string>
+    <string name="project_id" translatable="false">roblcok</string>
+    <string name="gcm_defaultSenderId" translatable="false">931366712066</string>
 </resources>

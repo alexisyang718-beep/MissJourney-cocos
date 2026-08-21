@@ -1,0 +1,23 @@
+{
+  "platform": "android",
+  "debug": false,
+  "mainBundleCompressionType": "merge_dep",
+  "startScene": "248956ba-1779-4ca7-a4df-f26f35f24c5d",
+  "packages": {
+    "android": {
+      "packageName": "com.missjourney.game",
+      "orientation": {
+        "portrait": true,
+        "landscape": false
+      },
+      "apiLevel": 36,
+      "appABIs": ["arm64-v8a"],
+      "appBundle": false,
+      "useDebugKeystore": true
+    },
+    "admob": {
+      "enableAdMob": true,
+      "applicationId": "ca-app-pub-3692744985870171~5715389939"
+    }
+  }
+}

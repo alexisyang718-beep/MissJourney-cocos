@@ -93,3 +93,7 @@ assets/resources/config/levels/*.json.bak.meta
 .codebuddy/
 *.bak4
 *.bak4.meta
+
+# 本地构建缓存（勿提交）
+.gradle-home/
+.android-home/

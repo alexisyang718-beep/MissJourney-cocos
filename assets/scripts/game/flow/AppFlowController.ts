@@ -1,4 +1,4 @@
-import { _decorator, Button, Color, Component, Label, Node, Sprite, Tween, UIOpacity, UITransform, Vec3, director, tween } from 'cc';
+import { _decorator, Button, Color, Component, Game, Label, Node, Sprite, Tween, UIOpacity, UITransform, Vec3, director, game, tween } from 'cc';
 import { EventKeys } from '../../core/EventKeys';
 import { LevelId } from '../../core/Types';
 import { ProgressRepository } from '../../data/repositories/ProgressRepository';
@@ -8,6 +8,7 @@ import { ProfileModal } from '../../ui/common/ProfileModal';
 import { ScreenAdapter } from '../../ui/common/ScreenAdapter';
 import { bindPressScale, createNode, drawRect, loadSpriteFrameFromResources } from '../../ui/common/UiFactory';
 import { ShopView } from '../../ui/shop/ShopView';
+import { AnalyticsManager, type LevelStartSource } from '../../analytics/AnalyticsManager';
 import { LevelFlowController } from './LevelFlowController';
 
 const { ccclass } = _decorator;
@@ -89,10 +90,22 @@ export class AppFlowController extends Component {
     }
 
     protected start(): void {
+        // 埋点初始化：冷启动 app_start + 前台/后台生命周期监听（session_end / 新会话）
+        AnalyticsManager.instance.trackAppStart();
+        game.on(Game.EVENT_HIDE, this.handleGameHide, this);
+        game.on(Game.EVENT_SHOW, this.handleGameShow, this);
         ScreenAdapter.applyFullscreen(this.node);
         this.buildSceneRoots();
         void this.boot();
     }
+
+    private handleGameHide = (): void => {
+        AnalyticsManager.instance.trackSessionEnd();
+    };
+
+    private handleGameShow = (): void => {
+        AnalyticsManager.instance.resumeSession();
+    };
 
     private getUiHost(): Node {
         return this.node.parent ?? this.node;
@@ -191,13 +204,19 @@ export class AppFlowController extends Component {
     }
 
     protected onDestroy(): void {
+        game.off(Game.EVENT_HIDE, this.handleGameHide, this);
+        game.off(Game.EVENT_SHOW, this.handleGameShow, this);
         director.off(EventKeys.AppOpenSettings, this.openSettings, this);
         director.off(EventKeys.AppOpenShop, this.openShop, this);
     }
 
     private bindHome(): void {
         this.homeView.bind({
-            onPlay: (levelId) => { void this.requestStartLevel(levelId); },
+            onPlay: (levelId) => {
+                // home_start_click：只统计首页 Start 按钮；章节起始页不算
+                AnalyticsManager.instance.trackHomeStartClick(levelId);
+                void this.requestStartLevel(levelId);
+            },
             onOpenSettings: () => this.openSettings(),
             onShop: () => this.openShop(),
             onOpenProfile: () => this.openProfile(),
@@ -219,8 +238,8 @@ export class AppFlowController extends Component {
         if (this.boundChapterStartRoots.has(chapterId)) return;
         const startLevel = CHAPTER_START_PAGES[chapterId].levelId;
         this.bindSceneButton(root.getChildByName('StartBack'), () => { void this.goHome(); }, 0.9);
-        this.bindSceneButton(root.getChildByName('StartButton'), () => { void this.startLevel(startLevel); }, 0.94);
-        this.bindSceneButton(root.getChildByName('StartQuestion'), () => { void this.startLevel(startLevel); }, 0.94);
+        this.bindSceneButton(root.getChildByName('StartButton'), () => { void this.startLevel(startLevel, 'chapter_start'); }, 0.94);
+        this.bindSceneButton(root.getChildByName('StartQuestion'), () => { void this.startLevel(startLevel, 'chapter_start'); }, 0.94);
         this.boundChapterStartRoots.add(chapterId);
     }
 
@@ -392,12 +411,14 @@ export class AppFlowController extends Component {
         const progress = ProgressRepository.load();
         const nextLevelId: LevelId = Math.max(1, Math.min(AppFlowController.HOME_LEVEL_MAX, progress.maxClearedLevelId + 1));
         this.homeView.show(nextLevelId);
+        // home_show：每次回到首页都上报（含首页点击率分母与首页流失判定）
+        AnalyticsManager.instance.trackHomeShow(nextLevelId);
     }
 
-    private async goChapterStartByLevel(levelId: LevelId): Promise<void> {
+    private async goChapterStartByLevel(levelId: LevelId, source: LevelStartSource = 'home'): Promise<void> {
         const chapterId = CHAPTER_START_BY_LEVEL[levelId];
         if (!chapterId) {
-            await this.startLevel(levelId);
+            await this.startLevel(levelId, source);
             return;
         }
         await this.goChapterStartById(chapterId);
@@ -419,7 +440,7 @@ export class AppFlowController extends Component {
     private async goChapterEndByLevel(levelId: LevelId): Promise<void> {
         const chapterId = CHAPTER_END_BY_LEVEL[levelId];
         if (!chapterId) {
-            await this.startLevel(levelId + 1);
+            await this.startLevel(levelId + 1, 'next');
             return;
         }
         await this.goChapterEndById(chapterId);
@@ -453,15 +474,17 @@ export class AppFlowController extends Component {
             await this.goChapterStartById(chapterId);
             return;
         }
-        await this.startLevel(levelId);
+        await this.startLevel(levelId, 'home');
     }
 
-    private async startLevel(levelId: LevelId): Promise<void> {
+    private async startLevel(levelId: LevelId, source: LevelStartSource = 'home'): Promise<void> {
         this.currentScene = 'game';
         this.homeRoot.active = false;
         this.hideChapterPages();
         this.gameRoot.active = true;
         this.gameFlow.teardown();
+        // 标记本次进关来源（home/next/retry/chapter_start），供 level_start.source 使用
+        this.gameFlow.levelEntrySource = source;
         await this.gameFlow.boot(levelId);
     }
 

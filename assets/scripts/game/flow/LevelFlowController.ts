@@ -23,6 +23,7 @@ import { ScreenAdapter } from '../../ui/common/ScreenAdapter';
 import { UI_LAYOUT } from '../../ui/common/UILayoutConfig';
 import { MatchEffect } from '../../ui/effects/MatchEffect';
 import { ComboFeedback } from '../../ui/effects/ComboFeedback';
+import { AnalyticsManager, type LevelStartSource } from '../../analytics/AnalyticsManager';
 import { GameSession, GameSnapshot } from './GameSession';
 
 const { ccclass } = _decorator;
@@ -73,6 +74,9 @@ export class LevelFlowController extends Component {
     private onOpenChapterStart: ((levelId: LevelId) => void) | null = null;
     private onOpenChapterEnd: ((levelId: LevelId) => void) | null = null;
     private autoBoot = true;
+
+    /** 埋点：本次进入关卡来源（home/next/retry/chapter_start），由调用方在 startLevel 前设置 */
+    levelEntrySource: LevelStartSource = 'home';
 
     protected start(): void {
         // v1.5：当 Main.scene 直接挂 LevelFlowController（旧用法）时，
@@ -196,6 +200,8 @@ export class LevelFlowController extends Component {
         this.slot.reset();
         this.board.setup(level, tileTypes, (tile) => this.handleTilePicked(tile.id), this.currentTheme);
         director.emit(EventKeys.LevelLoaded, level.id, this.currentTheme);
+        // 埋点 level_start：棋盘生成完成、玩家可操作时触发（不要在点击按钮时触发）
+        AnalyticsManager.instance.trackLevelStart(level.id, this.levelEntrySource);
         this.syncSnapshot('Pick tiles and match three of a kind.');
 
         // v1.5.3：黑乌鸦机制（带动画飞入收集槽）—— 在 board 渲染之后运行
@@ -404,12 +410,19 @@ export class LevelFlowController extends Component {
         });
     }
 
-    async restartLevel(): Promise<GameSnapshot> {
+    async restartLevel(fromResult = false): Promise<GameSnapshot> {
+        // 埋点 level_restart：先报重开（含被重开的 attempt_id），再进入新的 level_start
+        AnalyticsManager.instance.trackLevelRestart(fromResult);
+        this.levelEntrySource = 'retry';
         const levelId = this.session.level?.id ?? GAME_CONFIG.defaultLevelId;
         return this.startLevel(levelId);
     }
 
     backToHome(): GameSnapshot {
+        if (this.session.state === GameState.Playing && this.session.level) {
+            // 埋点 level_end(fail/quit)：游戏中主动返回首页视为放弃本关
+            AnalyticsManager.instance.trackLevelEnd('fail', 'quit', this.collectLevelEndStats());
+        }
         this.session.state = GameState.Home;
         this.syncSnapshot('Back to home');
         // v1.5：若外层 AppFlow 接管，转交它做场景切换；否则保持内置逻辑（向后兼容）
@@ -442,12 +455,17 @@ export class LevelFlowController extends Component {
         this.updateHud();
 
         if (type === 'hint') {
-            return this.useHintClear3();
+            const hintResult = this.useHintClear3();
+            if (hintResult.success) {
+                AnalyticsManager.instance.recordBoosterUsed('hint');
+            }
+            return hintResult;
         }
 
         if (type === 'shuffle') {
             this.audio.play('shuffle', 0.9);
             this.board.shuffleRemaining();
+            AnalyticsManager.instance.recordBoosterUsed('shuffle');
             this.syncSnapshot('Board shuffled.');
             return { success: true, type, message: this.session.message };
         }
@@ -460,6 +478,7 @@ export class LevelFlowController extends Component {
         }
         this.audio.play('undo', 0.9);
         this.board.restoreTile(restored.id);
+        AnalyticsManager.instance.recordBoosterUsed('undo');
         this.syncSnapshot('Last tile returned.');
         return { success: true, type, message: this.session.message };
     }
@@ -527,6 +546,12 @@ export class LevelFlowController extends Component {
         if (this.session.state !== GameState.Playing) return this.getSnapshot();
         this.audio.play(win ? 'win' : 'fail', 0.85);
         this.session.setResult(win);
+        // 埋点 level_end：结果确定后、ResultView.show 前上报（同一 attempt_id 只报一次）
+        AnalyticsManager.instance.trackLevelEnd(
+            win ? 'win' : 'fail',
+            win ? undefined : 'slot_full',
+            this.collectLevelEndStats(),
+        );
         this.syncSnapshot(win ? 'Level cleared.' : 'Tray is full.');
         director.emit(win ? EventKeys.LevelWin : EventKeys.LevelLose, this.session.level?.id ?? null);
 
@@ -542,7 +567,7 @@ export class LevelFlowController extends Component {
         }
         this.result.show(win, {
             onNext: () => { void this.advanceAfterWin(); },
-            onRetry: () => { void this.restartLevel(); },
+            onRetry: () => { void this.restartLevel(true); },
             onHome: () => this.backToHome(),
             onRevive: () => this.reviveAndContinue(),
             winData: win ? {
@@ -615,6 +640,7 @@ export class LevelFlowController extends Component {
 
         try {
             await LevelRepository.loadLevel(nextLevelId);
+            this.levelEntrySource = 'next';
             await this.startLevel(nextLevelId);
         } catch (_error) {
             this.backToHome();
@@ -672,7 +698,7 @@ export class LevelFlowController extends Component {
         this.hud = hudNode.addComponent(HudView);
         this.hud.bind({
             onBack: () => this.backToHome(),
-            onRestart: () => { void this.restartLevel(); },
+            onRestart: () => { void this.restartLevel(false); },
             onBooster: (type) => this.useBooster(type),
             onSetting: () => director.emit(EventKeys.AppOpenSettings),
         });
@@ -749,7 +775,7 @@ export class LevelFlowController extends Component {
         this.hud = hudNode.getComponent(HudView) ?? hudNode.addComponent(HudView);
         this.hud.bind({
             onBack: () => this.backToHome(),
-            onRestart: () => { void this.restartLevel(); },
+            onRestart: () => { void this.restartLevel(false); },
             onBooster: (type) => this.useBooster(type),
             onSetting: () => director.emit(EventKeys.AppOpenSettings),
         });
@@ -1201,6 +1227,15 @@ export class LevelFlowController extends Component {
     private updateHud(): void {
         if (!this.hud) return;
         this.hud.updateSnapshot(this.getSnapshot());
+    }
+
+    /** level_end 的可选统计：步数 / 剩余棋盘 tile / 槽位占用数 */
+    private collectLevelEndStats(): { moves: number; remainingTiles: number; slotCount: number } {
+        return {
+            moves: this.session.moves,
+            remainingTiles: this.board?.getRemainingCount?.() ?? 0,
+            slotCount: this.slot?.getCount?.() ?? 0,
+        };
     }
 
     private rejectTile(tileId: TileId, reason: string): TileSelectionResult {
